@@ -63,12 +63,12 @@ new Vue({
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
-      this.loading=true;
+      this.loading=true; var self=this; clearTimeout(this._lt); this._lt=setTimeout(function(){self.loading=false;self.$message.error('请求超时，请刷新查看状态/日志');self.load();},15000);
       AjaxPost('/Action/call',{func_name:'plugin_ikuaimcp',action:action,param:param||{}},
-        r=>{this.loading=false;
+        r=>{clearTimeout(this._lt);this.loading=false;
             if(r.Result%10000==0){ok&&ok(r.Data||{});}
             else this.$message.error(r.ErrMsg||'操作失败');},
-        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+        e=>{clearTimeout(this._lt);this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     validate(){
       if(!/^\d+$/.test(String(this.port))||+this.port<1024||+this.port>65535)return '端口须为 1024-65535';

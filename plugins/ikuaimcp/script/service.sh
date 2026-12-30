@@ -68,10 +68,23 @@ start() {
     [ -x "$SOCAT" ] || { echo "未找到 socat"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
     export PLUGIN_DIR CONFIG_DIR LOG_DIR PORT OPT WRITE LAN_IP EXT_PLUGIN_LOG_DIR EXT_PLUGIN_CONFIG_DIR EXT_PLUGIN_INSTALL_DIR
-    ( "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" ) </dev/null >>"$LOG_FILE" 2>&1 &
+    # setsid + 关闭继承 fd，避免 daemon 占住 Action/call 管道导致页面一直转圈
+    if command -v setsid >/dev/null 2>&1; then
+        setsid "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- &
+    else
+        nohup "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- &
+    fi
     echo $! > "$PID_FILE"
-    sleep 1
-    is_running || { echo "启动失败，见日志 $LOG_FILE"; return 1; }
+    i=0
+    while [ $i -lt 5 ]; do
+        is_running || break
+        (exec 3<>"/dev/tcp/$LAN_IP/$PORT") 2>/dev/null && { exec 3>&- 3<&-; return 0; }
+        sleep 1; i=$((i+1))
+    done
+    is_running && kill "$(cat "$PID_FILE")" 2>/dev/null
+    rm -f "$PID_FILE"
+    echo "启动失败（端口 $PORT 未监听，可能被占用），见日志 $LOG_FILE"
+    return 1
     return 0
 }
 stop() {

@@ -1,17 +1,17 @@
 {
     "alias": "MCP服务",
-    "build": "202612302055",
+    "build": "202612302140",
     "compatibility": [
         "x86_64"
     ],
     "description": "MCP 服务（自实现，bash+socat 无需 Python）：只绑 LAN 18088，POST /mcp 提供 JSON-RPC MCP 协议（initialize/tools/list/tools/call），GET /status 状态端点。必须设令牌（Bearer/X-API-Token/?token=）。只读工具：系统状态/在线设备/日志尾部/WAN状态/插件列表/路由表；写操作（重启/停止插件、清ARP缓存）默认关，开启后仍需 confirm=true 并记审计日志。工具目录借鉴 gxxHuang/ikuai-mcp-server（MIT），未抄代码。默认不启动，勿转发公网。",
     "manufacturer": "rrall",
     "name": "ikuaimcp",
-    "releasenotes": "首版：原生 MCP/HTTP API，LAN 18088 避开现有插件端口，token 必填校验，配置持久保存权限600，管理页表单（端口/token/写操作开关/自启）保存校验失败不落盘。",
+    "releasenotes": "修复启动转圈：setsid 脱离 Action/call 管道、关闭继承 fd、端口监听校验5秒超时、前端15秒超时提示。",
     "scripts": [
         "service"
     ],
     "type": "external",
     "upgradetype": "upgrade",
-    "version": "1.0.0"
+    "version": "1.0.1"
 }

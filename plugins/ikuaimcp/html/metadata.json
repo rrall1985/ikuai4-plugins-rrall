@@ -1,6 +1,6 @@
 {
     "alias": "MCP服务",
-    "build": "202612302140",
+    "build": "202612302200",
     "compatibility": [
         "x86_64"
     ],
@@ -13,5 +13,5 @@
     ],
     "type": "external",
     "upgradetype": "upgrade",
-    "version": "1.0.1"
+    "version": "1.0.2"
 }

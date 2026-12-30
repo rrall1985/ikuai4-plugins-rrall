@@ -16,9 +16,10 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
        <span v-if="running=='yes'">　MCP 端点：<code>http://{{ ip }}:{{ port }}/mcp</code>　状态端点：<code>http://{{ ip }}:{{ port }}/status</code></span>
     </p>
-    <p style="color:#888">原生 MCP/HTTP API（自实现，bash+socat）：只绑 LAN，POST /mcp 走 JSON-RPC MCP 协议（initialize / tools/list / tools/call），GET /status 返回状态 JSON。所有请求必须带令牌：<code>Authorization: Bearer &lt;token&gt;</code>（或 X-API-Token 头 / ?token=）。<b>不要把端口转发到公网。</b></p>
-    <p style="color:#888">只读工具：system_status（CPU/内存/运行时间）、online_devices（ARP/DHCP租约）、log_tail、wan_status、plugin_list、route_table。<br>
-    写工具：plugin_restart / plugin_stop / clear_arp_cache —— 下方开关默认关；开启后调用仍须传 <code>confirm=true</code>，且记审计日志。开启写操作要求令牌至少 16 位。</p>
+    <p style="color:#888">只绑 LAN，请求须带令牌 <code>Authorization: Bearer &lt;token&gt;</code>。<b>不要把端口转发到公网。</b></p>
+    <details style="color:#888;margin:8px 0"><summary style="cursor:pointer">工具列表</summary>
+    <p>只读：system_status、online_devices、log_tail、wan_status、plugin_list、route_table。<br>
+    写（默认关，须 confirm=true）：plugin_restart、plugin_stop、clear_arp_cache。</p></details>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px">
       <span style="color:#888">默认 18088（避开现有插件 18080-18087/18099）</span></div>
@@ -38,8 +39,8 @@
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
       <a v-if="running=='yes'" class="btn margin-l-10" :href="svcUrl" target="_blank">打开状态端点</a>
     </div>
-    <div style="margin-top:16px"><div class="line_edit"><span class="input_tit">连接示例（Muse / MCP 客户端，Streamable HTTP）：</span></div>
-    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ example }}</pre></div>
+    <details style="margin-top:16px"><summary style="cursor:pointer;color:#888">连接示例</summary>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ example }}</pre></details>
     <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
     <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
   </div></div>

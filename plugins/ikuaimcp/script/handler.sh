@@ -34,6 +34,11 @@ tools_list_json() {
 {"name":"wan_status","description":"WAN/LAN interface status: state, IPv4, MAC, rx/tx bytes, default gateway (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"plugin_list","description":"Installed iKuaiPatch plugins with version, running state and autostart flag (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"route_table","description":"IPv4/IPv6 routing tables (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"dhcp_leases","description":"DHCP leases from dnsmasq lease file: mac/ip/hostname/expiry (read-only)","inputSchema":{"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":500,"default":200}}},"annotations":{"readOnlyHint":true}},
+{"name":"arp_table","description":"ARP table plus neighbour table, optionally filtered by device (read-only)","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1; omit for all"}}},"annotations":{"readOnlyHint":true}},
+{"name":"iface_traffic","description":"Per-interface traffic counters (bytes/packets/errors/dropped); sample_seconds 1-5 also measures bytes/sec rate (read-only)","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name; omit for all"},"sample_seconds":{"type":"integer","minimum":0,"maximum":5,"default":0}}},"annotations":{"readOnlyHint":true}},
+{"name":"dns_status","description":"DNS status: resolv.conf nameservers/search, port 53 listeners, DNS daemon processes, hosts entries (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"firewall_rules","description":"iptables/ip6tables rules of one table via -S (read-only, capped)","inputSchema":{"type":"object","properties":{"table":{"type":"string","enum":["filter","nat","mangle","raw"],"default":"filter"},"family":{"type":"string","enum":["v4","v6","both"],"default":"both"},"limit":{"type":"integer","minimum":1,"maximum":500,"default":200}}},"annotations":{"readOnlyHint":true}},
 {"name":"plugin_restart","description":"Restart a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"plugin_stop","description":"Stop a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"clear_arp_cache","description":"Flush neighbour/ARP cache of one interface (entries relearn automatically). Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1"},"confirm":{"type":"boolean"}},"required":["device","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}}
@@ -49,6 +54,11 @@ call_tool() { # NAME ARGS_JSON -> prints tool JSON, rc!=0 means tool error
         wan_status)       tool_wan_status ;;
         plugin_list)      tool_plugin_list ;;
         route_table)      tool_route_table ;;
+        dhcp_leases)      tool_dhcp_leases "$2" ;;
+        arp_table)        tool_arp_table "$2" ;;
+        iface_traffic)    tool_iface_traffic "$2" ;;
+        dns_status)       tool_dns_status ;;
+        firewall_rules)   tool_firewall_rules "$2" ;;
         plugin_restart)   tool_plugin_control restart "$2" ;;
         plugin_stop)      tool_plugin_control stop "$2" ;;
         clear_arp_cache)  tool_clear_arp_cache "$2" ;;

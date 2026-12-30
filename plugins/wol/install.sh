@@ -14,7 +14,7 @@ register() {
     ln -sf "../script/plugin_$PLUGIN_NAME.sh" "/usr/ikuai/function/plugin_$PLUGIN_NAME"
     if [ ! -f "$CONFIG_DIR/config.sh" ]; then
         umask 077
-        printf "PORT=18081\nAUTOSTART=no\nOPT='%s'\n" "" > "$CONFIG_DIR/config.sh"
+        printf "PORT=18081\nAUTOSTART=no\nOPT='%s'\nWECOM_ENABLED=no\nWECOM_WEBHOOK=''\nWECOM_NOTIFY=yes\nBEMFA_ENABLED=no\nBEMFA_UID=''\nBEMFA_TOPIC=''\nBEMFA_DEVICE=''\nBEMFA_HOST='bemfa.com'\nBEMFA_PORT=9501\n" "" > "$CONFIG_DIR/config.sh"
         chmod 600 "$CONFIG_DIR/config.sh"
     fi
     if [ ! -f "$CONFIG_DIR/list.txt" ]; then

@@ -47,6 +47,46 @@
     </div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <h4 style="margin:20px 0 4px">企业微信机器人（默认关）</h4>
+    <p style="color:#888">群机器人 Webhook 只能往群里发消息、不能收指令：本插件提供接收端
+      <code>POST http://{{ ip || 'LAN地址' }}:{{ port }}/webhook?token=令牌</code>， body 发
+      <code>{"content":"唤醒 设备名"}</code>（或 {"device":"设备名"} / 纯文本），可由企业微信回调转发或自动化工具调用；
+      唤醒结果再经群机器人 Webhook 推回群里。面板只绑 LAN，公网调用须自行经 Lucky 等反代并做好防护。</p>
+    <div class="line_edit"><span class="input_tit">企业微信入口：</span>
+      <el-switch v-model="wecom_enabled" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">关：/webhook 返回 403，也不推送</span></div>
+    <div v-show="wecom_enabled=='yes'">
+      <div class="line_edit"><span class="input_tit">群机器人 Webhook *：</span>
+        <el-input v-model="wecom_webhook" type="password" show-password placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…" style="width:520px"></el-input></div>
+      <div class="line_edit"><span class="input_tit">唤醒后推送到群：</span>
+        <el-switch v-model="wecom_notify" active-value="yes" inactive-value="no"></el-switch>
+        <button class="btn margin-l-10" @click="act('test_wecom')">发送测试消息</button>
+        <span style="color:#888">先保存再测试</span></div>
+    </div>
+    <h4 style="margin:20px 0 4px">巴法云 MQTT（默认关）</h4>
+    <p style="color:#888">状态：<b>{{ bemfa_running=='yes' ? '守护运行中' : '守护未运行' }}</b>。
+      在巴法云控制台建 MQTT 主题（语音开关主题一般以 001 结尾），私钥作 ClientID 连接
+      bemfa.com:9501（明文）；主题收到 <code>on</code> 唤醒默认设备（留空=全部），收到设备名或
+      <code>唤醒 设备名</code> 唤醒该台，<code>off</code> 忽略；唤醒后自动把云端状态置回 off。
+      需插件启动后才连接，改配置后重启插件生效。</p>
+    <div class="line_edit"><span class="input_tit">巴法云入口：</span>
+      <el-switch v-model="bemfa_enabled" active-value="yes" inactive-value="no"></el-switch></div>
+    <div v-show="bemfa_enabled=='yes'">
+      <div class="line_edit"><span class="input_tit">巴法云私钥 *：</span>
+        <el-input v-model="bemfa_uid" type="password" show-password placeholder="控制台右上角账户里的私钥" style="width:360px"></el-input></div>
+      <div class="line_edit"><span class="input_tit">主题 *：</span>
+        <el-input v-model="bemfa_topic" placeholder="如 wol001" style="width:240px"></el-input>
+        <span style="color:#888">字母数字 _ -</span></div>
+      <div class="line_edit"><span class="input_tit">on 时唤醒：</span>
+        <el-select v-model="bemfa_device" style="width:240px">
+          <el-option label="全部设备" value=""></el-option>
+          <el-option v-for="d in devices" :key="d.name" v-if="d.name" :label="d.name" :value="d.name"></el-option>
+        </el-select></div>
+      <div class="line_edit"><span class="input_tit">服务器（高级）：</span>
+        <el-input v-model="bemfa_host" style="width:200px"></el-input>
+        <el-input v-model.number="bemfa_port" style="width:100px"></el-input>
+        <span style="color:#888">默认 bemfa.com:9501</span></div>
+    </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -62,7 +102,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:18081,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',mode:'form',devices:[]},
+  data:{loading:false,running:'no',port:18081,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',mode:'form',devices:[],wecom_enabled:'no',wecom_webhook:'',wecom_notify:'yes',bemfa_enabled:'no',bemfa_running:'no',bemfa_uid:'',bemfa_topic:'',bemfa_device:'',bemfa_host:'bemfa.com',bemfa_port:9501},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{
@@ -76,6 +116,12 @@ new Vue({
     },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
+      this.wecom_enabled=d.wecom_enabled||'no'; this.wecom_webhook=d.wecom_webhook||'';
+      this.wecom_notify=d.wecom_notify||'yes';
+      this.bemfa_enabled=d.bemfa_enabled||'no'; this.bemfa_running=d.bemfa_running||'no';
+      this.bemfa_uid=d.bemfa_uid||''; this.bemfa_topic=d.bemfa_topic||'';
+      this.bemfa_device=d.bemfa_device||''; this.bemfa_host=d.bemfa_host||'bemfa.com';
+      this.bemfa_port=d.bemfa_port||9501;
       if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
       this.textToForm();
@@ -111,6 +157,19 @@ new Vue({
         if(!this.validMac(d.mac.trim())) return n+'（'+d.name+'）：MAC 格式不对（如 AA:BB:CC:DD:EE:FF）';
         if(d.bcast.trim()&&!this.validIp(d.bcast.trim())) return n+'（'+d.name+'）：广播地址不是合法 IPv4';
       }
+      if(this.wecom_enabled==='yes'){
+        if(!/^https:\/\/\S+[?&]key=\S+$/.test(this.wecom_webhook.trim()))
+          return '企业微信 Webhook 须为完整 https 地址且带 key= 参数';
+      } else if(this.wecom_webhook.trim()&&!/^https:\/\/\S+[?&]key=\S+$/.test(this.wecom_webhook.trim())){
+        return '企业微信 Webhook 格式不对（完整 https 地址且带 key=）';
+      }
+      if(this.bemfa_enabled==='yes'){
+        if(!/^[A-Za-z0-9_-]{8,}$/.test(this.bemfa_uid.trim())) return '巴法云私钥必填（至少 8 位，字母数字 _ -）';
+        if(!/^[A-Za-z0-9_-]+$/.test(this.bemfa_topic.trim())) return '巴法云主题必填（字母数字 _ -）';
+        if(!/^[A-Za-z0-9._-]+$/.test(this.bemfa_host.trim())) return '巴法云服务器地址不合法';
+        if(!/^\d+$/.test(String(this.bemfa_port))||this.bemfa_port<1||this.bemfa_port>65535)
+          return '巴法云端口须为 1-65535';
+      }
       return '';
     },
     wakeOne(d){
@@ -123,6 +182,11 @@ new Vue({
       var err=this.validate();
       if(err){this.$message.error(err+'，未保存');return;}
       var p={port:this.port,autostart:this.autostart,opt:this.opt,
+        wecom_enabled:this.wecom_enabled,wecom_webhook:this.wecom_webhook.trim(),
+        wecom_notify:this.wecom_notify,
+        bemfa_enabled:this.bemfa_enabled,bemfa_uid:this.bemfa_uid.trim(),
+        bemfa_topic:this.bemfa_topic.trim(),bemfa_device:this.bemfa_device,
+        bemfa_host:this.bemfa_host.trim()||'bemfa.com',bemfa_port:this.bemfa_port||9501,
         config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});

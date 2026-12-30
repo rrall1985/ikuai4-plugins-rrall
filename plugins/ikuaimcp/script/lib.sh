@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.0.3"
+IKUAIMCP_VERSION="1.1.0"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -119,23 +119,14 @@ tool_system_status() {
 }
 
 tool_online_devices() {
-    local arp neigh leases="" f
+    local arp neigh leases=""
     arp=$(awk 'NR>1 && $4!="00:00:00:00:00:00" {
         printf "%s{\"ip\":\"%s\",\"mac\":\"%s\",\"device\":\"%s\",\"flags\":\"%s\"}",
             (n++?",":""), $1, $4, $6, $3 }' /proc/net/arp 2>/dev/null)
     neigh=$(ip neigh show 2>/dev/null | lines_json 200)
     [ -n "$neigh" ] || neigh="[]"
-    local files=${IKUAIMCP_LEASE_FILES:-"/var/lib/misc/dnsmasq.leases:/tmp/dhcp.leases:/var/lib/dhcp/dnsmasq.leases:/etc/dnsmasq.leases:/tmp/dnsmasq.leases"}
-    local oldifs=$IFS; IFS=:
-    for f in $files; do
-        [ -f "$f" ] || continue
-        leases="$leases$(awk '$2 ~ /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/ {
-            host=$4; gsub(/["\\]/,"",host)
-            printf "%s{\"mac\":\"%s\",\"ip\":\"%s\",\"hostname\":\"%s\",\"expiry\":\"%s\"}",
-                (n++?",":""), $2, $3, host, $1 }' "$f" 2>/dev/null)"
-        [ -n "$leases" ] && break
-    done
-    IFS=$oldifs
+    parse_dhcp_leases 200
+    leases=$LEASES_JSON
     printf '{"arp":[%s],"neighbours":%s,"dhcp_leases":[%s]}' "$arp" "$neigh" "$leases"
 }
 
@@ -215,6 +206,184 @@ tool_route_table() {
         v4=$(cat /proc/net/route 2>/dev/null | lines_json 100)
     fi
     printf '{"ipv4":%s,"ipv6":%s}' "${v4:-[]}" "${v6:-[]}"
+}
+
+
+# Sets LEASE_SOURCE / LEASES_JSON / LEASE_COUNT / LEASE_TOTAL.
+# dnsmasq lease line: expiry mac ip hostname client-id
+parse_dhcp_leases() { # limit
+    local limit=${1:-200} f files oldifs
+    LEASE_SOURCE=""; LEASES_JSON=""; LEASE_COUNT=0; LEASE_TOTAL=0
+    files=${IKUAIMCP_LEASE_FILES:-"/var/lib/misc/dnsmasq.leases:/tmp/dhcp.leases:/var/lib/dhcp/dnsmasq.leases:/etc/dnsmasq.leases:/tmp/dnsmasq.leases"}
+    oldifs=$IFS; IFS=:
+    for f in $files; do
+        [ -f "$f" ] || continue
+        LEASE_TOTAL=$(awk '$2 ~ /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/ {n++} END{print n+0}' "$f" 2>/dev/null)
+        [ "${LEASE_TOTAL:-0}" -gt 0 ] 2>/dev/null || { LEASE_TOTAL=0; continue; }
+        LEASE_SOURCE=$f
+        LEASES_JSON=$(awk -v lim="$limit" '$2 ~ /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/ {
+            if (n>=lim) exit
+            host=$4; gsub(/["\\]/,"",host)
+            cid=$5; gsub(/["\\]/,"",cid)
+            printf "%s{\"mac\":\"%s\",\"ip\":\"%s\",\"hostname\":\"%s\",\"expiry\":\"%s\",\"client_id\":\"%s\"}",
+                (n++?",":""), $2, $3, host, $1, cid }' "$f" 2>/dev/null)
+        break
+    done
+    IFS=$oldifs
+    LEASE_COUNT=$LEASE_TOTAL
+    [ "$LEASE_COUNT" -gt "$limit" ] 2>/dev/null && LEASE_COUNT=$limit
+}
+
+tool_dhcp_leases() { # ARGS_JSON
+    local limit
+    limit=$(jget_raw "$1" limit)
+    case "$limit" in ''|*[!0-9]*) limit=200;; esac
+    [ "$limit" -ge 1 ] || limit=1; [ "$limit" -le 500 ] || limit=500
+    parse_dhcp_leases "$limit"
+    printf '{"source":%s,"count":%s,"total":%s,"leases":[%s]}' \
+        "$(jstr "$LEASE_SOURCE")" "$(jnum "$LEASE_COUNT")" \
+        "$(jnum "$LEASE_TOTAL")" "$LEASES_JSON"
+}
+
+tool_arp_table() { # ARGS_JSON, optional device filter
+    local dev arp neigh arp_file
+    dev=$(jget_str "$1" device)
+    case "$dev" in *[!A-Za-z0-9_.-]*) printf '{"error":"invalid device name"}'; return 1;; esac
+    arp_file=${IKUAIMCP_ARP_FILE:-/proc/net/arp}
+    arp=$(awk -v dev="$dev" 'NR>1 && (dev=="" || $6==dev) {
+        printf "%s{\"ip\":\"%s\",\"hw_type\":\"%s\",\"flags\":\"%s\",\"mac\":\"%s\",\"mask\":\"%s\",\"device\":\"%s\"}",
+            (n++?",":""), $1, $2, $3, $4, $5, $6 }' "$arp_file" 2>/dev/null)
+    if [ -n "$dev" ]; then
+        neigh=$(ip neigh show dev "$dev" 2>/dev/null | lines_json 200)
+    else
+        neigh=$(ip neigh show 2>/dev/null | lines_json 200)
+    fi
+    [ -n "$neigh" ] || neigh="[]"
+    printf '{"device":%s,"arp":[%s],"neighbours":%s}' "$(jstr "$dev")" "$arp" "$neigh"
+}
+
+iface_snapshot() { # optional device -> "name rx tx rxp txp rxe txe rxd txd" lines
+    local want=$1 d name
+    for d in /sys/class/net/*; do
+        [ -d "$d" ] || continue
+        name=$(basename "$d")
+        [ -n "$want" ] && [ "$name" != "$want" ] && continue
+        printf '%s %s %s %s %s %s %s %s %s\n' "$name" \
+            "$(cat "$d/statistics/rx_bytes" 2>/dev/null || echo 0)" \
+            "$(cat "$d/statistics/tx_bytes" 2>/dev/null || echo 0)" \
+            "$(cat "$d/statistics/rx_packets" 2>/dev/null || echo 0)" \
+            "$(cat "$d/statistics/tx_packets" 2>/dev/null || echo 0)" \
+            "$(cat "$d/statistics/rx_errors" 2>/dev/null || echo 0)" \
+            "$(cat "$d/statistics/tx_errors" 2>/dev/null || echo 0)" \
+            "$(cat "$d/statistics/rx_dropped" 2>/dev/null || echo 0)" \
+            "$(cat "$d/statistics/tx_dropped" 2>/dev/null || echo 0)"
+    done
+}
+
+tool_iface_traffic() { # ARGS_JSON: device?, sample_seconds? (0-5, rate)
+    local dev sample first second out=""
+    dev=$(jget_str "$1" device)
+    case "$dev" in *[!A-Za-z0-9_.-]*) printf '{"error":"invalid device name"}'; return 1;; esac
+    if [ -n "$dev" ] && [ ! -d "/sys/class/net/$dev" ]; then
+        printf '{"error":"no such interface: %s"}' "$(jesc "$dev")"; return 1
+    fi
+    sample=$(jget_raw "$1" sample_seconds)
+    case "$sample" in ''|*[!0-9]*) sample=0;; esac
+    [ "$sample" -le 5 ] || sample=5
+    first=$(iface_snapshot "$dev")
+    if [ "$sample" -gt 0 ]; then
+        sleep "$sample"
+        second=$(iface_snapshot "$dev")
+    else
+        second=$first
+    fi
+    local name rx tx rxp txp rxe txe rxd txd state mac ipv4 line frx ftx rx_bps tx_bps
+    printf '%s\n' "$second" | while read -r name rx tx rxp txp rxe txe rxd txd; do
+        [ -n "$name" ] || continue
+        state=$(cat "/sys/class/net/$name/operstate" 2>/dev/null)
+        mac=$(cat "/sys/class/net/$name/address" 2>/dev/null)
+        ipv4=$(ip -4 -o addr show dev "$name" 2>/dev/null | awk '{print $4; exit}')
+        rx_bps=0; tx_bps=0
+        if [ "$sample" -gt 0 ]; then
+            line=$(printf %s "$first" | awk -v n="$name" '$1==n{print $2, $3; exit}')
+            frx=$(printf %s "$line" | awk '{print $1}'); ftx=$(printf %s "$line" | awk '{print $2}')
+            rx_bps=$(awk -v a="${frx:-0}" -v b="$rx" -v s="$sample" 'BEGIN{d=b-a; if(d<0)d=0; printf "%.0f", d/s}')
+            tx_bps=$(awk -v a="${ftx:-0}" -v b="$tx" -v s="$sample" 'BEGIN{d=b-a; if(d<0)d=0; printf "%.0f", d/s}')
+        fi
+        printf '%s{"name":%s,"state":%s,"mac":%s,"ipv4":%s,"rx_bytes":%s,"tx_bytes":%s,"rx_packets":%s,"tx_packets":%s,"rx_errors":%s,"tx_errors":%s,"rx_dropped":%s,"tx_dropped":%s,"rx_bytes_per_sec":%s,"tx_bytes_per_sec":%s}\n' \
+            "" "$(jstr "$name")" "$(jstr "$state")" "$(jstr "$mac")" "$(jstr "$ipv4")" \
+            "$(jnum "$rx")" "$(jnum "$tx")" "$(jnum "$rxp")" "$(jnum "$txp")" \
+            "$(jnum "$rxe")" "$(jnum "$txe")" "$(jnum "$rxd")" "$(jnum "$txd")" \
+            "$(jnum "$rx_bps")" "$(jnum "$tx_bps")"
+    done > "${TMPDIR:-/tmp}/.ikuaimcp-iface.$$"
+    out=$(awk 'BEGIN{ORS=""} {if(NR>1)printf ","; printf "%s",$0}' "${TMPDIR:-/tmp}/.ikuaimcp-iface.$$" 2>/dev/null)
+    rm -f "${TMPDIR:-/tmp}/.ikuaimcp-iface.$$"
+    printf '{"sample_seconds":%s,"interfaces":[%s]}' "$sample" "$out"
+}
+
+tool_dns_status() {
+    local resolv ns search listeners procs p pid hosts_count
+    resolv=${IKUAIMCP_RESOLV_CONF:-/etc/resolv.conf}
+    ns=$(awk '$1=="nameserver"{print $2}' "$resolv" 2>/dev/null | lines_json 20)
+    search=$(awk '$1=="search"||$1=="domain"{$1=""; sub(/^ /,""); print}' "$resolv" 2>/dev/null | lines_json 10)
+    if command -v ss >/dev/null 2>&1; then
+        listeners=$(ss -lunpt 2>/dev/null | grep -E '[:.]53[[:space:]]' | lines_json 50)
+    elif command -v netstat >/dev/null 2>&1; then
+        listeners=$(netstat -lunp 2>/dev/null | grep -E '[:.]53[[:space:]]' | lines_json 50)
+    else
+        listeners="[]"
+    fi
+    [ -n "$listeners" ] || listeners="[]"
+    procs=""
+    for p in dnsmasq smartdns mosdns AdGuardHome unbound named; do
+        pid=$(pgrep -x "$p" 2>/dev/null | head -n 1)
+        case "$pid" in ''|*[!0-9]*) continue;; esac
+        [ -n "$procs" ] && procs="$procs,"
+        procs="$procs{\"name\":$(jstr "$p"),\"pid\":$pid}"
+    done
+    hosts_count=$(grep -cvE '^[[:space:]]*(#|$)' "${IKUAIMCP_HOSTS_FILE:-/etc/hosts}" 2>/dev/null)
+    printf '{"resolv_conf":%s,"nameservers":%s,"search":%s,"port53_listeners":%s,"dns_processes":[%s],"hosts_entries":%s}' \
+        "$(jstr "$resolv")" "${ns:-[]}" "${search:-[]}" "$listeners" "$procs" "$(jnum "$hosts_count")"
+}
+
+tool_firewall_rules() { # ARGS_JSON: table?, family?(v4|v6|both), limit?
+    local table family limit out="" fam bin rules total shown trunc avail note
+    table=$(jget_str "$1" table); [ -n "$table" ] || table=filter
+    case "$table" in filter|nat|mangle|raw) ;; *)
+        printf '{"error":"table must be filter|nat|mangle|raw"}'; return 1;; esac
+    family=$(jget_str "$1" family); [ -n "$family" ] || family=both
+    case "$family" in v4|v6|both) ;; *)
+        printf '{"error":"family must be v4|v6|both"}'; return 1;; esac
+    limit=$(jget_raw "$1" limit)
+    case "$limit" in ''|*[!0-9]*) limit=200;; esac
+    [ "$limit" -ge 1 ] || limit=1; [ "$limit" -le 500 ] || limit=500
+    for fam in v4 v6; do
+        [ "$family" = "both" ] || [ "$family" = "$fam" ] || continue
+        bin=iptables; [ "$fam" = "v6" ] && bin=ip6tables
+        avail=false; note=""; rules="[]"; total=0; shown=0; trunc=false
+        if ! command -v "$bin" >/dev/null 2>&1; then
+            note="$bin not found"
+        else
+            local raw rc
+            if command -v timeout >/dev/null 2>&1; then
+                raw=$(timeout 5 "$bin" -t "$table" -S 2>&1); rc=$?
+            else
+                raw=$("$bin" -t "$table" -S 2>&1); rc=$?
+            fi
+            if [ $rc -ne 0 ]; then
+                note=$(printf %s "$raw" | head -n 1)
+            else
+                avail=true
+                total=$(printf %s "$raw" | grep -c .)
+                shown=$total; [ "$shown" -gt "$limit" ] && { shown=$limit; trunc=true; }
+                rules=$(printf %s "$raw" | lines_json "$limit")
+                [ -n "$rules" ] || rules="[]"
+            fi
+        fi
+        [ -n "$out" ] && out="$out,"
+        out="$out{\"family\":\"$fam\",\"table\":$(jstr "$table"),\"available\":$avail,\"note\":$(jstr "$note"),\"total_rules\":$(jnum "$total"),\"shown\":$(jnum "$shown"),\"truncated\":$trunc,\"rules\":$rules}"
+    done
+    printf '{"tables":[%s]}' "$out"
 }
 
 # ---------- write tools (gated: WRITE=yes in config AND confirm=true) ----------

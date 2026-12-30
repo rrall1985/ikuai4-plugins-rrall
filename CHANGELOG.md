@@ -4,6 +4,13 @@
 
 ## 2026-12-30
 
+### wol 远程唤醒入口（1.2.0）+ ikuaimcp 只读工具扩充（1.1.0）
+
+- wol 新增两个远程入口（表单配置、默认关，借鉴 Sieeam 式远程唤醒思路，未抄代码）：①企业微信机器人——接收端 `POST /webhook?token=`（或 Bearer）收 `{"content":"唤醒 设备名"}`/`{"device":…}`/纯文本，唤醒结果经群机器人 webhook 推回群（群机器人本身只能发不能收），带测试消息按钮与唤醒后推送开关；②巴法云 MQTT——自实现 MQTT 3.1.1 守护（socat+shell，无新依赖），私钥作 ClientID 连 bemfa.com:9501（明文，服务器/端口可改），主题收到 `on` 唤醒默认设备（可表单选，留空全部）、设备名/`唤醒 设备名` 唤醒该台、`off` 忽略，唤醒后 publish `<主题>/up`=`off` 复位开关，保留消息不重复唤醒，断线退避重连。配置含私钥/webhook，持久 600；旧配置缺字段自动默认关，旧缓存管理页保存不丢新字段。
+- ikuaimcp 新增 5 个只读工具（总数 14）：dhcp_leases（租约明细+limit）、arp_table（ARP+邻居表，可按接口过滤）、iface_traffic（接口 bytes/packets/errors/dropped，可选 sample_seconds 1-5 测速率）、dns_status（resolv.conf 名称服务器/53 监听/DNS 进程/hosts 条数）、firewall_rules（iptables/ip6tables 按表 `-S` 读取，family/table/limit 参数、截断标记，命令缺失/无权限时结构化返回 available=false）。
+- 本地 mock 验证：`bash tests/wol-test.sh`（UDP 魔包捕获+企微 HTTP mock+巴法 MQTT broker mock，含默认关门控/保留消息/set_config 校验）、`bash tests/ikuaimcp-test.sh`（14 工具）。真机/真实巴法云账号/真实企业微信群未验证。
+
+
 ### ikuaimcp MCP 服务（首版 1.0.0）
 
 - 新增 ikuaimcp：原生 MCP/HTTP API（自实现 bash+socat，无需 Python；工具目录借鉴 gxxHuang/ikuai-mcp-server MIT，未抄代码）。只绑 LAN 18088（避开现有插件端口），`POST /mcp` JSON-RPC MCP（initialize/ping/tools/list/tools/call）+ `GET /status`，令牌必填（至少 12 位），默认不启动、配置持久权限 600。

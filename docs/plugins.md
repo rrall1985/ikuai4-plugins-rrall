@@ -57,7 +57,7 @@
 |---|---|---|---|
 | ddnsgo（DDNS-GO） | DDNS | 19876（LAN） | 动态域名 7.0.2，首次打开 Web 页设用户名密码并配 DNS 服务商；勿转发公网 |
 | mosdns（MosDNS） | DNS | 6054（LAN） | 可编程 DNS 转发/分流 5.3.4，config.yaml 在插件页编辑；把客户端或上游 DNS 指向 `LAN地址:6054` |
-| wol（网络唤醒） | 网络唤醒 | 18081（LAN） | 自实现唤醒面板，必须设令牌；设备列表每行「名称 MAC 广播地址」，可逐台/全部唤醒，勿转发公网 |
+| wol（网络唤醒） | 网络唤醒 | 18081（LAN） | 自实现唤醒面板，必须设令牌；设备列表每行「名称 MAC 广播地址」，可逐台/全部唤醒。远程入口默认关：企业微信机器人（`POST /webhook?token=` 收 `{"content":"唤醒 设备名"}`，结果经群机器人 webhook 推回群；群机器人本身只能发不能收，公网调用须自行反代防护）+ 巴法云 MQTT（私钥作 ClientID 连 bemfa.com:9501 明文，主题 on/设备名唤醒、off 忽略、唤醒后 `/up` 置回 off，保留消息不重复唤醒）。勿直接转发端口到公网 |
 | speedtest（定时测速） | 监控 | 无 | 按间隔下载测速文件+ping，结果记 CSV。每次消耗与测速文件等量流量（默认 10MB/次），计费宽带慎开或调大间隔 |
 | traffic（流量统计） | 监控 | 无 | 采样接口流量/在线 IP/连接数记 CSV。局限：只有接口级总量，不是按域名/应用统计；重启后计数器清零 |
 | subconverter（订阅转换） | 代理辅助 | 25500（LAN） | 订阅转换 0.9.0，pref.toml 在插件页编辑，listen/port 由插件强制为 LAN 地址与所设端口；可选访问令牌开启 api_mode，勿转发公网 |
@@ -72,4 +72,4 @@
 
 | 插件 | 类别 | 默认端口 | 说明与注意事项 |
 |---|---|---|---|
-| ikuaimcp（MCP服务） | 接口 | 18088（LAN） | 原生 MCP/HTTP API（自实现 bash+socat，无需 Python；工具目录借鉴 gxxHuang/ikuai-mcp-server MIT，未抄代码）。`POST /mcp` JSON-RPC MCP（initialize/tools/list/tools/call）+ `GET /status`，必须设令牌（Bearer/X-API-Token/?token=，至少 12 位），默认不启动、勿转发公网。只读工具：system_status/online_devices（ARP+DHCP租约）/log_tail/wan_status/plugin_list/route_table；写工具 plugin_restart/plugin_stop/clear_arp_cache 默认关，管理页开启后仍须 `confirm=true` 并记审计日志，开启写操作要求令牌至少 16 位。无 SSE 流（GET /mcp 返回 405），客户端用 Streamable HTTP 无状态模式连接 |
+| ikuaimcp（MCP服务） | 接口 | 18088（LAN） | 原生 MCP/HTTP API（自实现 bash+socat，无需 Python；工具目录借鉴 gxxHuang/ikuai-mcp-server MIT，未抄代码）。`POST /mcp` JSON-RPC MCP（initialize/tools/list/tools/call）+ `GET /status`，必须设令牌（Bearer/X-API-Token/?token=，至少 12 位），默认不启动、勿转发公网。只读工具 11 个：system_status/online_devices（ARP+DHCP租约）/log_tail/wan_status/plugin_list/route_table/dhcp_leases/arp_table（可按接口过滤）/iface_traffic（计数+可选采样速率）/dns_status/firewall_rules（iptables 按表读取截断）；写工具 plugin_restart/plugin_stop/clear_arp_cache 默认关，管理页开启后仍须 `confirm=true` 并记审计日志，开启写操作要求令牌至少 16 位。无 SSE 流（GET /mcp 返回 405），客户端用 Streamable HTTP 无状态模式连接 |

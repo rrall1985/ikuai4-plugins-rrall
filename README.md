@@ -45,7 +45,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | fakesip | FakeSIP 0.9.1，NFQUEUE 伪装（内核支持未真机验证） |
 | socat | TCP 端口转发（系统 socat），目标支持 IPv6 |
 | extapi | 扩展 API（自实现只读状态接口），LAN 18099，必须设令牌 |
-| ikuaimcp | MCP 服务（自实现 bash+socat），LAN 18088 必须设令牌，POST /mcp JSON-RPC MCP + GET /status，只读工具默认开、写操作默认关需 confirm=true |
+| ikuaimcp | MCP 服务（自实现 bash+socat），LAN 18088 必须设令牌，POST /mcp JSON-RPC MCP + GET /status，只读工具 11 个（含 dhcp_leases/arp_table/iface_traffic/dns_status/firewall_rules），写操作默认关需 confirm=true |
 | tailcat | Tailcat 0.8.0，暴露本地端口，地址即凭证 |
 | syslog | 日志 UDP 推送（自实现） |
 | pppoe_scan | PPPoE 扫描（系统 pppoe-discovery） |
@@ -53,7 +53,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | vlmcsd | KMS 服务 svn1113，1688，仅自有设备测试 |
 | ddnsgo | DDNS-GO v7.0.2，19876 只绑 LAN |
 | mosdns | MosDNS v5.3.4，DNS 6054 |
-| wol | 网络唤醒面板（自实现），18081 需 token |
+| wol | 网络唤醒面板（自实现），18081 需 token；企业微信机器人 webhook + 巴法云 MQTT 远程唤醒入口默认关 |
 | speedtest | 定时测速记录（自实现） |
 | traffic | 流量统计（自实现，非按域名） |
 | subconverter | 订阅转换 v0.9.0，25500 只绑 LAN |

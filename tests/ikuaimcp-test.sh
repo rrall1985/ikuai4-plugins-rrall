@@ -26,14 +26,19 @@ printf 'AUTOSTART=yes\n' > "$TMP/config/demo/config.sh"
 sleep 30 & DEMO_PID=$!
 echo $DEMO_PID > "$TMP/log/demo/demo.pid"
 printf 'line1\nline2 "quoted" \\ backslash\nline3\n' > "$TMP/log/demo/demo.log"
-printf '1893456000 aa:bb:cc:dd:ee:ff 192.168.2.50 myphone 01:aa\n' > "$TMP/leases"
+printf '1893456000 aa:bb:cc:dd:ee:ff 192.168.2.50 myphone 01:aa\n1893456001 11:22:33:44:55:66 192.168.2.51 laptop *\n' > "$TMP/leases"
+printf 'nameserver 223.5.5.5\nnameserver 119.29.29.29\nsearch lan\n' > "$TMP/resolv.conf"
+printf '127.0.0.1 localhost\n192.168.2.3 nas\n# comment\n' > "$TMP/hosts"
+printf 'IP address       HW type     Flags       HW address            Mask     Device\n192.168.2.50     0x1         0x2         aa:bb:cc:dd:ee:ff     *        lan1\n' > "$TMP/arp"
 printf "PORT=%s\nAUTOSTART=no\nWRITE=no\nOPT='%s'\n" "$PORT" "$TOKEN" > "$TMP/config/ikuaimcp/config.sh"
 chmod 600 "$TMP/config/ikuaimcp/config.sh"
 
 export PLUGIN_DIR="$REPO/plugins/ikuaimcp" CONFIG_DIR="$TMP/config/ikuaimcp" \
        LOG_DIR="$TMP/log/ikuaimcp" LAN_IP=127.0.0.1 \
        EXT_PLUGIN_INSTALL_DIR="$TMP/install" EXT_PLUGIN_CONFIG_DIR="$TMP/config" \
-       EXT_PLUGIN_LOG_DIR="$TMP/log" IKUAIMCP_LEASE_FILES="$TMP/leases"
+       EXT_PLUGIN_LOG_DIR="$TMP/log" IKUAIMCP_LEASE_FILES="$TMP/leases" \
+       IKUAIMCP_RESOLV_CONF="$TMP/resolv.conf" IKUAIMCP_HOSTS_FILE="$TMP/hosts" \
+       IKUAIMCP_ARP_FILE="$TMP/arp"
 socat "TCP-LISTEN:$PORT,bind=127.0.0.1,reuseaddr,fork" \
       "EXEC:$REPO/plugins/ikuaimcp/script/handler.sh" >"$TMP/socat.log" 2>&1 &
 SOCAT_PID=$!
@@ -46,7 +51,7 @@ check() { # name python-expr-on-d   (JSON on stdin)
     if python3 -c "import sys,json; d=json.load(sys.stdin); assert ($2), d" 2>/tmp/ikuaimcp-check.err; then
         echo "ok   $1"
     else
-        echo "FAIL $1"; cat /tmp/ikuaimcp-check.err; fail=1
+        echo "FAIL $1"; cat /tmp/ikuaimcp-check.err; fail=1; touch "$TMP/failed"
     fi
 }
 rpc() { curl -s -X POST "$BASE/mcp" -H "Authorization: Bearer $TOKEN" \
@@ -71,7 +76,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/mcp" -H "Authorizat
         -d '{"jsonrpc":"2.0","method":"notifications/initialized"}')
 [ "$code" = 202 ] && echo "ok   notification -> 202" || { echo "FAIL notification -> $code"; fail=1; }
 rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | \
-  check "tools/list 9 tools" "len(d['result']['tools'])==9 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','plugin_restart'}"
+  check "tools/list 14 tools" "len(d['result']['tools'])==14 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','dhcp_leases','arp_table','iface_traffic','dns_status','firewall_rules','plugin_restart'}"
 
 echo "-- read-only tools/call"
 call system_status 3 '{}' | check "system_status" "not d['result']['isError'] and d['result']['structuredContent']['uptime_s']>0"
@@ -80,6 +85,15 @@ call log_tail 5 '{"plugin":"demo","lines":2}' | check "log_tail plugin" "'line3'
 call wan_status 6 '{}' | check "wan_status" "'interfaces' in d['result']['structuredContent']"
 call plugin_list 7 '{}' | check "plugin_list demo running" "any(p['name']=='demo' and p['running'] and p['version']=='9.9.9' for p in d['result']['structuredContent']['plugins'])"
 call route_table 8 '{}' | check "route_table" "'ipv4' in d['result']['structuredContent']"
+call dhcp_leases 20 '{"limit":1}' | check "dhcp_leases limit+total" "d['result']['structuredContent']['total']==2 and d['result']['structuredContent']['count']==1 and d['result']['structuredContent']['leases'][0]['hostname']=='myphone'"
+call arp_table 21 '{"device":"lan1"}' | check "arp_table filter" "d['result']['structuredContent']['arp'][0]['mac']=='aa:bb:cc:dd:ee:ff' and d['result']['structuredContent']['arp'][0]['device']=='lan1'"
+call arp_table 22 '{"device":"bad;dev"}' | check "arp_table bad device" "d['result']['isError']"
+call iface_traffic 23 '{}' | check "iface_traffic counters" "len(d['result']['structuredContent']['interfaces'])>0 and 'rx_bytes' in d['result']['structuredContent']['interfaces'][0]"
+call iface_traffic 24 '{"device":"lo","sample_seconds":1}' | check "iface_traffic lo rate" "d['result']['structuredContent']['sample_seconds']==1 and d['result']['structuredContent']['interfaces'][0]['name']=='lo' and 'rx_bytes_per_sec' in d['result']['structuredContent']['interfaces'][0]"
+call iface_traffic 25 '{"device":"no_such_iface0"}' | check "iface_traffic bad device" "d['result']['isError']"
+call dns_status 26 '{}' | check "dns_status mock resolv" "d['result']['structuredContent']['nameservers']==['223.5.5.5','119.29.29.29'] and d['result']['structuredContent']['hosts_entries']==2 and 'port53_listeners' in d['result']['structuredContent']"
+call firewall_rules 27 '{"table":"filter","family":"v4","limit":5}' | check "firewall_rules structure" "d['result']['structuredContent']['tables'][0]['family']=='v4' and isinstance(d['result']['structuredContent']['tables'][0]['available'],bool) and isinstance(d['result']['structuredContent']['tables'][0]['rules'],list)"
+call firewall_rules 28 '{"table":"bogus"}' | check "firewall_rules bad table" "d['result']['isError']"
 call no_such_tool 9 '{}' | check "unknown tool isError" "d['result']['isError']"
 rpc '{"jsonrpc":"2.0","id":10,"method":"bogus/method"}' | check "unknown method -32601" "d['error']['code']==-32601"
 
@@ -117,5 +131,6 @@ echo "-- set_config validation (service.sh)"
 ) || fail=1
 
 kill $DEMO_PID 2>/dev/null
+[ -f "$TMP/failed" ] && fail=1
 [ $fail -eq 0 ] && echo "ALL PASS" || echo "SOME FAILED"
 exit $fail

@@ -12,6 +12,7 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
     <p style="color:#888">sing-box 核心（SagerNet 官方静态二进制 1.14.12 musl 版）：常用项用上方表单（混合/面板端口、默认模式、日志级别、secret），与高级 config.json 文本双向同步；保存时 sing-box check 校验，校验不过不落盘。面板 UI 三选一（zashboard/MetaCubeXD/yacd-meta，默认 zashboard）。启动时把配置中 0.0.0.0 监听自动替换为 LAN 地址（只绑 LAN）。务必设 secret，不要把端口转发到公网。musl 版 naive 出站可能不可用；TUN 入站需自行改配置且未经真机验证。</p>
+    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 31MB，sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
     <div class="line_edit"><span class="input_tit">混合端口（listen_port）：</span>
       <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="port" @input="applyForm" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">面板端口（Clash API）：</span>

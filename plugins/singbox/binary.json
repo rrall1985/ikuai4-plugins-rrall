@@ -1,6 +1,7 @@
 {
     "downloads": [
         {
+            "install_time": true,
             "members": [
                 {
                     "dest": "bin/sing-box",
@@ -23,23 +24,23 @@
             "version": "zashboard v3.30.0"
         },
         {
-            "url": "https://github.com/MetaCubeX/metacubexd/releases/download/v1.281.1/compressed-dist.tgz",
-            "sha256": "fc9da9bdeebfad817584379cb955d38188417a961e3ba2f0a345de1cdf9b0b1e",
             "archive": "tar.gz",
-            "extract_all": true,
             "dest": "ui-metacubexd",
-            "version": "metacubexd v1.281.1",
-            "note": "Official MetaCubeX/metacubexd compressed-dist static UI (Chinese friendly), sha256 verified at build, extracted to ui-metacubexd/ not committed."
+            "extract_all": true,
+            "note": "Official MetaCubeX/metacubexd compressed-dist static UI (Chinese friendly), sha256 verified at build, extracted to ui-metacubexd/ not committed.",
+            "sha256": "fc9da9bdeebfad817584379cb955d38188417a961e3ba2f0a345de1cdf9b0b1e",
+            "url": "https://github.com/MetaCubeX/metacubexd/releases/download/v1.281.1/compressed-dist.tgz",
+            "version": "metacubexd v1.281.1"
         },
         {
-            "url": "https://codeload.github.com/MetaCubeX/Yacd-meta/tar.gz/077a4185695446f7f6850c9add8b2d3d1814d379",
-            "sha256": "b7523b0beaa701ddc465c5b78617c7dff77186e50d0011c96c5e832b10bd3d8c",
             "archive": "tar.gz",
-            "extract_all": true,
-            "strip_prefix": "Yacd-meta-077a4185695446f7f6850c9add8b2d3d1814d379/",
             "dest": "ui-yacd",
-            "version": "yacd-meta gh-pages 077a418",
-            "note": "Official MetaCubeX/Yacd-meta gh-pages built static UI pinned at commit 077a418 (no release assets upstream), sha256 verified at build, extracted to ui-yacd/ not committed."
+            "extract_all": true,
+            "note": "Official MetaCubeX/Yacd-meta gh-pages built static UI pinned at commit 077a418 (no release assets upstream), sha256 verified at build, extracted to ui-yacd/ not committed.",
+            "sha256": "b7523b0beaa701ddc465c5b78617c7dff77186e50d0011c96c5e832b10bd3d8c",
+            "strip_prefix": "Yacd-meta-077a4185695446f7f6850c9add8b2d3d1814d379/",
+            "url": "https://codeload.github.com/MetaCubeX/Yacd-meta/tar.gz/077a4185695446f7f6850c9add8b2d3d1814d379",
+            "version": "yacd-meta gh-pages 077a418"
         }
     ]
 }

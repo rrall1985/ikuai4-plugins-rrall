@@ -12,6 +12,7 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
     <p style="color:#888">HomeProxy 风格分流面板（自实现，mihomo 1.19.36 核心）：填订阅链接和/或手动节点，选规则模式与国内直连开关，保存时自动生成 mihomo 配置（config.yaml）并校验，启动后在面板里选节点（PROXY 组，AUTO 为自动测速）。混合端口默认 7892，面板默认 9092/ui（端口可在下方表单改）（zashboard/MetaCubeXD/yacd-meta 三选一，默认 zashboard），只绑 LAN；DNS 1054。订阅须为 Clash/mihomo YAML 格式，base64 节点链接请先用 subconverter 插件转换。首次启动需联网下载订阅与国内规则（jsDelivr）。务必设面板 secret，不要把混合/面板端口转发到公网。</p>
+    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 25MB，sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
     <p style="color:#888">与完整 HomeProxy 的差异：无 LuCI/UCI、无 nftables TPROXY/TUN 透明代理（客户端需手动把代理指向 LAN:7892，或在爱快里做策略路由指向本机）、无 sing-box 核心、无订阅节点解析/流量统计/按设备分流；规则只有内网直连 + 可选国内直连（MetaCubeX cn 规则集），其余走 PROXY。</p>
     <div class="line_edit"><span class="input_tit">混合端口：</span>
       <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="port" style="width:120px"></div>

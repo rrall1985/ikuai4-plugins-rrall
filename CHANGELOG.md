@@ -2,6 +2,14 @@
 
 本源插件与文档的变更记录。插件版本以各插件 `metadata.json` 的 version/build 为准。
 
+## 2026-12-31
+
+### singbox / homeproxy 大包拆分（1.1.2）
+
+- singbox（原 ipk 约 38MB）、homeproxy（原 ipk 约 32MB）核心二进制改安装时下载，与 alist/tailscale/honk/clash/openclash 同机制：binary.json 核心条目加 `install_time`，安装/升级时 `fetch-binary.sh` 优先局域网镜像缓存、上游官方兜底，sha256 校验、失败回滚不留残；开机不下载，核心缺失只记日志不自启。homeproxy 的 mihomo 与 clash/openclash 同版本同 sha256，共用镜像缓存。管理页与插件描述注明【安装需联网】（sing-box 约 31MB、mihomo 约 25MB）。
+- 拆分后 ipk：singbox 7,279,377 字节、homeproxy 7,280,094 字节（余量主要为三套面板 UI）；全源 53 个插件本地构建核查（tailcat 本地下载被上游 403 挡、由 CI 构建验证，未计入），其余全部 <25MB，可上 Cloudflare Pages；最大为 dae 18,964,239 字节（约 19MB，未拆、核心+geo 数据仍随包）。
+- 本地验证：`python3 build.py` 全量构建大小清单、ipk 内无核心二进制且含 fetch-binary/下载清单、`bash -n`、`bash tests/fetch-binary-test.sh`（23 pass）。真机安装下载未验证，待推送后测试机升级确认。
+
 ## 2026-12-30
 
 ### wol 远程唤醒入口（1.2.0）+ ikuaimcp 只读工具扩充（1.1.0）

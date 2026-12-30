@@ -105,9 +105,11 @@ ipk 命名与框架 `plugin_pgstore.sh` 约定一致：
 
 ## 大包拆分（安装时下载）
 
-ipk 超过约 20MB 时 jsDelivr CDN 镜像无法分发。实测超限的 5 个插件
-（alist、tailscale、honk、clash、openclash）已拆分：核心二进制不进 ipk
-（ipk 本体降到 3MB 以下），安装/升级时由 `script/fetch-binary.sh` 按
+ipk 超过约 20MB 时 jsDelivr CDN 镜像无法分发（Cloudflare Pages 单文件上限
+25MB）。实测超限的 7 个插件（alist、tailscale、honk、clash、openclash、
+singbox、homeproxy）已拆分：核心二进制不进 ipk（ipk 本体降到 7.3MB 以下，
+带三套面板 UI 的 clash/openclash/singbox/homeproxy 约 7.28MB），
+安装/升级时由 `script/fetch-binary.sh` 按
 binary.json 里钉死的版本下载并校验 sha256，全部校验+解压成功后才落盘；
 任一步失败安装报错回滚、不留残文件、不注册插件。开机（boot）不下载：
 二进制缺失时只记日志、不自启，联网后重新安装/升级即可。
@@ -116,7 +118,7 @@ binary.json 里钉死的版本下载并校验 sha256，全部校验+解压成功
 
 1. **局域网镜像缓存**：`http://192.168.2.3:18080/mirror/<sha256>/<上游文件名>`
    （192.168.2.3 是 rrall 的飞牛镜像机；路径以文件 sha256 分目录，内容寻址、
-   不怕同名不同版，clash/openclash 共用同一份 mihomo 缓存）。
+   不怕同名不同版，clash/openclash/homeproxy 共用同一份 mihomo 缓存）。
    别的环境可用环境变量 `IKUAI_PLUGIN_MIRROR` 指向自己的镜像根
    （如 `IKUAI_PLUGIN_MIRROR=http://你的镜像机:18080/mirror`），
    设为空字符串则跳过镜像、直连上游。

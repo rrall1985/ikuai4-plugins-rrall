@@ -4,6 +4,11 @@
 
 ## 2026-12-30
 
+### 面板 UI 三选一（clash/openclash 1.2.0、singbox/homeproxy 1.1.0）
+
+- clash、openclash、singbox、homeproxy 新增 MetaCubeXD（中文友好）与 yacd-meta（轻量中文）两个官方 UI，与原 zashboard 并列打包；管理页下拉选择，保存后重启生效，选择持久保存，默认仍 zashboard。
+
+
 ### 文档
 
 - 新增使用文档（`docs/`）：安装源（GitHub Pages / jsDelivr / 飞牛镜像及公网转发、Lucky 反代说明）、41 个插件清单（按批次/类别、端口与注意事项）、固件 A 全关版（nocloud）/ B 开关版（cloudtoggle）区别、FAQ。

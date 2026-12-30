@@ -17,7 +17,8 @@ TOKEN=$(param token)
 if [ -z "$OPT" ] || [ "$TOKEN" != "$OPT" ]; then
     respond "403 Forbidden" "<h3>403 bad token</h3>"; exit 0
 fi
-PAGE_HEAD="<meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>body{font-family:sans-serif;margin:16px}pre{background:#f5f5f5;padding:10px;white-space:pre-wrap;word-break:break-all}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px}.warn{color:#c00}</style>"
+REFRESH_SEC=$(cfg_get REFRESH_SEC 0); case "$REFRESH_SEC" in 5|10|30|60) REFRESH_META="<meta http-equiv=refresh content=$REFRESH_SEC>";; *) REFRESH_META="";; esac
+PAGE_HEAD="<meta charset=utf-8>$REFRESH_META<meta name=viewport content='width=device-width,initial-scale=1'><style>body{font-family:sans-serif;margin:16px}pre{background:#f5f5f5;padding:10px;white-space:pre-wrap;word-break:break-all}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px}.warn{color:#c00}</style>"
 
 SEL=$(param plugin)
 case "$SEL" in ''|*[!A-Za-z0-9_-]*) SEL=logcenter;; esac

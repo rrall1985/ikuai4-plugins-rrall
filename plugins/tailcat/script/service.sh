@@ -10,8 +10,8 @@ LOG_FILE="$LOG_DIR/$PLUGIN_NAME.log"
 load_config() { PORT=0; AUTOSTART=no; OPT="22"; [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"; }
 save_config() {
     mkdir -p "$CONFIG_DIR"; umask 077
-    printf "PORT=%s\nAUTOSTART=%s\nOPT='%s'\n" "$PORT" "$AUTOSTART" "$OPT" > "$CONFIG_FILE"
-    chmod 600 "$CONFIG_FILE"
+    printf "PORT=%s\nAUTOSTART=%s\nOPT='%s'\n" "$PORT" "$AUTOSTART" "$OPT" > "$CONFIG_FILE.tmp"
+    chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
 }
 lan_ip() {
     local ip=""
@@ -45,15 +45,11 @@ __show_data() {
 }
 set_config() {
     load_config
-    case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
-    [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
+    [ -n "$opt" ] || opt=$port
+    case "$opt" in ''|*[!0-9]*) echo "本地端口不合法"; return 1;; esac
+    [ "$opt" -ge 1 ] && [ "$opt" -le 65535 ] || { echo "本地端口须为 1-65535"; return 1; }
     case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
-    case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符"; return 1;; esac
-    if [ -n "$config_b64" ]; then
-        mkdir -p "$CONFIG_DIR"
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/list.txt" 2>/dev/null || { echo "配置解码失败"; return 1; }
-    fi
-    PORT=$port; AUTOSTART=$autostart; OPT=$opt
+    PORT=$opt; AUTOSTART=$autostart; OPT=$opt
     save_config
     return 0
 }

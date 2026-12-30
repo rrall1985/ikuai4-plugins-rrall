@@ -43,6 +43,58 @@ __show_data() {
     json_append __json_result__ log_b64:str
     return 0
 }
+
+validate_list() { # $1=file; 与 apply.sh 同规则严格校验，失败 echo 原因 return 1（不落盘）
+    local line name mac ip wins rate rest w s e sh sm eh em oldifs
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=$(printf %s "$line" | sed 's/\r$//')
+        set -f; set -- $line; set +f
+        name=${1:-}
+        case "$name" in ''|'#'*) continue;; esac
+        mac=${2:-}; ip=${3:-}; wins=${4:-}; rate=${5:--}; rest=${6:-}
+        [ -n "$mac" ] && [ -n "$ip" ] && [ -n "$wins" ] \
+            || { echo "$name: 字段不足（需 名称 MAC IP 时段 限速）"; return 1; }
+        [ -z "$rest" ] || { echo "$name: 字段过多（名称不能含空格）"; return 1; }
+        if [ "$mac" != "-" ]; then
+            printf %s "$mac" | grep -qiE '^([0-9a-f]{2}:){5}[0-9a-f]{2}$' \
+                || { echo "$name: MAC 不合法 $mac"; return 1; }
+        fi
+        if [ "$ip" != "-" ]; then
+            printf %s "$ip" | grep -qE '^([0-9]{1,3}\.){3}[0-9]{1,3}$' \
+                || { echo "$name: IP 不合法 $ip"; return 1; }
+            oldifs=$IFS; IFS=.; set -- $ip; IFS=$oldifs
+            for w in "$@"; do [ "$w" -le 255 ] || { echo "$name: IP 不合法 $ip"; return 1; }; done
+        fi
+        [ "$mac" = "-" ] && [ "$ip" = "-" ] \
+            && { echo "$name: MAC 与 IP 不能同时为 -"; return 1; }
+        if [ "$wins" != "-" ]; then
+            oldifs=$IFS; IFS=,
+            for w in $wins; do
+                IFS=$oldifs
+                case "$w" in *-*) ;; *) echo "$name: 时段不合法 $wins"; return 1;; esac
+                s=${w%%-*}; e=${w##*-}
+                sh=${s%%:*}; sm=${s##*:}; eh=${e%%:*}; em=${e##*:}
+                case "$sh$sm$eh$em" in *[!0-9]*|'')
+                    echo "$name: 时段不合法 $wins"; return 1;; esac
+                [ "${#sh}" -eq 2 ] && [ "${#sm}" -eq 2 ] && [ "${#eh}" -eq 2 ] && [ "${#em}" -eq 2 ] \
+                    || { echo "$name: 时段须为 HH:MM-HH:MM: $wins"; return 1; }
+                [ "$((10#$sh))" -le 23 ] && [ "$((10#$sm))" -le 59 ] \
+                    && [ "$((10#$eh))" -le 23 ] && [ "$((10#$em))" -le 59 ] \
+                    || { echo "$name: 时段不合法 $wins"; return 1; }
+                [ "$s" != "$e" ] || { echo "$name: 封禁开始与结束不能相同"; return 1; }
+                IFS=,
+            done
+            IFS=$oldifs
+        fi
+        case "$rate" in
+            -|0) ;;
+            *[!0-9]*) echo "$name: 限速须为整数 Kbps"; return 1;;
+            *) [ "$rate" -le 1000000 ] || { echo "$name: 限速过大（上限 1000000 Kbps）"; return 1; }
+               [ "$ip" != "-" ] || { echo "$name: 限速需要填 IP"; return 1; };;
+        esac
+    done < "$1"
+    return 0
+}
 set_config() {
     load_config
     case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
@@ -55,6 +107,8 @@ set_config() {
         mkdir -p "$CONFIG_DIR"; umask 077
         printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.list.txt.tmp" 2>/dev/null || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "配置解码失败"; return 1; }
         chmod 600 "$CONFIG_DIR/.list.txt.tmp"
+        local verr
+        verr=$(validate_list "$CONFIG_DIR/.list.txt.tmp") || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "${verr:-配置校验失败}"; return 1; }
         mv -f "$CONFIG_DIR/.list.txt.tmp" "$CONFIG_DIR/list.txt"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt

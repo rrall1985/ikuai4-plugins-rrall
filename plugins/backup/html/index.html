@@ -16,12 +16,39 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
     <p style="color:#888">定时备份（自实现）：按间隔把插件配置目录（/etc/mnt/plugins/configs）与探测到的爱快配置目录 tar 打包到目标目录（建议 NFS 挂载路径），带时间戳，保留最近 N 份。启动立即备份一次。恢复需手动解包，备份前请确认目标目录可写且空间足够。</p>
 
-    <div class="line_edit"><span class="input_tit">备份间隔（小时，1-720）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <div class="line_edit"><span class="input_tit">备份间隔：</span>
+      <el-select v-model="opt" style="width:220px">
+        <el-option v-for="o in interval_options" :key="o.v" :label="o.l" :value="o.v"></el-option>
+      </el-select></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">第一行目标目录，第二行保留份数（默认7）：</span></div>
-    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="5" style="width:640px;font-family:monospace"></textarea></div>
+    <div class="line_edit"><span class="input_tit">配置方式：</span>
+      <el-radio-group v-model="edit_mode" @change="switchMode">
+        <el-radio-button label="form">表单选择（推荐）</el-radio-button>
+        <el-radio-button label="text">高级文本</el-radio-button>
+      </el-radio-group></div>
+
+    <div v-if="edit_mode=='form'">
+      <div class="line_edit"><span class="input_tit">目标目录（绝对路径）：</span>
+        <input class="inptText textfield rounded" v-model="form.target" placeholder="/mnt/nfs/ikuai-backup" style="width:420px"></div>
+      <div class="line_edit"><span class="input_tit">常用位置：</span>
+        <el-select v-model="form.preset" style="width:320px" @change="onPreset">
+          <el-option label="自定义（在上方填写）" value=""></el-option>
+          <el-option label="NFS 挂载示例 /mnt/nfs/ikuai-backup" value="/mnt/nfs/ikuai-backup"></el-option>
+          <el-option label="临时目录 /tmp/ikuai-backup（重启丢失）" value="/tmp/ikuai-backup"></el-option>
+        </el-select>
+        <span style="color:#888">建议填 NFS/SMB 挂载路径；不要填到被备份的配置目录里面</span></div>
+      <div class="line_edit"><span class="input_tit">保留份数：</span>
+        <el-select v-model="form.keep" style="width:220px">
+          <el-option v-for="o in keep_options" :key="o.v" :label="o.l" :value="o.v"></el-option>
+        </el-select></div>
+    </div>
+
+    <div v-if="edit_mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文本（第一行目标目录，第二行保留份数）：</span></div>
+      <textarea v-model="config_text" rows="6" spellcheck="false" style="width:96%;font-family:monospace"></textarea>
+    </div>
+
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -36,8 +63,26 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
-  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:'',
+        edit_mode:'form',form:{target:'',keep:'7',preset:''}},
+  computed:{
+    interval_options(){
+      var base=[['1','每 1 小时'],['3','每 3 小时'],['6','每 6 小时'],['12','每 12 小时'],
+        ['24','每天（24 小时）'],['48','每 2 天'],['72','每 3 天'],['168','每周（168 小时）'],
+        ['336','每 2 周'],['720','每 30 天']];
+      var out=base.map(x=>({v:x[0],l:x[1]}));
+      if(this.opt&&!base.some(x=>x[0]==String(this.opt)))
+        out.push({v:String(this.opt),l:'自定义 '+this.opt+' 小时'});
+      return out;
+    },
+    keep_options(){
+      var base=['3','5','7','10','14','30','60'];
+      var out=base.map(v=>({v:v,l:'保留最近 '+v+' 份'}));
+      if(this.form.keep&&base.indexOf(String(this.form.keep))<0)
+        out.push({v:String(this.form.keep),l:'保留最近 '+this.form.keep+' 份（自定义）'});
+      return out;
+    }
+  },
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -48,12 +93,61 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.opt=String(d.opt||'24'); this.log_text=this.b64d(d.log_b64);
+      if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
+      this.parseText();
     });},
+    onPreset(v){ if(v) this.form.target=v; },
+    // text -> form; false = unparseable, stay in text mode
+    parseText(){
+      var lines=this.config_text.split('\n').map(s=>s.trim())
+        .filter(s=>s&&s[0]!='#');
+      if(lines.length>2) return false;
+      // 默认种子只有保留份数一行（目标目录被注释掉），别把数字认成目录
+      if(lines.length==1&&/^\d+$/.test(lines[0])){
+        this.form.target=''; this.form.keep=lines[0];
+      } else {
+        this.form.target=lines[0]||'';
+        this.form.keep=lines[1]||'7';
+      }
+      this.form.preset=['/mnt/nfs/ikuai-backup','/tmp/ikuai-backup'].indexOf(this.form.target)>=0
+        ? this.form.target : '';
+      return true;
+    },
+    checkTarget(t){
+      if(!t) return '请填写备份目标目录';
+      if(t[0]!='/') return '目标目录须为绝对路径（以 / 开头）';
+      if(/[\s'"`;$\\]/.test(t)) return '目标目录不能含空格或引号等特殊字符';
+      if(t=='/'||/^\/(etc\/mnt\/plugins\/configs|etc\/mnt\/ikuai|etc\/ikuai|usr\/ikuai\/config|etc\/mnt\/config)(\/|$)/.test(t))
+        return '目标目录不能是根目录或被备份的配置目录本身/其子目录';
+      return '';
+    },
+    // form -> text; returns error string or ''
+    genText(){
+      var t=(this.form.target||'').trim(), e=this.checkTarget(t);
+      if(e) return e;
+      var keep=String(this.form.keep||'').trim();
+      if(!/^\d+$/.test(keep)||+keep<1||+keep>365) return '保留份数须为 1-365 的整数';
+      this.config_text='# 第一行：目标目录绝对路径（如 NFS 挂载 /mnt/nfs/ikuai-backup）\n'+
+        '# 第二行：保留最近几份（数字，默认 7）\n'+t+'\n'+keep+'\n';
+      return '';
+    },
+    switchMode(m){
+      if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e+'（文本未更新）'); }
+      else if(!this.parseText()){
+        this.$message.error('文本配置无法解析为表单（只应有目标目录、保留份数两行）');
+        this.$nextTick(()=>{this.edit_mode='text';});
+      }
+    },
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      if(this.edit_mode=='form'){
+        var e=this.genText();
+        if(e){ this.$message.error(e); return; }
+      } else this.parseText();
+      var p={port:this.port,autostart:this.autostart,opt:String(this.opt)};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});

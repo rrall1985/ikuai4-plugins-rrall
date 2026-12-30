@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "type": "external",
     "description": "规则源管理（自实现）：配置规则源 URL 列表，定时/手动下载合并去重生成 hosts.txt 与 adguard.txt 到配置目录；可选填 @agh 地址账号自动推送到 AdGuard Home API（添加过滤器+刷新）。默认不启动。",
-    "releasenotes": "首版：rrall 自有插件源第六批自实现插件。默认不自动启动，配置持久保存。",
-    "build": "202612301300",
+    "releasenotes": "首版：rrall 自有插件源第六批自实现插件。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+    "build": "202612301600",
     "compatibility": [
         "x86_64"
     ],

@@ -17,12 +17,16 @@
     </p>
     <p style="color:#888">组播转 HTTP（用爱快系统自带 udpxy 实现同类功能，上游 msd_lite 无官方二进制发布）：只绑 LAN，默认 4022。播放地址 http://LAN:4022/udp/组播地址:端口。接收网卡填 IPTV/组播所在接口，填错收不到流。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
-    <div class="line_edit"><span class="input_tit">组播接收网卡（如 wan1/eth1）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+      <input class="inptText textfield rounded" v-model.number="port" @input="syncText" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">组播接收网卡：</span>
+      <input class="inptText textfield rounded" v-model="f.iface" @input="syncText" style="width:220px" list="ifaces"><datalist id="ifaces"><option value="wan1"></option><option value="eth1"></option><option value="lan1"></option><option value="br-lan"></option></datalist></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
-      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no" @change="syncText"></el-switch></div>
     
+    <div class="line_edit"><span class="input_tit">高级模式（文本，与表单同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch></div>
+    <div v-if="adv==='yes'"><div class="line_edit"><span class="input_tit">配置文本（KEY=VALUE）：</span></div>
+    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" @input="syncForm" rows="5" style="width:680px;font-family:monospace"></textarea></div></div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -36,7 +40,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:4022,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{adv:'no',f:{iface:''},loading:false,running:'no',port:4022,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
@@ -48,13 +52,28 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+
+    parseKV(t){var o={};(t||'').split('\n').forEach(function(l){l=l.replace(/\r$/,'');var i=l.indexOf('=');if(i>0&&l[0]!=='#')o[l.slice(0,i).trim()]=l.slice(i+1);});return o;},
+    setKV(t,k,v){var ls=(t||'').split('\n'),done=false;ls=ls.map(function(l){if(l.indexOf(k+'=')===0){done=true;return k+'='+v;}return l;});if(!done){while(ls.length&&ls[ls.length-1]==='')ls.pop();ls.push(k+'='+v);}return ls.join('\n')+'\n';},
+    isPort(v){return /^\d+$/.test(String(v))&&+v>=1&&+v<=65535;},
+    isInt(v,a,b){return /^-?\d+$/.test(String(v))&&+v>=a&&+v<=b;},
+
+    baseValidate(){if(!this.isPort(this.port))return '端口须为 1-65535';if(['yes','no'].indexOf(this.autostart)<0)return '自启参数不合法';return '';},
+    composeOpt(){this.opt=this.f.iface;},
+    splitOpt(){this.f.iface=this.opt;},
+    syncText(){this.composeOpt();this.config_text='PORT='+this.port+'\nOPT='+this.opt+'\nAUTOSTART='+this.autostart+'\n';},
+    syncForm(){var o=this.parseKV(this.config_text);if(o.PORT!==undefined)this.port=o.PORT;if(o.OPT!==undefined)this.opt=o.OPT;if(o.AUTOSTART!==undefined)this.autostart=o.AUTOSTART;this.splitOpt();},
+    validate(){
+      var e=this.baseValidate();if(e)return e;
+      if(!/^[A-Za-z0-9_.-]+$/.test(this.f.iface))return '网卡名不合法（如 wan1/eth1）';return '';
+    },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.splitOpt(); this.syncText();
     });},
     save(){
+      var err=this.validate(); if(err){this.$message.error(err);return;} this.syncText();
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

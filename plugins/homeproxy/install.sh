@@ -15,7 +15,7 @@ register() {
     ln -sf "../script/plugin_$PLUGIN_NAME.sh" "/usr/ikuai/function/plugin_$PLUGIN_NAME"
     if [ ! -f "$CONFIG_DIR/config.sh" ]; then
         umask 077
-        printf "PORT=7892\nAUTOSTART=no\nOPT='%s'\nMODE=rule\nCN_DIRECT=yes\nSUB_URL='%s'\n" "" "" > "$CONFIG_DIR/config.sh"
+        printf "PORT=7892\nPANEL_PORT=9092\nAUTOSTART=no\nOPT='%s'\nMODE=rule\nCN_DIRECT=yes\nSUB_URL='%s'\nUI=zashboard\n" "" "" > "$CONFIG_DIR/config.sh"
         chmod 600 "$CONFIG_DIR/config.sh"
     fi
     if [ ! -f "$CONFIG_DIR/nodes.txt" ]; then
@@ -32,7 +32,12 @@ IKCFG_EOF
         chmod 600 "$CONFIG_DIR/nodes.txt"
     fi
     # mihomo SAFE_PATHS: external-ui must be under config dir; symlink ui in
-    ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
+    # panel UI selection persisted in config.sh (default zashboard);
+    # external-ui stays relative "ui", symlink picks the bundled UI dir
+    UI=zashboard
+    [ -f "$CONFIG_DIR/config.sh" ] && . "$CONFIG_DIR/config.sh" 2>/dev/null
+    case "$UI" in zashboard|metacubexd|yacd) ;; *) UI=zashboard ;; esac
+    ln -sfn "$PLUGIN_DIR/ui-$UI" "$CONFIG_DIR/ui"
 }
 case "$1" in
     boot)

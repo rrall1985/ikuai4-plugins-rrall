@@ -14,15 +14,39 @@
   <div class="box clearfix"><div class="box_block">
     <h3>网络唤醒面板</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
-    <p style="color:#888">网络唤醒（自实现）：只绑 LAN 的小面板，默认 18081，必须设令牌。设备列表每行「名称 MAC 广播地址」；面板可逐台/全部唤醒，管理页「唤醒全部」不启动面板也能发包。不要把端口转发到公网。</p>
-    <div class="line_edit"><span class="input_tit">端口（只绑 LAN）：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
-    <div class="line_edit"><span class="input_tit">访问令牌 Token（必填，至少8位）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <p style="color:#888">网络唤醒（自实现）：只绑 LAN 的小面板，默认 18081，必须设令牌。设备表格增删后保存；面板可逐台/全部唤醒，管理页「唤醒」不启动面板也能发包。不要把端口转发到公网。表单与高级文本双向同步。</p>
+    <div class="line_edit"><span class="input_tit">面板端口（只绑 LAN）*：</span>
+      <el-input v-model.number="port" style="width:140px"></el-input>
+      <span style="color:#888">1024-65535</span></div>
+    <div class="line_edit"><span class="input_tit">访问令牌 Token *：</span>
+      <el-input v-model="opt" type="password" show-password placeholder="必填，至少 8 位，字母数字 . _ -" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">编辑模式：</span>
+      <el-radio-group v-model="mode" @change="switchMode">
+        <el-radio label="form">设备表格</el-radio>
+        <el-radio label="text">高级文本</el-radio>
+      </el-radio-group></div>
+    <div v-show="mode=='form'">
+      <table style="border-collapse:collapse;margin:8px 0">
+        <tr style="color:#888;text-align:left"><th style="padding:4px 8px">名称 *</th><th style="padding:4px 8px">MAC *</th><th style="padding:4px 8px">广播地址（可空）</th><th></th></tr>
+        <tr v-for="(d,i) in devices" :key="i">
+          <td style="padding:4px"><el-input v-model="d.name" placeholder="NAS" style="width:160px" @input="formToText"></el-input></td>
+          <td style="padding:4px"><el-input v-model="d.mac" placeholder="AA:BB:CC:DD:EE:FF" style="width:200px" @input="formToText"></el-input></td>
+          <td style="padding:4px"><el-input v-model="d.bcast" placeholder="192.168.1.255" style="width:180px" @input="formToText"></el-input></td>
+          <td style="padding:4px;white-space:nowrap">
+            <button class="btn btn_green" @click="wakeOne(d)">唤醒</button>
+            <button class="btn btn_red margin-l-10" @click="delDevice(i)">删除</button>
+          </td>
+        </tr>
+      </table>
+      <button class="btn" @click="addDevice">+ 添加设备</button>
+      <span style="color:#888">广播地址留空默认 255.255.255.255；跨网段填目标网段广播地址</span>
+    </div>
+    <div v-show="mode=='text'">
+      <div class="line_edit"><span class="input_tit">设备列表（每行：名称 MAC 广播地址）：</span></div>
+      <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="8" style="width:640px;font-family:monospace"></textarea></div>
+    </div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">设备列表（每行：名称 MAC 广播地址）：</span></div>
-    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="8" style="width:640px;font-family:monospace"></textarea></div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -38,7 +62,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:18081,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{loading:false,running:'no',port:18081,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',mode:'form',devices:[]},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{
@@ -51,12 +75,55 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.textToForm();
     });},
+    textToForm(){
+      this.devices=this.config_text.split('\n').map(l=>l.trim())
+        .filter(l=>l&&l[0]!=='#')
+        .map(l=>{var p=l.split(/\s+/);return {name:p[0]||'',mac:p[1]||'',bcast:p[2]||''};});
+    },
+    formToText(){
+      var rows=this.devices.filter(d=>d.name||d.mac||d.bcast)
+        .map(d=>[d.name.trim(),d.mac.trim().toUpperCase(),d.bcast.trim()].filter(Boolean).join(' '));
+      this.config_text='# 名称 MAC 广播地址（每行一台，# 开头为注释，广播地址可省默认 255.255.255.255）\n'+rows.join('\n')+(rows.length?'\n':'');
+    },
+    switchMode(m){ if(m==='form') this.textToForm(); else this.formToText(); },
+    addDevice(){this.devices.push({name:'',mac:'',bcast:''});},
+    delDevice(i){this.devices.splice(i,1);this.formToText();},
+    validMac(mac){return /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/.test(mac)||/^[0-9A-Fa-f]{12}$/.test(mac);},
+    validIp(ip){var m=ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);return !!m&&[1,2,3,4].every(i=>Number(m[i])<=255);},
+    validate(){
+      if(this.mode==='form') this.formToText(); else this.textToForm();
+      if(!/^\d+$/.test(String(this.port))||this.port<1024||this.port>65535) return '面板端口须为 1024-65535 的整数';
+      if(!this.opt||this.opt.length<8) return '访问令牌必填且至少 8 位';
+      if(!/^[A-Za-z0-9._-]+$/.test(this.opt)) return '令牌只允许字母数字 . _ -';
+      var seen={};
+      for(var i=0;i<this.devices.length;i++){
+        var d=this.devices[i], n='第 '+(i+1)+' 台设备';
+        if(!d.name.trim()&&!d.mac.trim()&&!d.bcast.trim()) continue;
+        if(!d.name.trim()) return n+'：名称必填';
+        if(/\s/.test(d.name.trim())) return n+'：名称不能含空格';
+        if(seen[d.name.trim()]) return n+'：名称与前面重复';
+        seen[d.name.trim()]=1;
+        if(!this.validMac(d.mac.trim())) return n+'（'+d.name+'）：MAC 格式不对（如 AA:BB:CC:DD:EE:FF）';
+        if(d.bcast.trim()&&!this.validIp(d.bcast.trim())) return n+'（'+d.name+'）：广播地址不是合法 IPv4';
+      }
+      return '';
+    },
+    wakeOne(d){
+      if(!this.validMac((d.mac||'').trim())){this.$message.error('MAC 格式不对，未发送');return;}
+      if(d.bcast&&!this.validIp(d.bcast.trim())){this.$message.error('广播地址不合法，未发送');return;}
+      this.call('wake',{mac:d.mac.trim(),bcast:d.bcast.trim()||'255.255.255.255'},
+        ()=>this.$message({message:'已发送唤醒包：'+(d.name||d.mac),type:'success'}));
+    },
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      var err=this.validate();
+      if(err){this.$message.error(err+'，未保存');return;}
+      var p={port:this.port,autostart:this.autostart,opt:this.opt,
+        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

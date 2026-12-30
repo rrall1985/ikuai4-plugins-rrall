@@ -58,7 +58,13 @@ set_config() {
     [ "$port" -ge 0 ] && [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
     case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
     if [ -n "$config_b64" ]; then
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.frpc.toml.tmp" 2>/dev/null || { echo "配置解码失败"; return 1; }
+        mkdir -p "$CONFIG_DIR"
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.frpc.toml.tmp" 2>/dev/null || { echo "配置解码失败，未保存"; rm -f "$CONFIG_DIR/.frpc.toml.tmp"; return 1; }
+        grep -Eq '^[[:space:]]*serverAddr[[:space:]]*=[[:space:]]*"[^"]+"' "$CONFIG_DIR/.frpc.toml.tmp" || { echo "服务器地址 serverAddr 必填，未保存"; rm -f "$CONFIG_DIR/.frpc.toml.tmp"; return 1; }
+        _sp=$(sed -n 's/^[[:space:]]*serverPort[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p' "$CONFIG_DIR/.frpc.toml.tmp" | head -n1)
+        case "$_sp" in ''|*[!0-9]*) echo "服务器端口 serverPort 必填，未保存"; rm -f "$CONFIG_DIR/.frpc.toml.tmp"; return 1;; esac
+        [ "$_sp" -ge 1 ] && [ "$_sp" -le 65535 ] || { echo "服务器端口须为 1-65535，未保存"; rm -f "$CONFIG_DIR/.frpc.toml.tmp"; return 1; }
+        case "$(sed -n 's/^[[:space:]]*transport\.protocol[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG_DIR/.frpc.toml.tmp" | head -n1)" in ''|tcp|kcp|quic|websocket|wss) ;; *) echo "传输协议不合法，未保存"; rm -f "$CONFIG_DIR/.frpc.toml.tmp"; return 1;; esac
         "$PLUGIN_DIR/bin/frpc" verify -c "$CONFIG_DIR/.frpc.toml.tmp" >/dev/null 2>&1 || { echo "配置校验不通过，未保存"; rm -f "$CONFIG_DIR/.frpc.toml.tmp"; return 1; }
         mv "$CONFIG_DIR/.frpc.toml.tmp" "$CONFIG_DIR/frpc.toml"; chmod 600 "$CONFIG_DIR/frpc.toml"
     fi

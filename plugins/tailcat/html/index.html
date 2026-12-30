@@ -13,15 +13,27 @@
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>Tailcat</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
-    </p>
-    <p style="color:#888">Tailcat（Tailscale 官方二进制 0.8.0）：无账号的 WireGuard 加密隧道，把本地端口暴露给持有 tailcat 地址的人。启动后地址写在日志里（插件页可看），地址即凭证，切勿外泄。依赖公共 DERP 中继。</p>
-    
-    <div class="line_edit"><span class="input_tit">要暴露的本地端口（如 22）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">Tailcat（Tailscale 官方二进制 0.8.0）：无账号的 WireGuard 加密隧道，把本地端口暴露给持有 tailcat 地址的人。启动后地址写在日志里（下方可见），地址即凭证，切勿外泄。依赖公共 DERP 中继。</p>
+    <div @input="syncAdv" @change="syncAdv">
+    <div class="line_edit"><span class="input_tit">常用端口预设：</span>
+      <el-select v-model="preset" @change="if(preset)opt=+preset;syncAdv()" style="width:260px">
+        <el-option label="22（SSH）" value="22"></el-option>
+        <el-option label="80（HTTP）" value="80"></el-option>
+        <el-option label="443（HTTPS）" value="443"></el-option>
+        <el-option label="3389（远程桌面）" value="3389"></el-option>
+        <el-option label="自定义（在下方填）" value=""></el-option>
+      </el-select></div>
+    <div class="line_edit"><span class="input_tit">要暴露的本地端口：</span>
+      <input class="inptText textfield rounded" type="number" min="1" max="65535" v-model.number="opt" style="width:160px">
+      <span style="color:#c00">启动后 tailcat 地址即凭证，切勿外泄</span></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    
+    </div>
+    <div class="line_edit"><span class="input_tit">高级模式（key=value 文本，与上方表单双向同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">保存时后端校验，校验不过不落盘</span></div>
+    <textarea v-show="adv=='yes'" v-model="adv_text" @input="parseAdv" rows="8" spellcheck="false" style="width:96%;font-family:monospace;font-size:12px"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -35,7 +47,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{loading:false,running:'no',autostart:'no',ip:'',extra:'',adv:'no',adv_text:'',log_text:'',opt:22,preset:'22'},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
@@ -47,15 +59,28 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    syncAdv(){
+      this.adv_text=['local_port='+this.opt,
+        'autostart='+this.autostart].join('\n');
+    },
+    parseAdv(){
+      var m={};
+      this.adv_text.split('\n').forEach(function(l){var i=l.indexOf('=');
+        if(i>0) m[l.slice(0,i).trim()]=l.slice(i+1).trim();});
+      var v;
+      if(m.local_port!==undefined){v=m.local_port; this.opt=+v||22;}
+      if(m.autostart!==undefined) this.autostart=(m.autostart=='yes'?'yes':'no');
+    },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip; this.extra=d.extra||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      this.opt=+(d.opt||22); this.preset=['22','80','443','3389'].indexOf(String(this.opt))>=0?String(this.opt):'';
+      this.syncAdv();
     });},
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
-      this.call('set_config',p,
-        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+      if(!(this.opt>=1&&this.opt<=65535)){this.$message.error('本地端口须为 1-65535');return;}
+      var p={port:this.opt,autostart:this.autostart,opt:String(this.opt)};
+      this.call('set_config',p,()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
   }

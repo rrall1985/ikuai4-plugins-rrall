@@ -51,8 +51,14 @@ set_config() {
     case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*|*"|"*|*"&"*|*">"*|*"<"*|*"("*|*")"*|*"\\"*) echo "参数含非法字符"; return 1;; esac
     if [ -n "$config_b64" ]; then
         mkdir -p "$CONFIG_DIR"
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.config.yaml.tmp" 2>/dev/null || { echo "配置解码失败"; return 1; }
-        mv "$CONFIG_DIR/.config.yaml.tmp" "$CONFIG_DIR/config.yaml"; chmod 600 "$CONFIG_DIR/config.yaml"
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.config.yaml.tmp" 2>/dev/null || { echo "配置解码失败，未保存"; rm -f "$CONFIG_DIR/.config.yaml.tmp"; return 1; }
+        _tmp="$CONFIG_DIR/.config.yaml.tmp"
+        grep -q '__LAN_IP__:__PORT__' "$_tmp" || { echo "配置须保留 __LAN_IP__:__PORT__ 监听占位符（不要绑 0.0.0.0），未保存"; rm -f "$_tmp"; return 1; }
+        grep -Eq '^[[:space:]]*-?[[:space:]]*addr:[[:space:]]*[^[:space:]]+' "$_tmp" || { echo "至少配置一个上游 DNS（addr:），未保存"; rm -f "$_tmp"; return 1; }
+        _bad=$(sed -n 's/^[[:space:]]*-\{0,1\}[[:space:]]*addr:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}[[:space:]]*$/\1/p' "$_tmp" | grep -Ev '^([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(:[0-9]+)?|https://[^[:space:]]+|tls://[^[:space:]]+)$' | head -n1)
+        [ -z "$_bad" ] || { echo "上游 DNS 格式不对: $_bad，未保存"; rm -f "$_tmp"; return 1; }
+        if grep -q "$(printf '\t')" "$_tmp"; then echo "YAML 不能含 Tab 缩进，未保存"; rm -f "$_tmp"; return 1; fi
+        mv "$_tmp" "$CONFIG_DIR/config.yaml"; chmod 600 "$CONFIG_DIR/config.yaml"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config

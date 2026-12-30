@@ -27,8 +27,15 @@
       </select></div>
     <div v-if="sel_log" style="margin-top:8px"><pre style="white-space:pre-wrap;font-size:12px;color:#333;background:#f5f5f5;padding:8px;max-height:480px;overflow:auto">{{ sel_log }}</pre></div>
 
-    <div class="line_edit"><span class="input_tit">日志配置（KEY=VALUE，持久保存权限600）：</span></div>
-    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="5" style="width:680px;font-family:monospace"></textarea></div>
+    <div class="line_edit"><span class="input_tit">每日志尾部行数（10-1000）：</span>
+      <input class="inptText textfield rounded" v-model="f.TAIL_LINES" @input="syncText" style="width:110px"></div>
+    <div class="line_edit"><span class="input_tit">面板自动刷新间隔：</span>
+      <select class="inptText textfield rounded" v-model="f.REFRESH_SEC" @change="syncText" style="width:300px"><option value="0">不自动刷新</option><option value="5">5 秒</option><option value="10">10 秒</option><option value="30">30 秒</option><option value="60">60 秒</option></select></div>
+    <div class="line_edit"><span class="input_tit">高级模式（文本，与表单同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch></div>
+    <div v-if="adv==='yes'"><div class="line_edit"><span class="input_tit">日志配置（KEY=VALUE，持久保存权限600）：</span></div>
+    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" @input="syncForm" rows="5" style="width:680px;font-family:monospace"></textarea></div></div>
+
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -46,7 +53,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:18086,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:'',sel:'logcenter',plugins:[],sel_log:''},
+  data:{adv:'no',f:{TAIL_LINES:'200',REFRESH_SEC:'0'},loading:false,running:'no',port:18086,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:'',sel:'logcenter',plugins:[],sel_log:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{
@@ -59,13 +66,32 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     dec(s){try{return decodeURIComponent(escape(atob(s||'')));}catch(e){return '';}},
+
+    parseKV(t){var o={};(t||'').split('\n').forEach(function(l){l=l.replace(/\r$/,'');var i=l.indexOf('=');if(i>0&&l[0]!=='#')o[l.slice(0,i).trim()]=l.slice(i+1);});return o;},
+    setKV(t,k,v){var ls=(t||'').split('\n'),done=false;ls=ls.map(function(l){if(l.indexOf(k+'=')===0){done=true;return k+'='+v;}return l;});if(!done){while(ls.length&&ls[ls.length-1]==='')ls.pop();ls.push(k+'='+v);}return ls.join('\n')+'\n';},
+    isPort(v){return /^\d+$/.test(String(v))&&+v>=1&&+v<=65535;},
+    isInt(v,a,b){return /^-?\d+$/.test(String(v))&&+v>=a&&+v<=b;},
+    isHost(v){return /^[A-Za-z0-9._-]+$/.test(v||'');},
+    baseValidate(){if(!this.isPort(this.port))return '端口须为 1-65535';if(['yes','no'].indexOf(this.autostart)<0)return '自启参数不合法';return '';},
+
+    tokenValidate(){if(this.opt&&!/^[A-Za-z0-9._-]{8,}$/.test(this.opt))return '令牌至少 8 位，只允许字母数字 . _ -';return '';},
+
+    syncForm(){var o=this.parseKV(this.config_text),d={TAIL_LINES:'200',REFRESH_SEC:'0'},ks=["TAIL_LINES", "REFRESH_SEC"],self=this;ks.forEach(function(k){self.f[k]=(o[k]!==undefined?o[k]:d[k]);});this.syncFormExtra&&this.syncFormExtra(o);},
+    syncText(){var ks=["TAIL_LINES", "REFRESH_SEC"],self=this;ks.forEach(function(k){self.config_text=self.setKV(self.config_text,k,self.f[k]);});this.syncTextExtra&&this.syncTextExtra();},
+    validate(){
+      var e=this.baseValidate();if(e)return e;
+      if(!this.isInt(this.f.TAIL_LINES,10,1000))return 'TAIL_LINES 范围 10-1000';
+      if(['0','5','10','30','60'].indexOf(String(this.f.REFRESH_SEC))<0)return 'REFRESH_SEC 不合法';
+      return this.tokenValidate();
+    },
     load(){this.call('show',{sel:this.sel},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
       this.log_text=this.dec(d.log_b64); this.status_text=this.dec(d.status_b64);
-      if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64);
+      if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64); this.syncForm();
       this.sel=d.sel||this.sel; this.plugins=this.dec(d.plugins_b64).split('\n').filter(Boolean); this.sel_log=this.dec(d.sel_log_b64);
     });},
     save(){
+      var err=this.validate(); if(err){this.$message.error(err);return;} this.syncText();
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,

@@ -22,8 +22,21 @@
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
 
-    <div class="line_edit"><span class="input_tit">飞牛配置（KEY=VALUE，持久保存权限600；TOKEN 仅占位不发送）：</span></div>
-    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="10" style="width:680px;font-family:monospace"></textarea></div>
+    <div class="line_edit"><span class="input_tit">飞牛地址（IP/域名）：</span>
+      <input class="inptText textfield rounded" v-model="f.HOST" @input="syncText" style="width:240px"></div>
+    <div class="line_edit"><span class="input_tit">Web 协议：</span>
+      <select class="inptText textfield rounded" v-model="f.SCHEME" @change="syncText" style="width:300px"><option value="http">http</option><option value="https">https</option></select></div>
+    <div class="line_edit"><span class="input_tit">Web 端口：</span>
+      <input class="inptText textfield rounded" v-model="f.WEB_PORT" @input="syncText" style="width:100px"></div>
+    <div class="line_edit"><span class="input_tit">探测端口列表（逗号分隔）：</span>
+      <input class="inptText textfield rounded" v-model="f.PORTS" @input="syncText" style="width:260px"></div>
+    <div class="line_edit"><span class="input_tit">预留 Token（仅占位，不发送）：</span>
+      <input class="inptText textfield rounded" type="password" v-model="f.TOKEN_PLACEHOLDER" @input="syncText" style="width:300px"></div>
+    <div class="line_edit"><span class="input_tit">高级模式（文本，与表单同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch></div>
+    <div v-if="adv==='yes'"><div class="line_edit"><span class="input_tit">飞牛配置（KEY=VALUE，持久保存权限600；TOKEN 仅占位不发送）：</span></div>
+    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" @input="syncForm" rows="10" style="width:680px;font-family:monospace"></textarea></div></div>
+
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -42,7 +55,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:18084,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
+  data:{adv:'no',f:{HOST:'',SCHEME:'http',WEB_PORT:'5666',PORTS:'5666,80,443',TOKEN_PLACEHOLDER:''},loading:false,running:'no',port:18084,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{
@@ -55,13 +68,35 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     dec(s){try{return decodeURIComponent(escape(atob(s||'')));}catch(e){return '';}},
+
+    parseKV(t){var o={};(t||'').split('\n').forEach(function(l){l=l.replace(/\r$/,'');var i=l.indexOf('=');if(i>0&&l[0]!=='#')o[l.slice(0,i).trim()]=l.slice(i+1);});return o;},
+    setKV(t,k,v){var ls=(t||'').split('\n'),done=false;ls=ls.map(function(l){if(l.indexOf(k+'=')===0){done=true;return k+'='+v;}return l;});if(!done){while(ls.length&&ls[ls.length-1]==='')ls.pop();ls.push(k+'='+v);}return ls.join('\n')+'\n';},
+    isPort(v){return /^\d+$/.test(String(v))&&+v>=1&&+v<=65535;},
+    isInt(v,a,b){return /^-?\d+$/.test(String(v))&&+v>=a&&+v<=b;},
+    isHost(v){return /^[A-Za-z0-9._-]+$/.test(v||'');},
+    baseValidate(){if(!this.isPort(this.port))return '端口须为 1-65535';if(['yes','no'].indexOf(this.autostart)<0)return '自启参数不合法';return '';},
+
+    tokenValidate(){if(this.opt&&!/^[A-Za-z0-9._-]{8,}$/.test(this.opt))return '令牌至少 8 位，只允许字母数字 . _ -';return '';},
+
+    syncForm(){var o=this.parseKV(this.config_text),d={HOST:'',SCHEME:'http',WEB_PORT:'5666',PORTS:'5666,80,443',TOKEN_PLACEHOLDER:''},ks=["HOST", "SCHEME", "WEB_PORT", "PORTS", "TOKEN_PLACEHOLDER"],self=this;ks.forEach(function(k){self.f[k]=(o[k]!==undefined?o[k]:d[k]);});this.syncFormExtra&&this.syncFormExtra(o);},
+    syncText(){var ks=["HOST", "SCHEME", "WEB_PORT", "PORTS", "TOKEN_PLACEHOLDER"],self=this;ks.forEach(function(k){self.config_text=self.setKV(self.config_text,k,self.f[k]);});this.syncTextExtra&&this.syncTextExtra();},
+    validate(){
+      var e=this.baseValidate();if(e)return e;
+      if(!this.isHost(this.f.HOST))return 'HOST 地址不合法';
+      if(['http','https'].indexOf(this.f.SCHEME)<0)return 'SCHEME 须为 http/https';
+      if(!this.isPort(this.f.WEB_PORT))return 'WEB_PORT 不合法';
+      var ps=String(this.f.PORTS).split(',');for(var i=0;i<ps.length;i++)if(!this.isPort(ps[i].trim()))return 'PORTS 含不合法端口';
+      if(/[\s'";$`]/.test(this.f.TOKEN_PLACEHOLDER))return 'TOKEN_PLACEHOLDER 含非法字符';
+      return this.tokenValidate();
+    },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
       this.log_text=this.dec(d.log_b64); this.status_text=this.dec(d.status_b64);
-      if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64);
+      if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64); this.syncForm();
 
     });},
     save(){
+      var err=this.validate(); if(err){this.$message.error(err);return;} this.syncText();
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,

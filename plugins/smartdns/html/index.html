@@ -13,15 +13,37 @@
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>SmartDNS</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
-    </p>
-    <p style="color:#888">SmartDNS（官方二进制 Release48.5，自带 musl 运行时）：本地 DNS 加速/分流，默认监听 LAN 6053（避开爱快 53 端口），配置文本在插件页编辑。把客户端或爱快上游 DNS 指向 LAN地址:6053 使用。</p>
-    <div class="line_edit"><span class="input_tit">端口：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">SmartDNS（官方二进制 Release48.5，自带 musl 运行时）：本地 DNS 加速/分流，默认监听 LAN 6053（避开爱快 53 端口）。把客户端或爱快上游 DNS 指向 LAN地址:端口 使用。表单与高级文本双向同步。</p>
+    <div class="line_edit"><span class="input_tit">编辑模式：</span>
+      <el-radio-group v-model="mode" @change="switchMode">
+        <el-radio label="form">表单</el-radio>
+        <el-radio label="text">高级文本</el-radio>
+      </el-radio-group></div>
+    <div v-show="mode=='form'">
+      <div class="line_edit"><span class="input_tit">监听端口 *：</span>
+        <el-input v-model.number="port" style="width:140px" @input="formToText"></el-input>
+        <span style="color:#888">1024-65535，只绑 LAN（__LAN_IP__:__PORT__）</span></div>
+      <div class="line_edit"><span class="input_tit">上游 DNS *：</span>
+        <el-checkbox-group v-model="form.upstreams" @change="formToText" style="display:inline-block;vertical-align:top;max-width:640px">
+          <el-checkbox v-for="u in presets" :key="u.value" :label="u.value">{{ u.label }}</el-checkbox>
+        </el-checkbox-group></div>
+      <div class="line_edit"><span class="input_tit">自定义上游：</span>
+        <el-input v-model="form.custom" placeholder="每行一个：IP 或 https://…/dns-query（DoH）或 tls://…（DoT）" type="textarea" :rows="3" style="width:480px;vertical-align:top" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">缓存：</span>
+        <el-switch v-model="form.cache" @change="formToText"></el-switch>
+        <span style="color:#888">cache-size 4096</span>
+        <span style="margin-left:20px">预取 prefetch：</span>
+        <el-switch v-model="form.prefetch" @change="formToText"></el-switch>
+        <span style="margin-left:20px">过期应答 serve-expired：</span>
+        <el-switch v-model="form.serveExpired" @change="formToText"></el-switch></div>
+    </div>
+    <div v-show="mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文件 smartdns.conf：</span></div>
+      <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
+    </div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">配置文件：</span></div>
-    <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -33,8 +55,17 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:6053,autostart:'no',ip:'',config_text:''},
-  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  data:{loading:false,running:'no',port:6053,autostart:'no',ip:'',config_text:'',mode:'form',
+    presets:[
+      {label:'223.5.5.5 阿里',value:'223.5.5.5'},
+      {label:'119.29.29.29 腾讯',value:'119.29.29.29'},
+      {label:'114.114.114.114',value:'114.114.114.114'},
+      {label:'8.8.8.8 Google',value:'8.8.8.8'},
+      {label:'1.1.1.1 Cloudflare',value:'1.1.1.1'},
+      {label:'阿里 DoH',value:'https://dns.alidns.com/dns-query'},
+      {label:'Cloudflare DoH',value:'https://cloudflare-dns.com/dns-query'},
+      {label:'Google DoH',value:'https://dns.google/dns-query'}],
+    form:{upstreams:[],custom:'',cache:true,prefetch:true,serveExpired:true}},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -48,10 +79,64 @@ new Vue({
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.textToForm();
     });},
+    upstreamLines(t){
+      var out=[], re=/^\s*(server|server-https|server-tls)\s+(\S+)/gm, m;
+      while((m=re.exec(t))!==null) out.push(m[2]);
+      return out;
+    },
+    textToForm(){
+      var t=this.config_text, vals=this.presets.map(u=>u.value), ups=this.upstreamLines(t);
+      this.form.upstreams=ups.filter(u=>vals.indexOf(u)>=0);
+      this.form.custom=ups.filter(u=>vals.indexOf(u)<0).join('\n');
+      var cs=t.match(/^\s*cache-size\s+(\d+)/m);
+      this.form.cache=!cs||parseInt(cs[1],10)>0;
+      this.form.prefetch=/^\s*prefetch-domain\s+yes/m.test(t);
+      this.form.serveExpired=/^\s*serve-expired\s+yes/m.test(t);
+    },
+    allUpstreams(){
+      var custom=this.form.custom.split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean);
+      var seen={}, out=[];
+      this.form.upstreams.concat(custom).forEach(u=>{if(!seen[u]){seen[u]=1;out.push(u);}});
+      return out;
+    },
+    formToText(){
+      var t=this.config_text||'';
+      if(!/^\s*bind\s+/m.test(t)) t='bind __LAN_IP__:__PORT__\nbind-tcp __LAN_IP__:__PORT__\n'+t;
+      var lines=this.allUpstreams().map(u=>
+        /^https:\/\//.test(u)?'server-https '+u:/^tls:\/\//.test(u)?'server-tls '+u.replace(/^tls:\/\//,''):'server '+u);
+      t=t.replace(/^\s*(server|server-https|server-tls)\s+\S+.*\n?/gm,'');
+      t=t.replace(/\s*$/,'\n')+lines.join('\n')+(lines.length?'\n':'');
+      var setLine=function(text,key,val){
+        var re=new RegExp('^\\s*'+key+'\\s+.*$','m');
+        return re.test(text)?text.replace(re,key+' '+val):text.replace(/\s*$/,'\n')+key+' '+val+'\n';
+      };
+      t=setLine(t,'cache-size',this.form.cache?'4096':'0');
+      t=setLine(t,'prefetch-domain',this.form.prefetch?'yes':'no');
+      t=setLine(t,'serve-expired',this.form.serveExpired?'yes':'no');
+      this.config_text=t;
+    },
+    switchMode(m){ if(m==='form') this.textToForm(); else this.formToText(); },
+    validUpstream(u){
+      if(/^https:\/\/[A-Za-z0-9._-]+(:\d+)?(\/\S*)?$/.test(u)) return true;
+      if(/^tls:\/\/[A-Za-z0-9._-]+(:\d+)?$/.test(u)) return true;
+      var m=u.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(:\d+)?$/);
+      return !!m&&[1,2,3,4].every(i=>Number(m[i])<=255);
+    },
+    validate(){
+      if(this.mode==='form') this.formToText(); else this.textToForm();
+      if(!/^\d+$/.test(String(this.port))||this.port<1024||this.port>65535) return '监听端口须为 1024-65535 的整数';
+      var ups=this.allUpstreams();
+      if(!ups.length) return '至少选一个上游 DNS（预设或自定义）';
+      for(var i=0;i<ups.length;i++) if(!this.validUpstream(ups[i])) return '上游 DNS 格式不对：'+ups[i]+'（填 IP、https://…/dns-query 或 tls://域名）';
+      return '';
+    },
     save(){
-      var p={port:this.port,autostart:this.autostart};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      var err=this.validate();
+      if(err){this.$message.error(err+'，未保存');return;}
+      var p={port:this.port,autostart:this.autostart,
+        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

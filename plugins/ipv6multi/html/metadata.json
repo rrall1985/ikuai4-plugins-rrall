@@ -2,12 +2,16 @@
     "name": "ipv6multi",
     "alias": "IPv6多线",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
-    "description": "IPv6 多线自实现（不用企业版标记）：探测多条 WAN/多拨接口的 IPv6 前缀，LAN 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。默认关；与爱快自带 IPv6/DHCPv6 可能冲突，启用前建议关闭爱快自带 IPv6 分发或只保留一条。停止即清除全部规则恢复。",
-    "releasenotes": "首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600）。",
-    "build": "202612301500",
-    "compatibility": ["x86_64"],
+    "description": "IPv6 多线自实现（不用企业版标记）：探测多条 WAN/多拨接口的 IPv6 前缀，LAN 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。表单选择配置，默认关；与爱快自带 IPv6/DHCPv6 可能冲突，启用前建议关闭爱快自带 IPv6 分发或只保留一条。停止即清除全部规则恢复。",
+    "releasenotes": "1.0.1：管理页加表单选择菜单（模式/WAN多选/LAN/主线/RA/设备规则表格），保留高级文本模式互相同步；保存时后端校验接口存在与MAC格式，错误不落盘。",
+    "build": "202612301505",
+    "compatibility": [
+        "x86_64"
+    ],
     "upgradetype": "upgrade",
-    "scripts": ["service"]
+    "scripts": [
+        "service"
+    ]
 }

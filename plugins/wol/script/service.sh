@@ -45,17 +45,30 @@ __show_data() {
 }
 set_config() {
     load_config
-    case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
-    [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
-    case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
-    case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符"; return 1;; esac
-    if [ -n "$opt" ]; then
-        case "$opt" in *[!A-Za-z0-9._-]*) echo "令牌只允许字母数字 . _ -"; return 1;; esac
-        [ "${#opt}" -ge 8 ] || { echo "令牌至少 8 位"; return 1; }
-    fi
+    case "$port" in ''|*[!0-9]*) echo "端口不合法，未保存"; return 1;; esac
+    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "端口须为 1024-65535，未保存"; return 1; }
+    case "$autostart" in yes|no) ;; *) echo "自启参数不合法，未保存"; return 1;; esac
+    case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符，未保存"; return 1;; esac
+    [ -n "$opt" ] || { echo "访问令牌必填，未保存"; return 1; }
+    case "$opt" in *[!A-Za-z0-9._-]*) echo "令牌只允许字母数字 . _ -，未保存"; return 1;; esac
+    [ "${#opt}" -ge 8 ] || { echo "令牌至少 8 位，未保存"; return 1; }
     if [ -n "$config_b64" ]; then
         mkdir -p "$CONFIG_DIR"
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/list.txt" 2>/dev/null || { echo "配置解码失败"; return 1; }
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.list.txt.tmp" 2>/dev/null || { echo "配置解码失败，未保存"; rm -f "$CONFIG_DIR/.list.txt.tmp"; return 1; }
+        _tmp="$CONFIG_DIR/.list.txt.tmp" _ln=0 _err=""
+        while read -r _name _mac _bcast _rest; do
+            _ln=$((_ln+1))
+            case "$_name" in ''|'#'*) continue;; esac
+            _m=$(printf %s "$_mac" | tr -d ':-')
+            case "$_m" in *[!0-9A-Fa-f]*|'') _err="第 $_ln 行 MAC 格式不对"; break;; esac
+            [ "${#_m}" -eq 12 ] || { _err="第 $_ln 行 MAC 格式不对"; break; }
+            if [ -n "$_bcast" ]; then
+                printf %s "$_bcast" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || { _err="第 $_ln 行广播地址不是合法 IPv4"; break; }
+            fi
+            [ -z "$_rest" ] || { _err="第 $_ln 行多余字段（每行：名称 MAC 广播地址）"; break; }
+        done < "$_tmp"
+        [ -z "$_err" ] || { echo "$_err，未保存"; rm -f "$_tmp"; return 1; }
+        mv "$_tmp" "$CONFIG_DIR/list.txt"; chmod 600 "$CONFIG_DIR/list.txt"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config

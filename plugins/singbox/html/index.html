@@ -11,21 +11,45 @@
     <h3>sing-box</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
-    <p style="color:#888">sing-box 核心（SagerNet 官方静态二进制 1.14.12 musl 版，适配爱快 uClibc）：混合入站默认 7891（HTTP/SOCKS5，避开 clash 7890），Clash API 9091/ui 内置 zashboard。config.json 文本编辑，保存时 sing-box check 校验；默认配置仅 direct 出站，可直接启动验证。启动时把配置中 0.0.0.0 监听自动替换为 LAN 地址（只绑 LAN）；显式写死其它监听地址的不改。务必设 Clash API secret，且不要把 7891/9091 转发到公网。musl 静态版未带 libcronet，naive 出站可能不可用；TUN 入站需自行改配置且未经真机验证。</p>
-    <div class="line_edit"><span class="input_tit">混合端口（须与 config.json 的 listen_port 一致）：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <p style="color:#888">sing-box 核心（SagerNet 官方静态二进制 1.14.12 musl 版）：常用项用上方表单（混合/面板端口、默认模式、日志级别、secret），与高级 config.json 文本双向同步；保存时 sing-box check 校验，校验不过不落盘。面板 UI 三选一（zashboard/MetaCubeXD/yacd-meta，默认 zashboard）。启动时把配置中 0.0.0.0 监听自动替换为 LAN 地址（只绑 LAN）。务必设 secret，不要把端口转发到公网。musl 版 naive 出站可能不可用；TUN 入站需自行改配置且未经真机验证。</p>
+    <div class="line_edit"><span class="input_tit">混合端口（listen_port）：</span>
+      <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="port" @input="applyForm" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">面板端口（Clash API）：</span>
+      <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="panel_port" @input="applyForm" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">默认模式（default_mode）：</span>
+      <select v-model="mode" @change="applyForm" class="inptText textfield rounded">
+        <option value="rule">rule（规则）</option>
+        <option value="global">global（全局）</option>
+        <option value="direct">direct（直连）</option>
+      </select></div>
+    <div class="line_edit"><span class="input_tit">日志级别：</span>
+      <select v-model="log_level" @change="applyForm" class="inptText textfield rounded">
+        <option value="trace">trace</option><option value="debug">debug</option>
+        <option value="info">info</option><option value="warn">warn</option>
+        <option value="error">error</option><option value="fatal">fatal</option>
+        <option value="panic">panic</option>
+      </select></div>
     <div class="line_edit"><span class="input_tit">Clash API secret（至少 8 位，留空则用 config.json 里的 secret）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
-    <div class="line_edit"><span class="input_tit">config.json：</span></div>
-    <textarea v-model="config_text" rows="22" style="width:100%;font-family:monospace"></textarea>
+      <input class="inptText textfield rounded" type="password" v-model="opt" style="width:320px"></div>
+    <div class="line_edit"><span class="input_tit">面板 UI：</span>
+      <select v-model="ui" class="inptText textfield rounded">
+        <option value="zashboard">zashboard（默认）</option>
+        <option value="metacubexd">MetaCubeXD（中文友好）</option>
+        <option value="yacd">yacd-meta（轻量中文）</option>
+      </select>
+      <span style="color:#888">保存后重启插件生效</span></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">高级模式（config.json 文本，与上方表单双向同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">改文本会自动回填表单</span></div>
+    <textarea v-show="adv=='yes'" v-model="config_text" @input="parseText" rows="22" spellcheck="false" style="width:100%;font-family:monospace"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
-      <a class="btn btn_green margin-l-10" :href="'http://'+ip+':9091/ui'" target="_blank" style="text-decoration:none">打开面板</a>
+      <a class="btn btn_green margin-l-10" :href="'http://'+ip+':'+panel_port+'/ui'" target="_blank" style="text-decoration:none">打开面板</a>
     </div>
     <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
     <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
@@ -34,7 +58,8 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:7891,autostart:'no',ip:'',extra:'',config_text:'',opt:'',log_text:''},
+  data:{loading:false,running:'no',port:7891,panel_port:9091,mode:'rule',log_level:'info',
+    autostart:'no',ip:'',extra:'',config_text:'',opt:'',log_text:'',ui:'zashboard',adv:'no'},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -45,14 +70,37 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    parseText(){
+      var t=this.config_text,m;
+      if(m=t.match(/"listen_port"\s*:\s*(\d+)/)) this.port=+m[1];
+      if(m=t.match(/"external_controller"\s*:\s*"[^"]*:(\d+)"/)) this.panel_port=+m[1];
+      if(m=t.match(/"default_mode"\s*:\s*"(rule|global|direct)"/)) this.mode=m[1];
+      if(m=t.match(/"level"\s*:\s*"(trace|debug|info|warn|error|fatal|panic)"/)) this.log_level=m[1];
+    },
+    applyForm(){
+      var t=this.config_text;
+      t=t.replace(/("listen_port"\s*:\s*)\d+/,'$1'+this.port);
+      t=t.replace(/("external_controller"\s*:\s*"[^"]*:)\d+(")/,'$1'+this.panel_port+'$2');
+      t=t.replace(/("default_mode"\s*:\s*")[^"]*(")/,'$1'+this.mode+'$2');
+      t=t.replace(/("level"\s*:\s*")[^"]*(")/,'$1'+this.log_level+'$2');
+      this.config_text=t;
+    },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
-      this.extra=d.extra||''; this.opt=d.opt||'';
+      this.extra=d.extra||''; if(d.ui) this.ui=d.ui; this.opt=d.opt||'';
+      if(d.panel_port) this.panel_port=d.panel_port; if(d.mode) this.mode=d.mode;
+      if(d.log_level) this.log_level=d.log_level;
       if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.parseText();
     });},
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt,
+      this.applyForm();
+      if(!(this.port>=1024&&this.port<=65535)||!(this.panel_port>=1024&&this.panel_port<=65535)){
+        this.$message.error('端口须为 1024-65535');return;}
+      if(this.port==this.panel_port){this.$message.error('混合端口与面板端口不能相同');return;}
+      var p={ui:this.ui,port:this.port,panel_port:this.panel_port,mode:this.mode,log_level:this.log_level,
+        autostart:this.autostart,opt:this.opt,
         config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

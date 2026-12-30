@@ -20,7 +20,9 @@ wan_run() {
     local lock="$CONFIG_DIR/.wan.lock"
     mkdir "$lock" 2>/dev/null || { echo "$(date '+%F %T') 已有测速在进行, 跳过"; return 1; }
     local ifaces=$(cfg_get IFACES "") phost=$(cfg_get PING_HOST 223.5.5.5)
-    local url=$(cfg_get DL_URL "") maxsec=$(cfg_get DL_MAX_SEC 15)
+    local url=$(cfg_get DL_URL "") maxsec=$(cfg_get DL_MAX_SEC 15) lossmax=$(cfg_get LOSS_MAX_PCT 100)
+    case "$lossmax" in ''|*[!0-9]*) lossmax=100;; esac
+    [ "$lossmax" -le 100 ] || lossmax=100
     case "$maxsec" in ''|*[!0-9]*) maxsec=15;; esac
     [ "$maxsec" -ge 3 ] || maxsec=3; [ "$maxsec" -le 60 ] || maxsec=60
     local csv="$CONFIG_DIR/wanselect.csv"
@@ -39,8 +41,11 @@ $iface: 接口名不合法, 跳过"; continue;; esac
         speed=$(printf %s "$dl" | awk '{print $1}'); size=$(printf %s "$dl" | awk '{print $2}')
         case "$speed" in ''|*[!0-9.]*) speed=0;; esac
         mbps=$(awk -v s="$speed" 'BEGIN{printf "%.2f", s*8/1000000}')
-        ok=no; [ "$loss" -lt 100 ] && ok=yes
-        awk -v m="$mbps" 'BEGIN{exit !(m>0)}' && ok=yes
+        ok=no
+        if [ "$loss" -le "$lossmax" ]; then
+            [ "$loss" -lt 100 ] && ok=yes
+            awk -v m="$mbps" 'BEGIN{exit !(m>0)}' && ok=yes
+        fi
         echo "$ts,$iface,${avg:-},${loss},${mbps},$ok" >> "$csv"
         summary="$summary
 $iface: ping=${avg:-超时}ms 丢包=${loss}% 下载=${mbps}Mbps (${size:-0}B) ok=$ok"

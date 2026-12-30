@@ -15,21 +15,40 @@
     <h3>honk透明代理（实验）</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
     <div style="background:#fdecea;border:2px solid #d32f2f;color:#b71c1c;padding:12px;margin:12px 0;font-size:16px;font-weight:bold;line-height:1.6">⚠⚠ 实验性插件（预发布版），可能断网！honk TC 后端需内核 6.12+，爱快内核 5.10.194 不满足；默认示例改用 TUN 后端，仍未真机验证。默认关闭、fallback direct。只在测试机或有带外管理（能物理重启）时尝试；启动后若断网，立即点「停止」，仍不恢复就重启路由器。不要删配置里的 datapath.tun（删掉即 TC，必失败）。</div>
-    <p style="color:#888;line-height:1.7">honk 官方 v0.1.0-beta.8（musl 静态 full 版，含 doona 面板，启用方法见配置注释）。
-    端口填 0 不用；附加参数可空。honk 无配置校验命令，配置错误会在启动日志里报。
-    TUN 前提：/dev/net/tun 存在、rp_filter≠1（日志会提示，本插件不自动改 sysctl）。
-    geoip.dat/geosite.dat 随核心一并在安装时下载；更新时把新版放到配置目录优先使用。
-    改配置顺序建议：先默认配置试启动看日志 → 再填节点 → 最后 fallback 改 proxy。</p>
-    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 29MB（含 geoip/geosite），sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
-
-    <div class="line_edit"><span class="input_tit">端口（填0不用）：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
-    <div class="line_edit"><span class="input_tit">附加参数（可空）：</span>
+    <p style="color:#888;line-height:1.7">honk 官方 v0.1.0-beta.8（musl 静态 full 版，含 doona 面板，启用方法见配置注释）。常用项用上方表单（后端模式、TUN 接口名、fallback、dial_mode、日志级别），与高级 config.dae 文本双向同步；honk 无校验命令，保存时做结构校验（括号配平/必填段/datapath.tun），不过不落盘。TUN 前提：/dev/net/tun 存在、rp_filter≠1。geo 数据随核心安装时下载。【安装需联网】核心约 29MB，sha256 校验，失败不留残文件。</p>
+    <div class="line_edit"><span class="input_tit">后端模式（datapath）：</span>
+      <select v-model="backend" class="inptText textfield rounded">
+        <option value="tun">TUN（默认示例，爱快唯一可能）</option>
+        <option value="tc">TC（需内核 6.12+，爱快 5.10 不可用，保存会被拒绝）</option>
+      </select></div>
+    <div class="line_edit"><span class="input_tit">TUN 接口名：</span>
+      <input class="inptText textfield rounded" v-model="tun_name" @input="applyForm" style="width:160px"></div>
+    <div class="line_edit"><span class="input_tit">分流模式（routing fallback）：</span>
+      <select v-model="mode" @change="applyForm" class="inptText textfield rounded">
+        <option value="direct">direct（直连，安全默认）</option>
+        <option value="proxy">proxy（走代理，节点须可用）</option>
+      </select></div>
+    <div class="line_edit"><span class="input_tit">拨号模式（dial_mode）：</span>
+      <select v-model="dial_mode" @change="applyForm" class="inptText textfield rounded">
+        <option value="domain">domain</option>
+        <option value="domain+">domain+</option>
+        <option value="ip">ip</option>
+      </select></div>
+    <div class="line_edit"><span class="input_tit">日志级别：</span>
+      <select v-model="log_level" @change="applyForm" class="inptText textfield rounded">
+        <option value="trace">trace</option><option value="debug">debug</option>
+        <option value="info">info</option><option value="warn">warn</option>
+        <option value="error">error</option>
+      </select></div>
+    <div class="line_edit"><span class="input_tit">附加启动参数（可空）：</span>
       <input class="inptText textfield rounded" v-model="opt" style="width:420px"></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
-      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">配置 config.dae：</span></div>
-    <textarea v-model="config_text" spellcheck="false"
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#c00">实验性插件不建议开自启</span></div>
+    <div class="line_edit"><span class="input_tit">高级模式（config.dae 文本，与上方表单双向同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">节点/订阅/规则在文本里改；保存校验不过不落盘</span></div>
+    <textarea v-show="adv=='yes'" v-model="config_text" @input="parseText" spellcheck="false"
       style="width:96%;height:340px;font-family:monospace;font-size:12px"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
@@ -44,7 +63,8 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',adv:'no',
+    mode:'direct',iface:'',iface_custom:'',dial_mode:'domain',log_level:'info',backend:'tun',tun_name:'honk0'},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -55,16 +75,55 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    effIface(){return this.iface=='custom'?this.iface_custom:this.iface;},
+    parseText(){
+      var t=this.config_text,m;
+      if(m=t.match(/^\s*fallback:\s*(direct|proxy)\s*$/m)) this.mode=m[1];
+      if(m=t.match(/^\s*dial_mode:\s*(domain\+|domain|ip)\s*$/m)) this.dial_mode=m[1];
+      if(m=t.match(/^\s*log_level:\s*(trace|debug|info|warn|error)\s*$/m)) this.log_level=m[1];
+      if(m=t.match(/^\s*tproxy_port:\s*(\d+)\s*$/m)) this.port=+m[1];
+      if(m=t.match(/^\s*lan_interface:\s*(\S+)\s*$/m)){
+        if(['','lan1','br-lan','eth0','wan1'].indexOf(m[1])>=0){this.iface=m[1];}
+        else{this.iface='custom';this.iface_custom=m[1];}
+      } else if(!/^\s*#\s*lan_interface:/m.test(t)) this.iface='';
+      if(m=t.match(/^\s*name:\s*(\S+)\s*$/m)) this.tun_name=m[1];
+    },
+    setKey(t,key,val,comment){
+      var re=new RegExp('^(\\s*)#?\\s*'+key+':.*$','m');
+      if(re.test(t)) return t.replace(re,'$1'+(comment?'#':'')+key+': '+val);
+      return t.replace(/^(global\s*\{[^\n]*\n)/m,'$1    '+(comment?'#':'')+key+': '+val+'\n');
+    },
+    applyForm(){
+      var t=this.config_text;
+      t=t.replace(/^(\s*fallback:)\s*\S+/m,'$1 '+this.mode);
+      t=this.setKey(t,'dial_mode',this.dial_mode,false);
+      t=this.setKey(t,'log_level',this.log_level,false);
+      if(this.port>0) t=this.setKey(t,'tproxy_port',this.port,false);
+      var i=this.effIface();
+      if(i) t=this.setKey(t,'lan_interface',i,false);
+      else if(/^\s*lan_interface:/m.test(t)) t=this.setKey(t,'lan_interface','lan1',true);
+      if(this.tun_name) t=t.replace(/^(\s*name:)\s*\S+/m,'$1 '+this.tun_name);
+      this.config_text=t;
+    },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
+      if(d.mode) this.mode=d.mode; if(d.dial_mode) this.dial_mode=d.dial_mode;
+      if(d.log_level) this.log_level=d.log_level; if(d.backend) this.backend=d.backend;
+      if(d.tun_name) this.tun_name=d.tun_name;
+      if(d.iface!==undefined){ if(['','lan1','br-lan','eth0','wan1'].indexOf(d.iface)>=0) this.iface=d.iface;
+        else {this.iface='custom'; this.iface_custom=d.iface;} }
       if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined && d.config_b64) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      if(d.config_b64) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.parseText();
     });},
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      this.applyForm();
+      if(this.mode=='proxy'&&!confirm('⚠fallback 已选 proxy：节点不可用时可能全网断网。确定保存？'))return;
+      var p={port:this.port,autostart:this.autostart,opt:this.opt,mode:this.mode,iface:this.effIface(),
+        dial_mode:this.dial_mode,log_level:this.log_level,backend:this.backend,tun_name:this.tun_name};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
-        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+        ()=>{this.$message({message:'已保存（校验通过）',type:'success'});this.load();});
     },
     act(a){if(a=='start' && !confirm('⚠实验性插件，可能断网，TC需内核6.12+、默认TUN未真机验证。确定启动？')) return;
       this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}

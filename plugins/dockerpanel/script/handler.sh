@@ -23,6 +23,8 @@ find_sock() {
         [ -S "$p" ] && { echo "$p"; return; }
     done
 }
+REFRESH_SEC=$(grep '^REFRESH_SEC=' "$CONFIG_DIR/list.txt" 2>/dev/null | head -n1 | cut -d= -f2 | tr -d '')
+case "$REFRESH_SEC" in 5|10|30|60) REFRESH_META="<meta http-equiv=refresh content=$REFRESH_SEC>";; *) REFRESH_META="";; esac
 TOKEN=$(param token)
 if [ -z "$OPT" ] || [ "$TOKEN" != "$OPT" ]; then
     respond "403 Forbidden" "<h3>403 bad token</h3>"; exit 0
@@ -51,10 +53,10 @@ case "$ROUTE" in
         done <<EOF
 $("$DOCKER" ps -a --format '{{.ID}}|{{.Names}}|{{.Image}}|{{.Status}}' 2>&1)
 EOF
-        BODY="<meta charset=utf-8><title>Docker 面板</title><h3>Docker 容器</h3><p style='color:red'>警告: 本面板可启停容器, 拿到 token 的人≈可控制宿主机服务, 切勿转发到公网。</p><table border=1 cellspacing=0 cellpadding=6><tr><th>名称</th><th>镜像</th><th>状态</th><th>操作</th></tr>$ROWS</table>"
+        BODY="<meta charset=utf-8>$REFRESH_META<title>Docker 面板</title><h3>Docker 容器</h3><p style='color:red'>警告: 本面板可启停容器, 拿到 token 的人≈可控制宿主机服务, 切勿转发到公网。</p><table border=1 cellspacing=0 cellpadding=6><tr><th>名称</th><th>镜像</th><th>状态</th><th>操作</th></tr>$ROWS</table>"
     else
         RAW=$(curl -s --unix-socket "$SOCK" "http://localhost/containers/json?all=1" 2>&1)
-        BODY="<meta charset=utf-8><title>Docker 面板</title><h3>Docker 容器 (原始 JSON)</h3><p style='color:red'>警告: 切勿转发到公网。无 docker 命令, 经 $SOCK 读取; 启停需手动拼 /act?token=..&amp;op=start&amp;id=容器ID</p><pre>$(esc "$RAW")</pre>"
+        BODY="<meta charset=utf-8>$REFRESH_META<title>Docker 面板</title><h3>Docker 容器 (原始 JSON)</h3><p style='color:red'>警告: 切勿转发到公网。无 docker 命令, 经 $SOCK 读取; 启停需手动拼 /act?token=..&amp;op=start&amp;id=容器ID</p><pre>$(esc "$RAW")</pre>"
     fi
     respond "200 OK" "$BODY"
     ;;

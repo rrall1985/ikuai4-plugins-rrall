@@ -58,8 +58,16 @@ set_config() {
     [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
     case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
     if [ -n "$config_b64" ]; then
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.smartdns.conf.tmp" 2>/dev/null || { echo "配置解码失败"; return 1; }
-        mv "$CONFIG_DIR/.smartdns.conf.tmp" "$CONFIG_DIR/smartdns.conf"; chmod 600 "$CONFIG_DIR/smartdns.conf"
+        mkdir -p "$CONFIG_DIR"
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.smartdns.conf.tmp" 2>/dev/null || { echo "配置解码失败，未保存"; rm -f "$CONFIG_DIR/.smartdns.conf.tmp"; return 1; }
+        _tmp="$CONFIG_DIR/.smartdns.conf.tmp"
+        grep -Eq '^[[:space:]]*bind[[:space:]]+__LAN_IP__:__PORT__' "$_tmp" || { echo "配置须保留 bind __LAN_IP__:__PORT__（只绑 LAN），未保存"; rm -f "$_tmp"; return 1; }
+        grep -Eq '^[[:space:]]*(server|server-https|server-tls)[[:space:]]+[^[:space:]]+' "$_tmp" || { echo "至少配置一个上游 DNS，未保存"; rm -f "$_tmp"; return 1; }
+        _bad=$(awk '$1=="server" && $2 !~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(:[0-9]+)?$/ {print $2; exit} $1=="server-https" && $2 !~ /^https:\/\// {print $2; exit}' "$_tmp")
+        [ -z "$_bad" ] || { echo "上游 DNS 格式不对: $_bad，未保存"; rm -f "$_tmp"; return 1; }
+        _cs=$(awk '$1=="cache-size"{print $2; exit}' "$_tmp")
+        case "$_cs" in ''|*[!0-9]*) [ -z "$_cs" ] || { echo "cache-size 须为数字，未保存"; rm -f "$_tmp"; return 1; };; esac
+        mv "$_tmp" "$CONFIG_DIR/smartdns.conf"; chmod 600 "$CONFIG_DIR/smartdns.conf"
     fi
     PORT=$port; AUTOSTART=$autostart
     save_config

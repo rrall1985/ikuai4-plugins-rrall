@@ -43,6 +43,21 @@ __show_data() {
     json_append __json_result__ log_b64:str
     return 0
 }
+
+validate_list() { # $1=file; 校验失败 echo 原因并 return 1（不落盘）
+    local n=0 target="" line
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=$(printf %s "$line" | sed 's/\r$//;s/^[[:space:]]*//;s/[[:space:]]*$//')
+        case "$line" in ''|'#'*) continue;; esac
+        n=$((n+1)); target=$line
+    done < "$1"
+    [ $n -le 1 ] || { echo "配置只应有一行目标接口（all=全部）"; return 1; }
+    [ -n "$target" ] || return 0
+    [ "$target" = "all" ] && return 0
+    case "$target" in *[!A-Za-z0-9._-]*) echo "目标接口名不合法"; return 1;; esac
+    [ "${#target}" -le 15 ] || { echo "目标接口名过长"; return 1; }
+    return 0
+}
 set_config() {
     load_config
     case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
@@ -51,9 +66,13 @@ set_config() {
     case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符"; return 1;; esac
     case "$opt" in ''|*[!0-9]*) echo "间隔分钟须为整数"; return 1;; esac
     [ "$opt" -ge 1 ] && [ "$opt" -le 1440 ] || { echo "间隔分钟范围 1-1440"; return 1; }
-    if [ -n "$config_b64" ]; then
-        mkdir -p "$CONFIG_DIR"
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/list.txt" 2>/dev/null || { echo "配置解码失败"; return 1; }
+    if [ -n "${config_b64+x}" ]; then
+        mkdir -p "$CONFIG_DIR"; umask 077
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.list.txt.tmp" 2>/dev/null || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "配置解码失败"; return 1; }
+        chmod 600 "$CONFIG_DIR/.list.txt.tmp"
+        local verr
+        verr=$(validate_list "$CONFIG_DIR/.list.txt.tmp") || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "${verr:-配置校验失败}"; return 1; }
+        mv -f "$CONFIG_DIR/.list.txt.tmp" "$CONFIG_DIR/list.txt"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config

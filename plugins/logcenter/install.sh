@@ -22,6 +22,8 @@ register() {
         cat > "$CONFIG_DIR/list.txt" <<'LISTEOF'
 # 每个日志文件显示尾部行数(10-1000)
 TAIL_LINES=200
+# 面板自动刷新秒数: 0=不刷新, 可选 5/10/30/60
+REFRESH_SEC=0
 
 LISTEOF
         chmod 600 "$CONFIG_DIR/list.txt"

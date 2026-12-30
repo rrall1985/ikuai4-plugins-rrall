@@ -22,8 +22,31 @@
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
 
-    <div class="line_edit"><span class="input_tit">联动配置（KEY=VALUE，含通知地址等敏感项，持久保存权限600）：</span></div>
-    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="14" style="width:680px;font-family:monospace"></textarea></div>
+    <div class="line_edit"><span class="input_tit">探测模式：</span>
+      <select class="inptText textfield rounded" v-model="f.MODE" @change="syncText" style="width:300px"><option value="nut">NUT upsd 协议</option><option value="http">HTTP 接口（UPSMonitor）</option></select></div>
+    <div class="line_edit"><span class="input_tit">UPS 地址（IP/域名）：</span>
+      <input class="inptText textfield rounded" v-model="f.HOST" @input="syncText" style="width:240px"></div>
+    <div class="line_edit"><span class="input_tit">UPS 端口：</span>
+      <input class="inptText textfield rounded" v-model="f.UPS_PORT" @input="syncText" style="width:100px"></div>
+    <div class="line_edit"><span class="input_tit">UPS 名称（NUT）：</span>
+      <input class="inptText textfield rounded" v-model="f.UPS_NAME" @input="syncText" style="width:180px"></div>
+    <div class="line_edit"><span class="input_tit">HTTP 路径（http 模式）：</span>
+      <input class="inptText textfield rounded" v-model="f.HTTP_PATH" @input="syncText" style="width:260px"></div>
+    <div class="line_edit"><span class="input_tit">探测间隔（秒，10-3600）：</span>
+      <input class="inptText textfield rounded" v-model="f.CHECK_SEC" @input="syncText" style="width:100px"></div>
+    <div class="line_edit"><span class="input_tit">断电动作：</span>
+      <select class="inptText textfield rounded" v-model="f.ACTION" @change="syncText" style="width:300px"><option value="none">无动作（推荐）</option><option value="notify">仅发通知</option><option value="stop">仅停插件</option><option value="both">停插件 + 发通知</option></select></div>
+    <div class="line_edit"><span class="input_tit">断电停插件列表（逗号分隔）：</span>
+      <input class="inptText textfield rounded" v-model="f.STOP_LIST" @input="syncText" style="width:360px"></div>
+    <div class="line_edit"><span class="input_tit">通知 URL（POST）：</span>
+      <input class="inptText textfield rounded" v-model="f.NOTIFY_URL" @input="syncText" style="width:420px"></div>
+    <div class="line_edit"><span class="input_tit">低电量阈值（%，0-100）：</span>
+      <input class="inptText textfield rounded" v-model="f.LOW_BATTERY_PCT" @input="syncText" style="width:100px"></div>
+    <div class="line_edit"><span class="input_tit">高级模式（文本，与表单同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch></div>
+    <div v-if="adv==='yes'"><div class="line_edit"><span class="input_tit">联动配置（KEY=VALUE，含通知地址等敏感项，持久保存权限600）：</span></div>
+    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" @input="syncForm" rows="14" style="width:680px;font-family:monospace"></textarea></div></div>
+
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -42,7 +65,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:18083,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
+  data:{adv:'no',f:{MODE:'nut',HOST:'',UPS_PORT:'3493',UPS_NAME:'ups',HTTP_PATH:'/api/status',CHECK_SEC:'60',ACTION:'none',STOP_LIST:'',NOTIFY_URL:'',LOW_BATTERY_PCT:'20'},loading:false,running:'no',port:18083,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{
@@ -55,13 +78,44 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     dec(s){try{return decodeURIComponent(escape(atob(s||'')));}catch(e){return '';}},
+
+    parseKV(t){var o={};(t||'').split('\n').forEach(function(l){l=l.replace(/\r$/,'');var i=l.indexOf('=');if(i>0&&l[0]!=='#')o[l.slice(0,i).trim()]=l.slice(i+1);});return o;},
+    setKV(t,k,v){var ls=(t||'').split('\n'),done=false;ls=ls.map(function(l){if(l.indexOf(k+'=')===0){done=true;return k+'='+v;}return l;});if(!done){while(ls.length&&ls[ls.length-1]==='')ls.pop();ls.push(k+'='+v);}return ls.join('\n')+'\n';},
+    isPort(v){return /^\d+$/.test(String(v))&&+v>=1&&+v<=65535;},
+    isInt(v,a,b){return /^-?\d+$/.test(String(v))&&+v>=a&&+v<=b;},
+    isHost(v){return /^[A-Za-z0-9._-]+$/.test(v||'');},
+    baseValidate(){if(!this.isPort(this.port))return '端口须为 1-65535';if(['yes','no'].indexOf(this.autostart)<0)return '自启参数不合法';return '';},
+
+    tokenValidate(){if(this.opt&&!/^[A-Za-z0-9._-]{8,}$/.test(this.opt))return '令牌至少 8 位，只允许字母数字 . _ -';return '';},
+
+    syncForm(){var o=this.parseKV(this.config_text),d={MODE:'nut',HOST:'',UPS_PORT:'3493',UPS_NAME:'ups',HTTP_PATH:'/api/status',CHECK_SEC:'60',STOP_LIST:'',NOTIFY_URL:'',LOW_BATTERY_PCT:'20'},ks=["MODE", "HOST", "UPS_PORT", "UPS_NAME", "HTTP_PATH", "CHECK_SEC", "STOP_LIST", "NOTIFY_URL", "LOW_BATTERY_PCT"],self=this;ks.forEach(function(k){self.f[k]=(o[k]!==undefined?o[k]:d[k]);});this.syncFormExtra&&this.syncFormExtra(o);},
+    syncText(){var ks=["MODE", "HOST", "UPS_PORT", "UPS_NAME", "HTTP_PATH", "CHECK_SEC", "STOP_LIST", "NOTIFY_URL", "LOW_BATTERY_PCT"],self=this;ks.forEach(function(k){self.config_text=self.setKV(self.config_text,k,self.f[k]);});this.syncTextExtra&&this.syncTextExtra();},
+    validate(){
+      var e=this.baseValidate();if(e)return e;
+      if(['nut','http'].indexOf(this.f.MODE)<0)return 'MODE 须为 nut/http';
+      if(!this.isHost(this.f.HOST))return 'HOST 地址不合法';
+      if(!this.isPort(this.f.UPS_PORT))return 'UPS_PORT 不合法';
+      if(!/^[A-Za-z0-9._@-]+$/.test(this.f.UPS_NAME))return 'UPS_NAME 不合法';
+      if(!/^\/[^\s'";$`]*$/.test(this.f.HTTP_PATH))return 'HTTP_PATH 须以 / 开头';
+      if(!this.isInt(this.f.CHECK_SEC,10,3600))return 'CHECK_SEC 范围 10-3600';
+      if(this.f.STOP_LIST&&!/^[a-z0-9_,]+$/.test(this.f.STOP_LIST))return 'STOP_LIST 只允许小写插件名逗号分隔';
+      if(this.f.NOTIFY_URL&&!/^https?:\/\/[^\s'";$`]+$/.test(this.f.NOTIFY_URL))return 'NOTIFY_URL 须为 http(s) 地址';
+      if((this.f.ACTION==='notify'||this.f.ACTION==='both')&&!this.f.NOTIFY_URL)return '已选通知动作，请填 NOTIFY_URL';
+      if((this.f.ACTION==='stop'||this.f.ACTION==='both')&&!this.f.STOP_LIST)return '已选停插件动作，请填 STOP_LIST';
+      if(!this.isInt(this.f.LOW_BATTERY_PCT,0,100))return 'LOW_BATTERY_PCT 范围 0-100';
+      return this.tokenValidate();
+    },
+
+    syncFormExtra(o){var s=o.ON_BATTERY_STOP_PLUGINS==='yes',n=o.ON_BATTERY_NOTIFY==='yes';this.f.ACTION=s&&n?'both':s?'stop':n?'notify':'none';},
+    syncTextExtra(){this.config_text=this.setKV(this.config_text,'ON_BATTERY_STOP_PLUGINS',(this.f.ACTION==='stop'||this.f.ACTION==='both')?'yes':'no');this.config_text=this.setKV(this.config_text,'ON_BATTERY_NOTIFY',(this.f.ACTION==='notify'||this.f.ACTION==='both')?'yes':'no');},
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
       this.log_text=this.dec(d.log_b64); this.status_text=this.dec(d.status_b64);
-      if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64);
+      if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64); this.syncForm();
 
     });},
     save(){
+      var err=this.validate(); if(err){this.$message.error(err);return;} this.syncText();
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,

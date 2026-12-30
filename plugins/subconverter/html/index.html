@@ -13,18 +13,33 @@
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>SubConverter</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
-    </p>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
     <p style="color:#888">SubConverter 订阅转换（官方静态二进制 0.9.0，含 base/config/rules/snippets 资源）：只绑 LAN，默认 25500。pref.toml 在插件页编辑，listen/port 由插件强制覆盖为 LAN 地址与所设端口；可选填访问令牌开启 api_mode。不要把端口转发到公网。</p>
-    <p style="color:#888">只绑 LAN，接口如 /sub?target=clash&url=订阅链接。pref.toml 的 listen/port/api_mode/api_access_token 由插件按上方设置强制覆盖；填 Token 后开启 api_mode（禁止读本地文件/本地订阅）。</p>
+    <p style="color:#888">接口如 /sub?target=clash&amp;url=订阅链接。pref.toml 的 listen/port/api_mode/api_access_token 由插件按下方设置强制覆盖；填 Token 后开启 api_mode（禁止读本地文件/本地订阅）。下方「默认目标格式」只决定示例链接里的 target，实际转换以请求参数为准。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">访问令牌 Token（可选，填了自动开启 api_mode）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+      <el-input v-model="opt" type="password" show-password style="width:320px"></el-input></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">配置文件 pref.toml：</span></div>
-    <textarea v-model="config_text" rows="16" style="width:96%;font-family:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">配置方式：</span>
+      <el-radio-group v-model="edit_mode" @change="switchMode">
+        <el-radio-button label="form">表单选择（推荐）</el-radio-button>
+        <el-radio-button label="text">高级文本</el-radio-button>
+      </el-radio-group></div>
+    <div v-if="edit_mode=='form'">
+      <div class="line_edit"><span class="input_tit">默认目标格式：</span>
+        <el-select v-model="form.target" style="width:300px">
+          <el-option v-for="t in targets" :key="t.v" :label="t.l" :value="t.v"></el-option>
+        </el-select></div>
+      <div class="line_edit"><span class="input_tit">示例转换链接：</span>
+        <span style="font-family:monospace;font-size:12px;word-break:break-all">{{ example_url }}</span></div>
+      <p style="color:#888">把示例里的「订阅链接」换成你的订阅地址并做 URL 编码后使用；填了 Token 时请求还需带令牌（见 subconverter 文档）。其它 pref.toml 选项在高级文本里改，表单保存不会覆盖它们。</p>
+    </div>
+    <div v-if="edit_mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文本 pref.toml（首行注释为默认目标格式）：</span></div>
+      <textarea v-model="config_text" rows="16" spellcheck="false" style="width:96%;font-family:monospace"></textarea>
+    </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -39,28 +54,67 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:25500,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
-  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  data:{loading:false,running:'no',port:25500,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',
+        edit_mode:'form',form:{target:'clash'},
+        targets:[
+          {v:'clash',l:'Clash / mihomo（clash）'},{v:'clashr',l:'ClashR（clashr）'},
+          {v:'surge',l:'Surge（surge）'},{v:'quan',l:'Quantumult（quan）'},
+          {v:'quanx',l:'Quantumult X（quanx）'},{v:'mellow',l:'Mellow（mellow）'},
+          {v:'surfboard',l:'Surfboard（surfboard）'},{v:'loon',l:'Loon（loon）'},
+          {v:'singbox',l:'sing-box（singbox）'},{v:'ss',l:'Shadowsocks（ss）'},
+          {v:'ssd',l:'SSD（ssd）'},{v:'sssub',l:'SSSub（sssub）'},
+          {v:'ssr',l:'ShadowsocksR（ssr）'},{v:'v2ray',l:'V2Ray（v2ray）'},
+          {v:'trojan',l:'Trojan（trojan）'}
+        ]},
+  computed:{
+    svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';},
+    example_url(){return this.svcUrl+'sub?target='+this.form.target+'&url=订阅链接（URL编码）';}
+  },
   mounted(){this.load();},
   methods:{
-    call(action,param,ok){
-      this.loading=true;
+    call(action,param,ok){this.loading=true;
       AjaxPost('/Action/call',{func_name:'plugin_subconverter',action:action,param:param||{}},
         r=>{this.loading=false;
             if(r.Result%10000==0){ok&&ok(r.Data||{});}
             else this.$message.error(r.ErrMsg||'操作失败');},
-        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
-    },
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
+    b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
-    });},
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.opt=d.opt||''; this.log_text=this.b64d(d.log_b64);
+      if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
+      this.parseText();});},
+    parseText(){
+      var m=this.config_text.match(/^#\s*rrall_default_target\s*=\s*([A-Za-z0-9_-]+)\s*$/m);
+      if(m){
+        if(!this.targets.some(t=>t.v==m[1])) return false;
+        this.form.target=m[1];
+      }
+      return true;},
+    // 只改首行注释，pref.toml 其余内容原样保留
+    genText(){
+      if(!this.targets.some(t=>t.v==this.form.target)) return '目标格式不合法';
+      if(!/^\d+$/.test(String(this.port))||+this.port<1024||+this.port>65535)
+        return '端口须为 1024-65535 的整数';
+      if(this.opt&&!/^[A-Za-z0-9_-]+$/.test(this.opt)) return '令牌只能含字母数字下划线连字符';
+      var line='# rrall_default_target = '+this.form.target;
+      if(/^#\s*rrall_default_target\s*=.*$/m.test(this.config_text))
+        this.config_text=this.config_text.replace(/^#\s*rrall_default_target\s*=.*$/m,line);
+      else this.config_text=line+'\n'+this.config_text;
+      return '';},
+    switchMode(m){
+      if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e+'（文本未更新）'); }
+      else if(!this.parseText()){
+        this.$message.error('文本里的 rrall_default_target 不是支持的目标格式');
+        this.$nextTick(()=>{this.edit_mode='text';});}},
     save(){
+      if(this.edit_mode=='form'){ var e=this.genText();
+        if(e){ this.$message.error(e); return; } }
+      else this.parseText();
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
-        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
-    },
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
   }
 });

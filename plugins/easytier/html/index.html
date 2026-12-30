@@ -11,9 +11,32 @@
     <h3>EasyTier</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
-    <p style="color:#888">EasyTier（官方 musl 静态二进制 2.7.2）：去中心化组网，配置为 TOML 文本（默认示例含公共节点，务必改 network_name/secret）。监听默认 11010（tcp/udp），RPC 仅本机 15888。TUN 接口由 easytier 创建。</p>
-    <div class="line_edit"><span class="input_tit">配置文件：</span></div>
-    <textarea v-model="config_text" rows="18" style="width:100%;font-family:monospace"></textarea>
+    <p style="color:#888">EasyTier（官方 musl 静态二进制 2.7.2）：去中心化组网。同一网络名+密钥的设备互通；监听默认 11010（tcp/udp），RPC 仅本机 15888，TUN 接口由 easytier 创建。表单与高级文本双向同步。</p>
+    <div class="line_edit"><span class="input_tit">编辑模式：</span>
+      <el-radio-group v-model="mode" @change="switchMode">
+        <el-radio label="form">表单</el-radio>
+        <el-radio label="text">高级文本</el-radio>
+      </el-radio-group></div>
+    <div v-show="mode=='form'">
+      <div class="line_edit"><span class="input_tit">网络名 *：</span>
+        <el-input v-model="form.networkName" placeholder="组网设备填同一个，不能是 change-me" style="width:340px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">网络密钥 *：</span>
+        <el-input v-model="form.networkSecret" type="password" show-password placeholder="组网设备填同一个，不能是 change-me" style="width:340px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">监听端口 *：</span>
+        <el-input v-model.number="form.listenPort" style="width:140px" @input="formToText"></el-input>
+        <span style="color:#888">1024-65535，tcp+udp</span></div>
+      <div class="line_edit"><span class="input_tit">节点地址：</span>
+        <el-input v-model="form.peers" placeholder="每行一个，如 tcp://public.easytier.top:11010（公共节点）或 tcp://你的服务器IP:11010" type="textarea" :rows="3" style="width:480px;vertical-align:top" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">DHCP 分配虚拟 IP：</span>
+        <el-switch v-model="form.dhcp" @change="formToText"></el-switch>
+        <span style="color:#888">关掉则需在高级文本里填 ipv4</span></div>
+      <div class="line_edit"><span class="input_tit">实例名：</span>
+        <el-input v-model="form.instanceName" style="width:200px" @input="formToText"></el-input></div>
+    </div>
+    <div v-show="mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文件 config.toml：</span></div>
+      <textarea v-model="config_text" rows="18" style="width:100%;font-family:monospace"></textarea>
+    </div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
     <div style="margin-top:16px">
@@ -27,7 +50,8 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:11010,autostart:'no',ip:'',extra:'',config_text:'',authkey:'',network_id:'',tproxy:'no'},
+  data:{loading:false,running:'no',port:11010,autostart:'no',ip:'',extra:'',config_text:'',mode:'form',
+    form:{networkName:'',networkSecret:'',listenPort:11010,peers:'',dhcp:true,instanceName:'ikuai'}},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -40,15 +64,74 @@ new Vue({
     },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
-      this.extra=d.extra||''; if(d.tproxy!==undefined) this.tproxy=d.tproxy;
+      this.extra=d.extra||'';
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.textToForm();
     });},
+    getKey(text,key){var m=text.match(new RegExp('^\\s*'+key+'\\s*=\\s*(?:"([^"]*)"|([^\\s#\\]]+))','m'));return m?(m[1]!==undefined?m[1]:m[2]):null;},
+    setKey(text,key,val){
+      var re=new RegExp('^\\s*#?\\s*'+key+'\\s*=.*$','m');
+      if(re.test(text)) return text.replace(re,key+' = '+val);
+      var i=text.search(/^\s*\[/m);
+      return i<0 ? text.replace(/\s*$/,'\n')+key+' = '+val+'\n'
+                 : text.slice(0,i)+key+' = '+val+'\n'+text.slice(i);
+    },
+    textToForm(){
+      var t=this.config_text, f=this.form;
+      f.networkName=this.getKey(t,'network_name')||'';
+      f.networkSecret=this.getKey(t,'network_secret')||'';
+      f.instanceName=this.getKey(t,'instance_name')||'ikuai';
+      f.dhcp=(this.getKey(t,'dhcp')!=='false');
+      var lm=t.match(/listeners\s*=\s*\[([^\]]*)\]/);
+      var pm=lm&&lm[1].match(/:(\d+)"/);
+      f.listenPort=pm?parseInt(pm[1],10):11010;
+      var peers=[], m, re=/^\s*uri\s*=\s*"([^"]+)"/gm;
+      while((m=re.exec(t))!==null) peers.push(m[1]);
+      f.peers=peers.join('\n');
+    },
+    peerList(){return this.form.peers.split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean);},
+    formToText(){
+      var t=this.config_text||'', f=this.form, port=parseInt(f.listenPort,10)||11010,
+          q=function(s){return '"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';};
+      if(!/\[network_identity\]/.test(t)) t=t.replace(/\s*$/,'\n')+'[network_identity]\nnetwork_name = ""\nnetwork_secret = ""\n';
+      t=this.setKey(t,'instance_name',q(f.instanceName||'ikuai'));
+      t=this.setKey(t,'dhcp',f.dhcp?'true':'false');
+      t=this.setKey(t,'listeners','["tcp://0.0.0.0:'+port+'", "udp://0.0.0.0:'+port+'"]');
+      if(!/^\s*rpc_portal\s*=/m.test(t)) t=this.setKey(t,'rpc_portal',q('127.0.0.1:15888'));
+      t=this.setKey(t,'network_name',q(f.networkName.trim()));
+      t=this.setKey(t,'network_secret',q(f.networkSecret));
+      t=t.replace(/\[\[peer\]\]\s*\n\s*uri\s*=\s*"[^"]*"\s*\n?/g,'');
+      var peers=this.peerList();
+      if(peers.length) t=t.replace(/\s*$/,'\n')+peers.map(u=>'[[peer]]\nuri = '+q(u)+'\n').join('');
+      this.config_text=t;
+      this.port=port;
+    },
+    switchMode(m){ if(m==='form') this.textToForm(); else this.formToText(); },
+    validate(){
+      if(this.mode==='form') this.formToText(); else this.textToForm();
+      var f=this.form;
+      if(!f.networkName.trim()) return '网络名必填';
+      if(f.networkName.trim()==='change-me') return '网络名不能还是默认 change-me，请改掉';
+      if(/["\r\n]/.test(f.networkName)) return '网络名不能含引号或换行';
+      if(!f.networkSecret) return '网络密钥必填';
+      if(f.networkSecret==='change-me') return '网络密钥不能还是默认 change-me，请改掉';
+      if(/["\r\n]/.test(f.networkSecret)) return '网络密钥不能含引号或换行';
+      if(!/^\d+$/.test(String(f.listenPort))||f.listenPort<1024||f.listenPort>65535) return '监听端口须为 1024-65535 的整数';
+      var peers=this.peerList();
+      for(var i=0;i<peers.length;i++)
+        if(!/^(tcp|udp|ws|wss|quic|wg):\/\/[A-Za-z0-9._-]+:\d{1,5}$/.test(peers[i]))
+          return '节点地址格式不对：'+peers[i]+'（如 tcp://public.easytier.top:11010）';
+      return '';
+    },
     save(){
-      var p={port:this.port,autostart:this.autostart,tproxy:this.tproxy,authkey:this.authkey,network_id:this.network_id,
+      var err=this.validate();
+      if(err){this.$message.error(err+'，未保存');return;}
+      var p={port:this.port,autostart:this.autostart,
         config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
   }
 });
-</script></body></html>
+</script>
+</body></html>

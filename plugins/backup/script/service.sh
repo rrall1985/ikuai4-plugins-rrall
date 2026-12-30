@@ -43,6 +43,29 @@ __show_data() {
     json_append __json_result__ log_b64:str
     return 0
 }
+
+validate_list() { # $1=file; 校验失败 echo 原因并 return 1（不落盘）
+    local n=0 target="" keep="" line
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=$(printf %s "$line" | sed 's/\r$//;s/^[[:space:]]*//;s/[[:space:]]*$//')
+        case "$line" in ''|'#'*) continue;; esac
+        n=$((n+1))
+        if [ $n -eq 1 ]; then target=$line
+        elif [ $n -eq 2 ]; then keep=$line
+        else echo "配置只应有目标目录、保留份数两行"; return 1; fi
+    done < "$1"
+    [ -n "$target" ] || { echo "请填写备份目标目录"; return 1; }
+    case "$target" in *[!0-9]*) ;; *) echo "请填写备份目标目录（当前只有保留份数一行）"; return 1;; esac
+    case "$target" in /*) ;; *) echo "目标目录须为绝对路径"; return 1;; esac
+    case "$target" in *' '*|*"'"*|*'"'*|*';'*|*'$'*|*'`'*|*'\'*)
+        echo "目标目录不能含空格或特殊字符"; return 1;; esac
+    case "$target" in /|/etc/mnt/plugins/configs|/etc/mnt/plugins/configs/*|/etc/mnt/ikuai|/etc/mnt/ikuai/*|/etc/ikuai|/etc/ikuai/*|/usr/ikuai/config|/usr/ikuai/config/*|/etc/mnt/config|/etc/mnt/config/*)
+        echo "目标目录不能是根目录或被备份的配置目录本身/其子目录"; return 1;; esac
+    [ -n "$keep" ] || keep=7
+    case "$keep" in *[!0-9]*) echo "保留份数须为整数"; return 1;; esac
+    [ "$keep" -ge 1 ] && [ "$keep" -le 365 ] || { echo "保留份数范围 1-365"; return 1; }
+    return 0
+}
 set_config() {
     load_config
     case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
@@ -51,9 +74,13 @@ set_config() {
     case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符"; return 1;; esac
     case "$opt" in ''|*[!0-9]*) echo "间隔小时须为整数"; return 1;; esac
     [ "$opt" -ge 1 ] && [ "$opt" -le 720 ] || { echo "间隔小时范围 1-720"; return 1; }
-    if [ -n "$config_b64" ]; then
-        mkdir -p "$CONFIG_DIR"
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/list.txt" 2>/dev/null || { echo "配置解码失败"; return 1; }
+    if [ -n "${config_b64+x}" ]; then
+        mkdir -p "$CONFIG_DIR"; umask 077
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.list.txt.tmp" 2>/dev/null || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "配置解码失败"; return 1; }
+        chmod 600 "$CONFIG_DIR/.list.txt.tmp"
+        local verr
+        verr=$(validate_list "$CONFIG_DIR/.list.txt.tmp") || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "${verr:-配置校验失败}"; return 1; }
+        mv -f "$CONFIG_DIR/.list.txt.tmp" "$CONFIG_DIR/list.txt"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config

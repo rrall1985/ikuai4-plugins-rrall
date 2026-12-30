@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "type": "external",
     "description": "扩展 API（自实现）：只绑 LAN 的只读状态接口，GET /status?token=令牌 返回 JSON（运行时间/负载/内存/LAN地址）。必须设令牌，不要转发到公网。",
-    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
-    "build": "202612300940",
+    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+    "build": "202612301600",
     "compatibility": [
         "x86_64"
     ],

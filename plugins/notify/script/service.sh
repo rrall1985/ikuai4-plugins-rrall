@@ -49,18 +49,38 @@ __show_data() {
 }
 set_config() {
     load_config
-    case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
-    [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
-    case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
-    case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符"; return 1;; esac
-    if [ -n "$opt" ]; then
-        case "$opt" in *[!A-Za-z0-9._-]*) echo "令牌只允许字母数字 . _ -"; return 1;; esac
-        [ "${#opt}" -ge 8 ] || { echo "令牌至少 8 位"; return 1; }
-    fi
+    case "$port" in ''|*[!0-9]*) echo "端口不合法，未保存"; return 1;; esac
+    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "端口须为 1024-65535，未保存"; return 1; }
+    case "$autostart" in yes|no) ;; *) echo "自启参数不合法，未保存"; return 1;; esac
+    case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符，未保存"; return 1;; esac
+    [ -n "$opt" ] || { echo "访问令牌必填，未保存"; return 1; }
+    case "$opt" in *[!A-Za-z0-9._-]*) echo "令牌只允许字母数字 . _ -，未保存"; return 1;; esac
+    [ "${#opt}" -ge 8 ] || { echo "令牌至少 8 位，未保存"; return 1; }
     if [ -n "$config_b64" ]; then
         mkdir -p "$CONFIG_DIR"; umask 077
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/list.txt" 2>/dev/null || { echo "配置解码失败"; return 1; }
-        chmod 600 "$CONFIG_DIR/list.txt"
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.list.txt.tmp" 2>/dev/null || { echo "配置解码失败，未保存"; rm -f "$CONFIG_DIR/.list.txt.tmp"; return 1; }
+        _tmp="$CONFIG_DIR/.list.txt.tmp"
+        _get() { grep "^$1=" "$_tmp" 2>/dev/null | head -n1 | cut -d= -f2- | tr -d '\r'; }
+        _bark=$(_get BARK_URL); _wecom=$(_get WECOM_WEBHOOK); _tgt=$(_get TG_BOT_TOKEN); _tgc=$(_get TG_CHAT_ID)
+        if [ -z "$_bark" ] && [ -z "$_wecom" ] && [ -z "$_tgt" ] && [ -z "$_tgc" ]; then
+            echo "至少配置一个通知渠道，未保存"; rm -f "$_tmp"; return 1
+        fi
+        if [ -n "$_bark" ]; then
+            printf %s "$_bark" | grep -Eq '^https?://[^/[:space:]]+/[^[:space:]]+$' || { echo "Bark URL 格式不对，未保存"; rm -f "$_tmp"; return 1; }
+        fi
+        if [ -n "$_wecom" ]; then
+            printf %s "$_wecom" | grep -Eq '^https://[^[:space:]]+[?&]key=[^[:space:]]+$' || { echo "企业微信 Webhook 须为完整 https 地址且带 key=，未保存"; rm -f "$_tmp"; return 1; }
+        fi
+        if [ -n "$_tgt" ] || [ -n "$_tgc" ]; then
+            printf %s "$_tgt" | grep -Eq '^[0-9]+:[A-Za-z0-9_-]+$' || { echo "TG Bot Token 格式不对，未保存"; rm -f "$_tmp"; return 1; }
+            printf %s "$_tgc" | grep -Eq '^(-?[0-9]+|@[A-Za-z0-9_]+)$' || { echo "TG Chat ID 须为数字或 @频道名，未保存"; rm -f "$_tmp"; return 1; }
+        fi
+        _cs=$(_get CHECK_SEC)
+        case "$_cs" in ''|*[!0-9]*) [ -z "$_cs" ] || { echo "CHECK_SEC 须为数字，未保存"; rm -f "$_tmp"; return 1; };; esac
+        if [ -n "$_cs" ] && { [ "$_cs" -lt 10 ] || [ "$_cs" -gt 3600 ]; }; then
+            echo "检测间隔 CHECK_SEC 须为 10-3600 秒，未保存"; rm -f "$_tmp"; return 1
+        fi
+        mv "$_tmp" "$CONFIG_DIR/list.txt"; chmod 600 "$CONFIG_DIR/list.txt"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config

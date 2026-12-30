@@ -19,13 +19,9 @@ load_config() {
 save_config() {
     mkdir -p "$CONFIG_DIR"
     umask 077
-    cat > "$CONFIG_FILE" <<EOF
-SERVER=$SERVER
-VKEY=$VKEY
-CONN_TYPE=$CONN_TYPE
-AUTOSTART=$AUTOSTART
-EOF
-    chmod 600 "$CONFIG_FILE"
+    printf "SERVER='%s'\nVKEY='%s'\nCONN_TYPE=%s\nAUTOSTART=%s\n" \
+        "$SERVER" "$VKEY" "$CONN_TYPE" "$AUTOSTART" > "$CONFIG_FILE.tmp"
+    chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
 }
 lan_ip() {
     local ip=""
@@ -47,11 +43,15 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local server=$SERVER
+    local server_host=${SERVER%:*} server_port=${SERVER##*:}
+    case "$server_port" in ''|*[!0-9]*) server_host=$SERVER; server_port=8024;; esac
     local vkey=$VKEY
     local conn_type=$CONN_TYPE
     local autostart=$AUTOSTART
     json_append __json_result__ running:str
     json_append __json_result__ server:str
+    json_append __json_result__ server_host:str
+    json_append __json_result__ server_port:int
     json_append __json_result__ vkey:str
     json_append __json_result__ conn_type:str
     json_append __json_result__ autostart:str
@@ -61,9 +61,18 @@ __show_data() {
 
 set_config() {
     load_config
-[ -n "$server" ] || { echo "请填写服务端地址"; return 1; }
+    if [ -n "$server_host" ]; then
+        case "$server_port" in ''|*[!0-9]*) echo "桥接端口不合法"; return 1;; esac
+        [ "$server_port" -ge 1 ] && [ "$server_port" -le 65535 ] || { echo "桥接端口须为 1-65535"; return 1; }
+        server="$server_host:$server_port"
+    fi
+    [ -n "$server" ] || { echo "请填写服务端地址"; return 1; }
+    case "$server" in *[!A-Za-z0-9_.:-]*|*://*) echo "服务端地址不合法（主机:端口）"; return 1;; esac
+    case "$server" in *:*) ;; *) echo "服务端地址须含端口，如 host:8024"; return 1;; esac
     [ -n "$vkey" ] || { echo "请填写 vkey"; return 1; }
+    case "$vkey" in *[!A-Za-z0-9._-]*) echo "vkey 只允许字母数字 . _ -"; return 1;; esac
     case "$conn_type" in tcp|kcp) ;; *) echo "连接类型不合法"; return 1;; esac
+    case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
 
     SERVER=$server
     VKEY=$vkey

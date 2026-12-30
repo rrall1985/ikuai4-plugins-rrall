@@ -18,12 +18,8 @@ load_config() {
 save_config() {
     mkdir -p "$CONFIG_DIR"
     umask 077
-    cat > "$CONFIG_FILE" <<EOF
-TOKEN=$TOKEN
-IDX=$IDX
-AUTOSTART=$AUTOSTART
-EOF
-    chmod 600 "$CONFIG_FILE"
+    printf "TOKEN='%s'\nIDX=%s\nAUTOSTART=%s\n" "$TOKEN" "$IDX" "$AUTOSTART" > "$CONFIG_FILE.tmp"
+    chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
 }
 lan_ip() {
     local ip=""
@@ -57,9 +53,12 @@ __show_data() {
 
 set_config() {
     load_config
-[ -n "$token" ] || { echo "请先填写令牌 Token"; return 1; }
+    [ -n "$token" ] || { echo "请先填写令牌 Token"; return 1; }
+    case "$token" in *[!A-Za-z0-9._-]*) echo "令牌 Token 含非法字符"; return 1;; esac
+    [ "${#token}" -ge 8 ] || { echo "令牌 Token 太短，请核对"; return 1; }
     case "$idx" in ''|*[!0-9]*) echo "设备索引不合法"; return 1;; esac
     [ "$idx" -le 99 ] || { echo "设备索引 0-99"; return 1; }
+    case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
 
     TOKEN=$token
     IDX=$idx

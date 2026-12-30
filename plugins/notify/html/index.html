@@ -14,16 +14,50 @@
   <div class="box clearfix"><div class="box_block">
     <h3>通知中心</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
-    <p style="color:#888">通知中心（自实现）：Bark/企业微信 webhook/Telegram bot 推送。守护循环检测 WAN 连通（默认网关+外网 ping）与关注插件进程（pid 文件），状态变化时推送，首次检测只建基线不推送。守护默认不启动：填好渠道、点「测试发送」确认能收到后再启动。配置含密钥，持久保存权限600，面板不回显密钥。只绑 LAN 18085，必须设令牌。</p>
-    <div class="line_edit"><span class="input_tit">面板端口（只绑 LAN）：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
-    <div class="line_edit"><span class="input_tit">访问令牌 Token（必填，至少8位）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <p style="color:#888">通知中心（自实现）：Bark/企业微信 webhook/Telegram bot 推送（可多选同时推）。守护检测 WAN 连通与关注插件进程，状态变化时推送，首次只建基线。守护默认不启动：填好渠道、保存、点「测试发送」确认能收到后再启动。只绑 LAN 18085，必须设令牌。表单与高级文本双向同步。</p>
+    <div class="line_edit"><span class="input_tit">面板端口（只绑 LAN）*：</span>
+      <el-input v-model.number="port" style="width:140px"></el-input>
+      <span style="color:#888">1024-65535</span></div>
+    <div class="line_edit"><span class="input_tit">访问令牌 Token *：</span>
+      <el-input v-model="opt" type="password" show-password placeholder="必填，至少 8 位，字母数字 . _ -" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">编辑模式：</span>
+      <el-radio-group v-model="mode" @change="switchMode">
+        <el-radio label="form">表单</el-radio>
+        <el-radio label="text">高级文本</el-radio>
+      </el-radio-group></div>
+    <div v-show="mode=='form'">
+      <div class="line_edit"><span class="input_tit">通知渠道 *：</span>
+        <el-select v-model="form.channels" multiple placeholder="至少选一个，可多选" style="width:360px" @change="formToText">
+          <el-option label="Bark（iOS）" value="bark"></el-option>
+          <el-option label="企业微信群机器人" value="wecom"></el-option>
+          <el-option label="Telegram Bot" value="telegram"></el-option>
+        </el-select></div>
+      <div v-show="form.channels.indexOf('bark')>=0" class="line_edit"><span class="input_tit">Bark URL *：</span>
+        <el-input v-model="form.barkUrl" placeholder="https://api.day.app/你的key（填到 key 为止）" style="width:480px" @input="formToText"></el-input></div>
+      <div v-show="form.channels.indexOf('wecom')>=0" class="line_edit"><span class="input_tit">企业微信 Webhook *：</span>
+        <el-input v-model="form.wecomWebhook" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…" style="width:480px" @input="formToText"></el-input></div>
+      <div v-show="form.channels.indexOf('telegram')>=0">
+        <div class="line_edit"><span class="input_tit">TG Bot Token *：</span>
+          <el-input v-model="form.tgToken" type="password" show-password placeholder="123456789:AA…" style="width:400px" @input="formToText"></el-input></div>
+        <div class="line_edit"><span class="input_tit">TG Chat ID *：</span>
+          <el-input v-model="form.tgChatId" placeholder="数字 ID 或 @频道名" style="width:260px" @input="formToText"></el-input></div>
+      </div>
+      <div class="line_edit"><span class="input_tit">检测间隔（秒）：</span>
+        <el-input v-model.number="form.checkSec" style="width:120px" @input="formToText"></el-input>
+        <span style="color:#888">10-3600</span></div>
+      <div class="line_edit"><span class="input_tit">检测默认网关：</span>
+        <el-switch v-model="form.pingGw" @change="formToText"></el-switch>
+        <span style="margin-left:20px">外网探测 IP：</span>
+        <el-input v-model="form.pingExt" placeholder="223.5.5.5，留空不测" style="width:180px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">关注插件：</span>
+        <el-input v-model="form.watchPlugins" placeholder="逗号分隔插件名，如 lucky,frpc（只填应常驻的）" style="width:400px" @input="formToText"></el-input></div>
+    </div>
+    <div v-show="mode=='text'">
+      <div class="line_edit"><span class="input_tit">通知配置（KEY=VALUE，含密钥）：</span></div>
+      <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="14" style="width:680px;font-family:monospace"></textarea></div>
+    </div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-
-    <div class="line_edit"><span class="input_tit">通知配置（KEY=VALUE，含密钥，持久保存权限600）：</span></div>
-    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="14" style="width:680px;font-family:monospace"></textarea></div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -31,7 +65,6 @@
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
       <button class="btn margin-l-10" @click="act('test')">测试发送</button>
       <button class="btn margin-l-10" @click="act('check')">立即检测</button>
-
       <a v-if="running=='yes'" class="btn margin-l-10" :href="svcUrl" target="_blank">打开面板</a>
     </div>
     <div v-if="status_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">当前状态：</span></div>
@@ -43,7 +76,8 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:18085,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
+  data:{loading:false,running:'no',port:18085,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:'',mode:'form',
+    form:{channels:[],barkUrl:'',wecomWebhook:'',tgToken:'',tgChatId:'',checkSec:60,pingGw:true,pingExt:'223.5.5.5',watchPlugins:''}},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{
@@ -60,11 +94,67 @@ new Vue({
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
       this.log_text=this.dec(d.log_b64); this.status_text=this.dec(d.status_b64);
       if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64);
-
+      this.textToForm();
     });},
+    getKV(text,key){var m=text.match(new RegExp('^'+key+'=(.*)$','m'));return m?m[1].trim():'';},
+    setKV(text,key,val){
+      var re=new RegExp('^'+key+'=.*$','m');
+      return re.test(text)?text.replace(re,key+'='+val):text.replace(/\s*$/,'\n')+key+'='+val+'\n';
+    },
+    textToForm(){
+      var t=this.config_text, f=this.form;
+      f.barkUrl=this.getKV(t,'BARK_URL');
+      f.wecomWebhook=this.getKV(t,'WECOM_WEBHOOK');
+      f.tgToken=this.getKV(t,'TG_BOT_TOKEN');
+      f.tgChatId=this.getKV(t,'TG_CHAT_ID');
+      f.channels=[];
+      if(f.barkUrl) f.channels.push('bark');
+      if(f.wecomWebhook) f.channels.push('wecom');
+      if(f.tgToken||f.tgChatId) f.channels.push('telegram');
+      var cs=parseInt(this.getKV(t,'CHECK_SEC'),10); f.checkSec=isNaN(cs)?60:cs;
+      f.pingGw=(this.getKV(t,'PING_GW')!=='no');
+      f.pingExt=this.getKV(t,'PING_EXT');
+      f.watchPlugins=this.getKV(t,'WATCH_PLUGINS');
+    },
+    formToText(){
+      var t=this.config_text||'', f=this.form, has=function(c){return f.channels.indexOf(c)>=0;};
+      t=this.setKV(t,'BARK_URL',has('bark')?f.barkUrl.trim():'');
+      t=this.setKV(t,'WECOM_WEBHOOK',has('wecom')?f.wecomWebhook.trim():'');
+      t=this.setKV(t,'TG_BOT_TOKEN',has('telegram')?f.tgToken.trim():'');
+      t=this.setKV(t,'TG_CHAT_ID',has('telegram')?f.tgChatId.trim():'');
+      t=this.setKV(t,'CHECK_SEC',parseInt(f.checkSec,10)||60);
+      t=this.setKV(t,'PING_GW',f.pingGw?'yes':'no');
+      t=this.setKV(t,'PING_EXT',f.pingExt.trim());
+      t=this.setKV(t,'WATCH_PLUGINS',f.watchPlugins.replace(/\s+/g,''));
+      this.config_text=t;
+    },
+    switchMode(m){ if(m==='form') this.textToForm(); else this.formToText(); },
+    validate(){
+      if(this.mode==='form') this.formToText(); else this.textToForm();
+      var f=this.form, has=function(c){return f.channels.indexOf(c)>=0;};
+      if(!/^\d+$/.test(String(this.port))||this.port<1024||this.port>65535) return '面板端口须为 1024-65535 的整数';
+      if(!this.opt||this.opt.length<8) return '访问令牌必填且至少 8 位';
+      if(!/^[A-Za-z0-9._-]+$/.test(this.opt)) return '令牌只允许字母数字 . _ -';
+      if(!f.channels.length) return '至少选一个通知渠道';
+      if(has('bark')&&!/^https?:\/\/[A-Za-z0-9._-]+(:\d+)?\/\S+$/.test(f.barkUrl.trim()))
+        return 'Bark URL 格式不对（https://api.day.app/你的key，填到 key 为止）';
+      if(has('wecom')&&!/^https:\/\/\S+[?&]key=\S+$/.test(f.wecomWebhook.trim()))
+        return '企业微信 Webhook 须为完整 https 地址且带 key= 参数';
+      if(has('telegram')){
+        if(!/^\d+:[A-Za-z0-9_-]+$/.test(f.tgToken.trim())) return 'TG Bot Token 格式不对（数字:字母串）';
+        if(!/^(-?\d+|@[A-Za-z0-9_]+)$/.test(f.tgChatId.trim())) return 'TG Chat ID 须为数字或 @频道名';
+      }
+      if(!/^\d+$/.test(String(f.checkSec))||f.checkSec<10||f.checkSec>3600) return '检测间隔须为 10-3600 秒';
+      if(f.pingExt.trim()&&!/^[A-Za-z0-9._-]+$/.test(f.pingExt.trim())) return '外网探测地址格式不对';
+      if(f.watchPlugins&&!/^[a-z0-9_]+(,[a-z0-9_]+)*$/.test(f.watchPlugins.replace(/\s+/g,'')))
+        return '关注插件须为逗号分隔的插件名（小写字母数字下划线）';
+      return '';
+    },
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      var err=this.validate();
+      if(err){this.$message.error(err+'，未保存');return;}
+      var p={port:this.port,autostart:this.autostart,opt:this.opt,
+        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

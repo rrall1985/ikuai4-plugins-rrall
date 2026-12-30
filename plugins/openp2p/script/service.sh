@@ -19,13 +19,9 @@ load_config() {
 save_config() {
     mkdir -p "$CONFIG_DIR"
     umask 077
-    cat > "$CONFIG_FILE" <<EOF
-NODE=$NODE
-TOKEN=$TOKEN
-SHAREBANDWIDTH=$SHAREBANDWIDTH
-AUTOSTART=$AUTOSTART
-EOF
-    chmod 600 "$CONFIG_FILE"
+    printf "NODE='%s'\nTOKEN='%s'\nSHAREBANDWIDTH=%s\nAUTOSTART=%s\n" \
+        "$NODE" "$TOKEN" "$SHAREBANDWIDTH" "$AUTOSTART" > "$CONFIG_FILE.tmp"
+    chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
 }
 lan_ip() {
     local ip=""
@@ -61,9 +57,13 @@ __show_data() {
 
 set_config() {
     load_config
-[ -n "$node" ] || { echo "请填写节点名"; return 1; }
+    [ -n "$node" ] || { echo "请填写节点名"; return 1; }
+    case "$node" in *[!A-Za-z0-9_-]*) echo "节点名只允许字母数字 _ -"; return 1;; esac
+    [ "${#node}" -ge 8 ] && [ "${#node}" -le 31 ] || { echo "节点名须为 8-31 字符"; return 1; }
     case "$token" in ''|*[!0-9]*) echo "Token 应为数字"; return 1;; esac
     case "$sharebandwidth" in ''|*[!0-9]*) echo "共享带宽不合法"; return 1;; esac
+    [ "$sharebandwidth" -le 10000 ] || { echo "共享带宽过大（≤10000 Mbps）"; return 1; }
+    case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
 
     NODE=$node
     TOKEN=$token

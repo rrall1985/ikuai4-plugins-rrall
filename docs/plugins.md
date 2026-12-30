@@ -12,7 +12,7 @@
 | frpc（frp 客户端） | 内网穿透 | 按配置 | frp 客户端 0.73.0，TOML 配置文本编辑；默认是占位示例，改成自己的 frps 地址和代理规则 |
 | frps（frp 服务端） | 内网穿透 | 7000 | frp 服务端 0.73.0，TOML 配置。监听所有网卡，务必设 `auth.token` 并注意防火墙 |
 | smartdns（SmartDNS） | DNS | 6053（LAN） | 本地 DNS 加速/分流（Release48.5），配置文本编辑；把客户端或爱快上游 DNS 指向 `LAN地址:6053` |
-| clash（Clash / mihomo） | 代理 | 7890（混合）、9090（面板） | mihomo 1.19.36，YAML 配置保存自动校验，DNS 默认 1053 避开爱快 DNS。面板为内置 zashboard，访问 `http://LAN地址:9090/ui`，建议设 secret、勿转发公网 |
+| clash（Clash / mihomo） | 代理 | 7890（混合）、9090（面板） | mihomo 1.19.36，YAML 配置保存自动校验，DNS 默认 1053 避开爱快 DNS。面板内置 zashboard/MetaCubeXD/yacd-meta 三选一（管理页下拉切换，默认 zashboard），访问 `http://LAN地址:9090/ui`，建议设 secret、勿转发公网 |
 
 ## 第 2 批：穿透与组网（服务端/客户端）
 
@@ -33,7 +33,7 @@
 | tailscale（Tailscale） | 组网 | UDP 41641 | WireGuard 组网 1.106.6，TUN 接口 tailscale0。填 Auth Key 启动自动登录（状态持久，之后可清空 Key）；不填需 SSH 手动 `tailscale up`。默认不接受路由、不做出口节点 |
 | zerotier（ZeroTier） | 组网 | UDP 9993 | 虚拟局域网 1.16.1（自带 glibc 库）。填 Network ID 自动加入，节点身份持久，需在 ZeroTier Central 授权 |
 | easytier（EasyTier） | 组网 | 11010（tcp/udp）、15888（RPC，仅本机） | 去中心化组网 2.7.2，TOML 配置；默认示例含公共节点，务必改 network_name/secret |
-| openclash（OpenClash） | 代理 | 7890（混合）、9090（面板）、7893（TPROXY） | mihomo 1.19.36 + 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY，**默认关**；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，先在测试机验证。面板 `http://LAN地址:9090/ui`（内置 zashboard） |
+| openclash（OpenClash） | 代理 | 7890（混合）、9090（面板）、7893（TPROXY） | mihomo 1.19.36 + 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY，**默认关**；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，先在测试机验证。面板 `http://LAN地址:9090/ui`（内置 zashboard/MetaCubeXD/yacd-meta 三选一） |
 
 ## 第 4 批：小工具（自实现/系统命令）
 

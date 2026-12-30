@@ -13,16 +13,40 @@
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>视频拦截</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
-    </p>
-    <p style="color:#888">视频域名拦截（自实现）：下方每行填一个要拦截的域名，启动时解析为 IP 并用 iptables 丢弃转发流量，停止时清除。基于 IP 拦截，域名 IP 变化需重启插件刷新；CDN 共享 IP 可能误伤。</p>
-    
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">视频域名拦截（自实现）：每行一个要拦截的域名，启动时解析为 IP 并用 iptables 丢弃转发流量，停止时清除。基于 IP 拦截，域名 IP 变化需重启插件刷新；CDN 共享 IP 可能误伤，App 还可能走其它域名，未必拦得干净。</p>
     <div class="line_edit"><span class="input_tit">备注（可空）：</span>
       <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">域名列表（每行一个）：</span></div>
-    <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">配置方式：</span>
+      <el-radio-group v-model="edit_mode" @change="switchMode">
+        <el-radio-button label="form">表单选择（推荐）</el-radio-button>
+        <el-radio-button label="text">高级文本</el-radio-button>
+      </el-radio-group></div>
+    <div v-if="edit_mode=='form'">
+      <div class="line_edit"><span class="input_tit">预设分类（一键加入）：</span>
+        <el-select v-model="form.preset" style="width:280px" placeholder="选择分类">
+          <el-option v-for="c in categories" :key="c.name" :label="c.name" :value="c.name"></el-option>
+        </el-select>
+        <button class="btn btn_blue margin-l-10" @click="addPreset">加入预设域名</button>
+        <span style="color:#888">重复域名自动跳过；加入后可逐行删除</span></div>
+      <div class="line_edit"><span class="input_tit">域名列表：</span>
+        <button class="btn btn_blue" @click="form.rows.push({domain:''})">+ 添加域名</button></div>
+      <table style="margin:8px 0 8px 8px;border-collapse:collapse">
+        <tr><th style="padding:4px;text-align:left">域名（不带 http:// 和路径）</th><th></th></tr>
+        <tr v-for="(r,idx) in form.rows" :key="idx">
+          <td style="padding:4px"><input class="inptText textfield rounded" v-model="r.domain"
+            placeholder="www.example.com" style="width:360px"></td>
+          <td style="padding:4px"><button class="btn btn_red" @click="form.rows.splice(idx,1)">删除</button></td>
+        </tr>
+        <tr v-if="!form.rows.length"><td style="color:#888;padding:4px">暂无域名，点「添加域名」或加入预设分类</td></tr>
+      </table>
+    </div>
+    <div v-if="edit_mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文本（域名列表，每行一个）：</span></div>
+      <textarea v-model="config_text" rows="14" spellcheck="false" style="width:96%;font-family:monospace"></textarea>
+    </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -36,28 +60,73 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
-  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',
+        edit_mode:'form',form:{preset:'',rows:[]},
+        categories:[
+          {name:'短视频（抖音/快手）',domains:['www.douyin.com','www.kuaishou.com']},
+          {name:'长视频（爱奇艺/腾讯视频/优酷/芒果/B站）',
+           domains:['www.iqiyi.com','v.qq.com','www.youku.com','www.mgtv.com','www.bilibili.com']},
+          {name:'直播（虎牙/斗鱼/B站直播）',
+           domains:['www.huya.com','www.douyu.com','live.bilibili.com']},
+          {name:'海外视频（YouTube/Netflix/Twitch）',
+           domains:['www.youtube.com','www.netflix.com','www.twitch.tv']}
+        ]},
   mounted(){this.load();},
   methods:{
-    call(action,param,ok){
-      this.loading=true;
+    call(action,param,ok){this.loading=true;
       AjaxPost('/Action/call',{func_name:'plugin_vidblock',action:action,param:param||{}},
         r=>{this.loading=false;
             if(r.Result%10000==0){ok&&ok(r.Data||{});}
             else this.$message.error(r.ErrMsg||'操作失败');},
-        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
-    },
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
+    b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
-    });},
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.opt=d.opt||''; this.log_text=this.b64d(d.log_b64);
+      if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
+      this.parseText();});},
+    addPreset(){
+      var c=this.categories.filter(x=>x.name==this.form.preset)[0];
+      if(!c){ this.$message.error('请先选择预设分类'); return; }
+      var have={}; this.form.rows.forEach(r=>{have[(r.domain||'').trim().toLowerCase()]=1;});
+      var added=0;
+      c.domains.forEach(d=>{ if(!have[d]){ this.form.rows.push({domain:d}); added++; } });
+      this.$message({message:added?('已加入 '+added+' 个域名，记得保存'):'预设域名已都在列表中',type:'success'});
+    },
+    domainOk(d){
+      return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(d);
+    },
+    parseText(){
+      var lines=this.config_text.split('\n').map(s=>s.trim()).filter(s=>s&&s[0]!='#');
+      for(var i=0;i<lines.length;i++) if(/\s/.test(lines[i])) return false;
+      this.form.rows=lines.map(d=>({domain:d}));
+      return true;},
+    genText(){
+      var seen={},out=[];
+      for(var i=0;i<this.form.rows.length;i++){
+        var d=(this.form.rows[i].domain||'').trim().toLowerCase().replace(/\.$/,'');
+        if(!d) continue;
+        if(d.indexOf('*')>=0) return '不支持泛域名 '+d+'，请填具体域名';
+        if(!this.domainOk(d)) return '域名格式错误: '+d+'（只填域名，不带 http://、端口、路径）';
+        if(!seen[d]){ seen[d]=1; out.push(d); }
+      }
+      if(out.length>200) return '域名最多 200 个';
+      this.config_text='# 每行一个要拦截的域名（启动时解析为 IP 拦截，IP 变化需重启刷新）\n'+
+        (out.length?out.join('\n')+'\n':'');
+      return '';},
+    switchMode(m){
+      if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e+'（文本未更新）'); }
+      else if(!this.parseText()){
+        this.$message.error('文本配置无法解析为表单（每行只能一个域名）');
+        this.$nextTick(()=>{this.edit_mode='text';});}},
     save(){
+      if(this.edit_mode=='form'){ var e=this.genText();
+        if(e){ this.$message.error(e); return; } }
+      else this.parseText();
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
-        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
-    },
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
   }
 });

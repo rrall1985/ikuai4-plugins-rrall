@@ -26,6 +26,87 @@ is_running() {
     local pid=$(cat "$PID_FILE" 2>/dev/null)
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
+
+iface_exists() { ip link show dev "$1" >/dev/null 2>&1; }
+valid_iface_name() {
+    case "$1" in ''|*[!A-Za-z0-9._-]*) return 1;; esac
+    [ "${#1}" -le 15 ]
+}
+# validate list.txt content; echo error and return 1 on bad input (no落盘)
+validate_list() {
+    local f="$1" line key val mode="" ra="" lan="" wans="" primary="" seen=" "
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=$(printf %s "$line" | tr -d '\r')
+        case "$line" in ''|'#'*) continue;; esac
+        case "$line" in *=*) ;; *) echo "配置行格式错误（缺少=）: $line"; return 1;; esac
+        key=${line%%=*}; val=${line#*=}
+        case "$key" in
+            LAN_IFACE|WAN_IFACES|MODE|PRIMARY|RA)
+                case "$seen" in *" $key "*) echo "配置项重复: $key"; return 1;; esac
+                seen="$seen$key "
+                ;;
+            DEVICE) ;;
+            *) echo "未知配置项: $key"; return 1;;
+        esac
+        case "$key" in
+            LAN_IFACE) lan=$val;;
+            WAN_IFACES) wans=$val;;
+            MODE) mode=$val;;
+            PRIMARY) primary=$val;;
+            RA) ra=$val;;
+            DEVICE)
+                local mac wiface extra
+                set -- $val; mac=$1; wiface=$2; extra=$3
+                [ -n "$mac" ] && [ -n "$wiface" ] && [ -z "$extra" ] || { echo "DEVICE 格式应为: DEVICE=MAC WAN接口名"; return 1; }
+                echo "$mac" | grep -qiE '^([0-9a-f]{2}:){5}[0-9a-f]{2}$' || { echo "MAC 地址格式错误: $mac"; return 1; }
+                valid_iface_name "$wiface" || { echo "DEVICE 接口名不合法: $wiface"; return 1; }
+                iface_exists "$wiface" || { echo "DEVICE 接口不存在: $wiface"; return 1; }
+                ;;
+        esac
+    done < "$f"
+    case "${mode:-balance}" in balance|primary|device) ;; *) echo "模式不合法（balance/primary/device）: $mode"; return 1;; esac
+    case "${ra:-on}" in on|off) ;; *) echo "RA 应为 on/off: $ra"; return 1;; esac
+    [ -n "$lan" ] || lan=lan1
+    valid_iface_name "$lan" || { echo "LAN 接口名不合法: $lan"; return 1; }
+    iface_exists "$lan" || { echo "LAN 接口不存在: $lan（请从下拉选择）"; return 1; }
+    if [ -n "$wans" ]; then
+        local w oldifs=$IFS
+        IFS=,
+        for w in $wans; do
+            IFS=$oldifs
+            valid_iface_name "$w" || { echo "WAN 接口名不合法: $w"; return 1; }
+            iface_exists "$w" || { echo "WAN 接口不存在: $w（请从多选列表勾选）"; return 1; }
+            IFS=,
+        done
+        IFS=$oldifs
+    fi
+    if [ -n "$primary" ]; then
+        valid_iface_name "$primary" || { echo "主线接口名不合法: $primary"; return 1; }
+        iface_exists "$primary" || { echo "主线接口不存在: $primary"; return 1; }
+        if [ -n "$wans" ]; then
+            case ",$wans," in *",$primary,"*) ;; *) echo "主线 $primary 不在已选 WAN 列表中"; return 1;; esac
+        fi
+    fi
+    if [ "$mode" = "primary" ] && [ -z "$primary" ] && [ -z "$wans" ]; then
+        echo "主备模式请至少选择 WAN 接口或指定主线"; return 1
+    fi
+    return 0
+}
+# list interfaces for form dropdowns: name|kind|global-v6-addr-or--
+list_ifaces() {
+    local dev kind addr
+    ip -o link show 2>/dev/null | awk -F': ' '{print $2}' | cut -d@ -f1 | while read -r dev; do
+        [ -n "$dev" ] && [ "$dev" != "lo" ] || continue
+        case "$dev" in
+            pppoe*|wan*) kind=wan;;
+            lan*|br-*|eth*) kind=lan;;
+            *) kind=other;;
+        esac
+        addr=$(ip -6 addr show dev "$dev" scope global 2>/dev/null | awk '/inet6 /{sub(/\/.*/,"",$2); print $2; exit}')
+        echo "$dev|$kind|${addr:--}"
+    done
+}
+
 show() { Show __json_result__; }
 __show_data() {
     load_config
@@ -34,6 +115,7 @@ __show_data() {
     local port=$PORT autostart=$AUTOSTART opt=$OPT
     local config_b64=$(base64 < "$CONFIG_DIR/list.txt" 2>/dev/null | tr -d "\n")
     local log_b64=$({ export PLUGIN_DIR CONFIG_DIR LOG_DIR; /bin/bash "$PLUGIN_DIR/script/apply.sh" status 2>/dev/null; echo "--- 日志 ---"; tail -n 30 "$LOG_FILE" 2>/dev/null; } | base64 | tr -d "\n")
+    local ifaces_b64=$(list_ifaces | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
@@ -41,6 +123,7 @@ __show_data() {
     json_append __json_result__ ip:str
     json_append __json_result__ config_b64:str
     json_append __json_result__ log_b64:str
+    json_append __json_result__ ifaces_b64:str
     return 0
 }
 set_config() {
@@ -55,6 +138,8 @@ set_config() {
         mkdir -p "$CONFIG_DIR"; umask 077
         printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.list.txt.tmp" 2>/dev/null || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "配置解码失败"; return 1; }
         chmod 600 "$CONFIG_DIR/.list.txt.tmp"
+        local verr
+        verr=$(validate_list "$CONFIG_DIR/.list.txt.tmp") || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "${verr:-配置校验失败}"; return 1; }
         mv -f "$CONFIG_DIR/.list.txt.tmp" "$CONFIG_DIR/list.txt"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt

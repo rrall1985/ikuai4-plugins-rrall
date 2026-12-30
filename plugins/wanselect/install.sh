@@ -26,6 +26,8 @@ PING_HOST=223.5.5.5
 # 下载测速地址(默认 Cloudflare 10MB; 计费宽带可换小文件)
 DL_URL=https://speed.cloudflare.com/__down?bytes=10000000
 DL_MAX_SEC=15
+# 丢包阈值%: 超过判定该线不可用(100=不额外限制)
+LOSS_MAX_PCT=100
 # 自动切换默认路由默认关! 开启=测速后改默认路由到最优线, 可能与爱快策略路由冲突/断网
 AUTO_SWITCH=no
 LISTEOF

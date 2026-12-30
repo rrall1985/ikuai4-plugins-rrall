@@ -15,21 +15,16 @@ load_config() {
     WEB_USER=admin
     WEB_PASS=
     PUBLIC_VKEY=
+    BRIDGE_TYPE=tcp
     AUTOSTART=no
     [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
 }
 save_config() {
     mkdir -p "$CONFIG_DIR"
     umask 077
-    cat > "$CONFIG_FILE" <<EOF
-PORT=$PORT
-BRIDGE_PORT=$BRIDGE_PORT
-WEB_USER=$WEB_USER
-WEB_PASS=$WEB_PASS
-PUBLIC_VKEY=$PUBLIC_VKEY
-AUTOSTART=$AUTOSTART
-EOF
-    chmod 600 "$CONFIG_FILE"
+    printf "PORT=%s\nBRIDGE_PORT=%s\nBRIDGE_TYPE=%s\nWEB_USER='%s'\nWEB_PASS='%s'\nPUBLIC_VKEY='%s'\nAUTOSTART=%s\n" \
+        "$PORT" "$BRIDGE_PORT" "$BRIDGE_TYPE" "$WEB_USER" "$WEB_PASS" "$PUBLIC_VKEY" "$AUTOSTART" > "$CONFIG_FILE.tmp"
+    chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
 }
 lan_ip() {
     local ip=""
@@ -55,6 +50,7 @@ __show_data() {
     local web_user=$WEB_USER
     local web_pass=$WEB_PASS
     local public_vkey=$PUBLIC_VKEY
+    local bridge_type=${BRIDGE_TYPE:-tcp}
     local autostart=$AUTOSTART
     json_append __json_result__ running:str
     json_append __json_result__ port:int
@@ -62,6 +58,7 @@ __show_data() {
     json_append __json_result__ web_user:str
     json_append __json_result__ web_pass:str
     json_append __json_result__ public_vkey:str
+    json_append __json_result__ bridge_type:str
     json_append __json_result__ autostart:str
     json_append __json_result__ ip:str
     return 0
@@ -69,16 +66,27 @@ __show_data() {
 
 set_config() {
     load_config
-case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
+    bridge_type=${bridge_type:-tcp}
+    case "$port" in ''|*[!0-9]*) echo "Web 端口不合法"; return 1;; esac
+    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "Web 端口须为 1024-65535"; return 1; }
     case "$bridge_port" in ''|*[!0-9]*) echo "桥接端口不合法"; return 1;; esac
+    [ "$bridge_port" -ge 1024 ] && [ "$bridge_port" -le 65535 ] || { echo "桥接端口须为 1024-65535"; return 1; }
+    [ "$port" != "$bridge_port" ] || { echo "Web 端口与桥接端口不能相同"; return 1; }
+    case "$bridge_type" in tcp|kcp) ;; *) echo "桥接类型不合法"; return 1;; esac
+    case "$web_user" in ''|*[!A-Za-z0-9._-]*) echo "Web 用户名不合法"; return 1;; esac
     [ -n "$web_pass" ] || { echo "请先设置 Web 管理密码"; return 1; }
+    [ "${#web_pass}" -ge 6 ] || { echo "Web 密码至少 6 位"; return 1; }
+    case "$web_pass" in *[!A-Za-z0-9._!@%^*+=:-]*) echo "Web 密码含非法字符（空格/引号/#等）"; return 1;; esac
     [ -n "$public_vkey" ] || { echo "请先设置 public_vkey"; return 1; }
+    case "$public_vkey" in *[!A-Za-z0-9._-]*) echo "public_vkey 只允许字母数字 . _ -"; return 1;; esac
+    case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
 
     PORT=$port
     BRIDGE_PORT=$bridge_port
     WEB_USER=$web_user
     WEB_PASS=$web_pass
     PUBLIC_VKEY=$public_vkey
+    BRIDGE_TYPE=$bridge_type
     AUTOSTART=$autostart
     save_config
     return 0
@@ -112,7 +120,7 @@ http_proxy_ip=0.0.0.0
 https_just_proxy=true
 https_default_cert_file=conf/server.pem
 https_default_key_file=conf/server.key
-bridge_type=tcp
+bridge_type=$BRIDGE_TYPE
 bridge_port=$BRIDGE_PORT
 bridge_ip=0.0.0.0
 public_vkey=$PUBLIC_VKEY

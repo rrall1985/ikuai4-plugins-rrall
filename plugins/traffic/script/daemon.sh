@@ -7,6 +7,8 @@ PREV="$CONFIG_DIR/.prev"
 trap 'exit 0' TERM INT
 sleep_secs() { local n=$1; while [ "$n" -gt 0 ]; do sleep 5 & wait $!; n=$((n-5)); done; }
 sample() {
+    # 目标接口: list.txt 第一行, all/空=全部 (表单「统计目标接口」写入)
+    local TARGET=$(grep -v '^[[:space:]]*#' "$CONFIG_DIR/list.txt" 2>/dev/null | grep -v '^[[:space:]]*$' | head -n1 | awk '{print $1}')
     local now=$(date '+%F %T') epoch=$(date +%s)
     [ -f "$CSV" ] || echo "time,iface,rx_bytes,tx_bytes,rx_delta,tx_delta,interval_s" > "$CSV"
     local prev_epoch=0
@@ -15,6 +17,7 @@ sample() {
     : > "$PREV.tmp"; echo "epoch $epoch" >> "$PREV.tmp"
     awk -F'[: ]+' 'NR>2{print $2, $3, $11}' /proc/net/dev | while read -r iface rx tx; do
         [ "$iface" = "lo" ] && continue
+        [ -n "$TARGET" ] && [ "$TARGET" != "all" ] && [ "$iface" != "$TARGET" ] && continue
         local prx=$(awk -v i="$iface" '$1==i{print $2}' "$PREV" 2>/dev/null)
         local ptx=$(awk -v i="$iface" '$1==i{print $3}' "$PREV" 2>/dev/null)
         local drx="" dtx=""

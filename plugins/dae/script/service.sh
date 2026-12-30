@@ -27,17 +27,52 @@ is_running() {
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && grep -qa "dae" "/proc/$pid/cmdline" 2>/dev/null
 }
 show() { Show __json_result__; }
+
+# --- form <-> config.dae sync helpers ---
+cfg_get() { # cfg_get <key> <file> : first uncommented "key: value"
+    sed -n "s/^[[:space:]]*$1:[[:space:]]*//p" "$2" 2>/dev/null | head -1 | awk '{print $1}'
+}
+# set_key <file> <key> <value> <comment:0|1> : replace (un)commented key line,
+# else insert at top of global { } block
+set_key() {
+    local f=$1 k=$2 v=$3 c=""
+    [ "$4" = "1" ] && c="#"
+    if grep -q "^[[:space:]]*#\{0,1\}[[:space:]]*$k:" "$f"; then
+        sed -i "s|^\([[:space:]]*\)#\{0,1\}[[:space:]]*$k:.*|\1${c}$k: $v|" "$f"
+    else
+        awk -v line="    ${c}$k: $v" '{print} !done && /^global[[:space:]]*\{/ {print line; done=1}' "$f" > "$f.awk" && mv "$f.awk" "$f"
+    fi
+}
+brace_ok() { # crude { } balance, comments stripped
+    awk '{sub(/#.*/,""); n+=gsub(/\{/,"{"); n-=gsub(/\}/,"}")} END{exit (n==0)?0:1}' "$1"
+}
+
 __show_data() {
     load_config
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
+    local mode=direct iface="" dial_mode=domain log_level=info backend=tun tun_name=honk0 _v
+    if [ -f "$CONFIG_DIR/config.dae" ]; then
+        _v=$(cfg_get fallback "$CONFIG_DIR/config.dae"); case "$_v" in direct|proxy) mode=$_v;; esac
+        iface=$(cfg_get lan_interface "$CONFIG_DIR/config.dae")
+        _v=$(cfg_get dial_mode "$CONFIG_DIR/config.dae"); case "$_v" in domain|domain+|ip) dial_mode=$_v;; esac
+        _v=$(cfg_get log_level "$CONFIG_DIR/config.dae"); case "$_v" in trace|debug|info|warn|error) log_level=$_v;; esac
+        _v=$(cfg_get tproxy_port "$CONFIG_DIR/config.dae"); case "$_v" in ''|*[!0-9]*) ;; *) port=$_v;; esac
+        _v=$(cfg_get name "$CONFIG_DIR/config.dae"); [ -n "$_v" ] && tun_name=$_v
+    fi
     local config_b64=$(base64 < "$CONFIG_DIR/config.dae" 2>/dev/null | tr -d "\n")
     local log_b64=$(tail -n 50 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
     json_append __json_result__ opt:str
+    json_append __json_result__ mode:str
+    json_append __json_result__ iface:str
+    json_append __json_result__ dial_mode:str
+    json_append __json_result__ log_level:str
+    json_append __json_result__ backend:str
+    json_append __json_result__ tun_name:str
     json_append __json_result__ ip:str
     json_append __json_result__ config_b64:str
     json_append __json_result__ log_b64:str
@@ -52,26 +87,42 @@ asset_dir() {
 }
 set_config() {
     load_config
-    case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
-    [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
+    mode=${mode:-direct}; iface=${iface:-}; dial_mode=${dial_mode:-domain}; log_level=${log_level:-info}
+    case "$port" in ''|*[!0-9]*) echo "tproxy 端口不合法"; return 1;; esac
+    [ "$port" -le 65535 ] || { echo "tproxy 端口不合法"; return 1; }
     case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
-    case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符"; return 1;; esac
-    if [ -n "$config_b64" ]; then
-        mkdir -p "$CONFIG_DIR"; umask 077
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.config.dae.tmp" 2>/dev/null || { echo "配置解码失败"; return 1; }
-        mv "$CONFIG_DIR/.config.dae.tmp" "$CONFIG_DIR/config.dae"
-        chmod 600 "$CONFIG_DIR/config.dae"
+    case "$mode" in direct|proxy) ;; *) echo "fallback 模式不合法"; return 1;; esac
+    case "$dial_mode" in domain|domain+|ip) ;; *) echo "dial_mode 不合法"; return 1;; esac
+    case "$log_level" in trace|debug|info|warn|error) ;; *) echo "日志级别不合法"; return 1;; esac
+    case "$iface" in *[!A-Za-z0-9_.-]*) echo "接口名不合法"; return 1;; esac
+    case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*|*"|"*|*"&"*) echo "参数含非法字符"; return 1;; esac
+    [ -n "$config_b64" ] || { echo "配置文本为空，未保存"; return 1; }
+    mkdir -p "$CONFIG_DIR" "$LOG_DIR"; umask 077
+    local tmp="$CONFIG_DIR/.config.tmp.dae"
+    printf %s "$config_b64" | base64 -d > "$tmp" 2>/dev/null || { echo "配置解码失败，未保存"; rm -f "$tmp"; return 1; }
+    [ -s "$tmp" ] || { echo "配置文本为空，未保存"; rm -f "$tmp"; return 1; }
+    grep -q '^[[:space:]]*fallback:' "$tmp" || { echo "配置缺少 routing fallback，未保存"; rm -f "$tmp"; return 1; }
+    brace_ok "$tmp" || { echo "配置括号不配平，未保存"; rm -f "$tmp"; return 1; }
+    # form fields win over text
+    sed -i "s|^\([[:space:]]*fallback:\)[[:space:]]*[^[:space:]]*|\1 $mode|" "$tmp"
+    set_key "$tmp" dial_mode "$dial_mode" 0
+    set_key "$tmp" log_level "$log_level" 0
+    if [ -n "$iface" ]; then set_key "$tmp" lan_interface "$iface" 0
+    elif grep -q '^[[:space:]]*lan_interface:' "$tmp"; then set_key "$tmp" lan_interface lan1 1; fi
+    [ "$port" -gt 0 ] && set_key "$tmp" tproxy_port "$port" 0
+    chmod 600 "$tmp"
+    # validate BEFORE落盘: failure keeps the old config untouched
+    if [ -x "$PLUGIN_DIR/bin/dae" ]; then
+        if ! DAE_LOCATION_ASSET="$(asset_dir)" "$PLUGIN_DIR/bin/dae" validate -c "$tmp" >"$LOG_DIR/check.log" 2>&1; then
+            echo "dae validate 校验不通过，未保存（详情见日志目录 check.log）"
+            rm -f "$tmp"; return 1
+        fi
+    else
+        grep -q '^global' "$tmp" && grep -q '^routing' "$tmp" || { echo "配置缺少 global/routing 段，未保存"; rm -f "$tmp"; return 1; }
     fi
+    mv "$tmp" "$CONFIG_DIR/config.dae"; chmod 600 "$CONFIG_DIR/config.dae"
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config
-    # validate on save for visibility, but never block saving (kernel may differ)
-    if [ -x "$PLUGIN_DIR/bin/dae" ]; then
-        chmod 600 "$CONFIG_DIR/config.dae" 2>/dev/null
-        mkdir -p "$LOG_DIR"
-        echo "[dae] $(date '+%Y-%m-%d %H:%M:%S') 保存配置，校验结果如下：" >>"$LOG_FILE"
-        DAE_LOCATION_ASSET="$(asset_dir)" "$PLUGIN_DIR/bin/dae" validate -c "$CONFIG_DIR/config.dae" >>"$LOG_FILE" 2>&1
-        echo "[dae] validate exit=$?" >>"$LOG_FILE"
-    fi
     return 0
 }
 kernel_warn() {

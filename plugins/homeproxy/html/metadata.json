@@ -2,11 +2,11 @@
     "name": "homeproxy",
     "alias": "HomeProxy（分流面板）",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.1.1",
     "type": "external",
-    "description": "HomeProxy 风格分流面板（自实现，mihomo 1.19.36 核心）：填订阅链接和/或手动节点，选全局/规则/直连与国内直连开关，自动生成 mihomo 配置并启动。混合端口 7892，面板 9092/ui 内置 zashboard，只绑 LAN。订阅须为 Clash/mihomo YAML 格式（base64 节点链接请先用 subconverter 转换）；无透明代理/TUN，客户端需手动指向 7892。务必设面板 secret，勿转发公网。",
-    "releasenotes": "首版：rrall 自有插件源自实现。默认不自动启动，配置持久保存（600）。",
-    "build": "202612301300",
+    "description": "HomeProxy 风格分流面板（自实现，mihomo 1.19.36 核心）：填订阅链接和/或手动节点，选全局/规则/直连与国内直连开关，自动生成 mihomo 配置并启动。混合端口 7892，面板 9092/ui 内置 zashboard/MetaCubeXD/yacd-meta 三选一（默认 zashboard，管理页下拉切换，重启生效），只绑 LAN。订阅须为 Clash/mihomo YAML 格式（base64 节点链接请先用 subconverter 转换）；无透明代理/TUN，客户端需手动指向 7892。务必设面板 secret，勿转发公网。",
+    "releasenotes": "管理页表单化补齐：新增面板端口表单（生成配置与打开面板链接同步），高级模式含手动节点与生成配置只读预览；保存校验不过不落盘。面板 UI 三选一保留。",
+    "build": "202612301600",
     "compatibility": [
         "x86_64"
     ],

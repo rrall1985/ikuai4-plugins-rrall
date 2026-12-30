@@ -43,16 +43,37 @@ __show_data() {
     json_append __json_result__ log_b64:str
     return 0
 }
+
+validate_pref() { # $1=file; 校验失败 echo 原因并 return 1（不落盘）
+    local k target n
+    [ -s "$1" ] || { echo "pref.toml 不能为空"; return 1; }
+    # start 时靠 sed 覆盖这四项，缺行会导致端口/令牌静默不生效，保存时先拦
+    for k in listen port api_mode api_access_token; do
+        grep -q "^$k[[:space:]]*=" "$1" \
+            || { echo "pref.toml 缺少 $k 行，请恢复默认配置"; return 1; }
+    done
+    n=$(grep -c '^#[[:space:]]*rrall_default_target[[:space:]]*=' "$1" 2>/dev/null)
+    [ "${n:-0}" -le 1 ] || { echo "rrall_default_target 只能有一行"; return 1; }
+    target=$(sed -n 's/^#[[:space:]]*rrall_default_target[[:space:]]*=[[:space:]]*\([A-Za-z0-9_-]*\).*/\1/p' "$1" | head -n 1)
+    if [ -n "$target" ]; then
+        case "$target" in clash|clashr|surge|quan|quanx|mellow|surfboard|loon|singbox|ss|ssd|sssub|ssr|v2ray|trojan) ;;
+            *) echo "默认目标格式不合法: $target"; return 1;; esac
+    fi
+    return 0
+}
 set_config() {
     load_config
     case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
     [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
     case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
     case "$opt" in *[!A-Za-z0-9_-]*) echo "令牌只能含字母数字下划线连字符"; return 1;; esac
-    if [ -n "$config_b64" ]; then
-        mkdir -p "$CONFIG_DIR"
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.pref.toml.tmp" 2>/dev/null || { echo "配置解码失败"; return 1; }
-        mv "$CONFIG_DIR/.pref.toml.tmp" "$CONFIG_DIR/pref.toml"; chmod 600 "$CONFIG_DIR/pref.toml"
+    if [ -n "${config_b64+x}" ]; then
+        mkdir -p "$CONFIG_DIR"; umask 077
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.pref.toml.tmp" 2>/dev/null || { rm -f "$CONFIG_DIR/.pref.toml.tmp"; echo "配置解码失败"; return 1; }
+        chmod 600 "$CONFIG_DIR/.pref.toml.tmp"
+        local verr
+        verr=$(validate_pref "$CONFIG_DIR/.pref.toml.tmp") || { rm -f "$CONFIG_DIR/.pref.toml.tmp"; echo "${verr:-配置校验失败}"; return 1; }
+        mv -f "$CONFIG_DIR/.pref.toml.tmp" "$CONFIG_DIR/pref.toml"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config

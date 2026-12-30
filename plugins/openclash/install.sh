@@ -15,7 +15,7 @@ register() {
     ln -sf "../script/plugin_$PLUGIN_NAME.sh" "/usr/ikuai/function/plugin_$PLUGIN_NAME"
     if [ ! -f "$CONFIG_DIR/config.sh" ]; then
         umask 077
-        printf 'PORT=7890\nAUTOSTART=no\nTPROXY=no\n' > "$CONFIG_DIR/config.sh"
+        printf 'PORT=7890\nPANEL_PORT=9090\nAUTOSTART=no\nTPROXY=no\nTPROXY_PORT=7893\nUI=zashboard\n' > "$CONFIG_DIR/config.sh"
         chmod 600 "$CONFIG_DIR/config.sh"
     fi
     if [ ! -f "$CONFIG_DIR/config.yaml" ]; then
@@ -51,7 +51,12 @@ IKCFG_EOF
         printf '\nexternal-ui: ui\n' >> "$CONFIG_DIR/config.yaml"
     fi
     # mihomo SAFE_PATHS: external-ui must be under config dir; symlink ui in
-    ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
+    # panel UI selection persisted in config.sh (default zashboard);
+    # external-ui stays relative "ui", symlink picks the bundled UI dir
+    UI=zashboard
+    [ -f "$CONFIG_DIR/config.sh" ] && . "$CONFIG_DIR/config.sh" 2>/dev/null
+    case "$UI" in zashboard|metacubexd|yacd) ;; *) UI=zashboard ;; esac
+    ln -sfn "$PLUGIN_DIR/ui-$UI" "$CONFIG_DIR/ui"
 }
 fetch_binaries() {
     # 大二进制安装时下载（binary.json install_time，build.py 生成清单）：

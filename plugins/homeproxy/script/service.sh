@@ -29,26 +29,29 @@ is_running() {
 show() { Show __json_result__; }
 
 load_config() {
-    PORT=7892; AUTOSTART=no; OPT=""; MODE=rule; CN_DIRECT=yes; SUB_URL=""
+    PORT=7892; PANEL_PORT=9092; AUTOSTART=no; OPT=""; MODE=rule; CN_DIRECT=yes; SUB_URL=""; UI=zashboard
     [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
 }
 save_config() {
     mkdir -p "$CONFIG_DIR"; umask 077
-    printf "PORT=%s\nAUTOSTART=%s\nOPT='%s'\nMODE=%s\nCN_DIRECT=%s\nSUB_URL='%s'\n" \
-        "$PORT" "$AUTOSTART" "$OPT" "$MODE" "$CN_DIRECT" "$SUB_URL" > "$CONFIG_FILE"
-    chmod 600 "$CONFIG_FILE"
+    printf "PORT=%s\nPANEL_PORT=%s\nAUTOSTART=%s\nOPT='%s'\nMODE=%s\nCN_DIRECT=%s\nSUB_URL='%s'\nUI=%s\n" \
+        "$PORT" "$PANEL_PORT" "$AUTOSTART" "$OPT" "$MODE" "$CN_DIRECT" "$SUB_URL" "$UI" > "$CONFIG_FILE.tmp"
+    chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
 }
 
 __show_data() {
     load_config
     local running=no ip=$(lan_ip)
     is_running && running=yes
-    local port=$PORT autostart=$AUTOSTART opt=$OPT mode=$MODE cn_direct=$CN_DIRECT sub_url=$SUB_URL
+    local port=$PORT panel_port=${PANEL_PORT:-9092} autostart=$AUTOSTART opt=$OPT mode=$MODE cn_direct=$CN_DIRECT sub_url=$SUB_URL ui=${UI:-zashboard}
     local config_b64=$(base64 < "$CONFIG_DIR/nodes.txt" 2>/dev/null | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
-    local extra="混合端口 $PORT，面板 http://$ip:9092/ui（zashboard）"
+    local generated_b64=$(base64 < "$CONFIG_DIR/config.yaml" 2>/dev/null | tr -d "\n")
+    local extra="混合端口 $PORT，面板 http://$ip:$panel_port/ui（$ui）"
     json_append __json_result__ running:str
     json_append __json_result__ port:int
+    json_append __json_result__ panel_port:int
+    json_append __json_result__ generated_b64:str
     json_append __json_result__ autostart:str
     json_append __json_result__ opt:str
     json_append __json_result__ mode:str
@@ -56,6 +59,7 @@ __show_data() {
     json_append __json_result__ sub_url:str
     json_append __json_result__ ip:str
     json_append __json_result__ extra:str
+    json_append __json_result__ ui:str
     json_append __json_result__ config_b64:str
     json_append __json_result__ log_b64:str
     return 0
@@ -94,7 +98,7 @@ log-level: info
 ipv6: false
 unified-delay: true
 tcp-concurrent: true
-external-controller: $lan:9092
+external-controller: $lan:${PANEL_PORT:-9092}
 external-ui: ui
 profile:
   store-selected: true
@@ -196,9 +200,15 @@ EOF
 
 set_config() {
     load_config
-    case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
-    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
+    panel_port=${panel_port:-${PANEL_PORT:-9092}}
+    case "$port" in ''|*[!0-9]*) echo "混合端口不合法"; return 1;; esac
+    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { echo "混合端口不合法（1024-65535）"; return 1; }
+    case "$panel_port" in ''|*[!0-9]*) echo "面板端口不合法"; return 1;; esac
+    [ "$panel_port" -ge 1024 ] && [ "$panel_port" -le 65535 ] || { echo "面板端口不合法（1024-65535）"; return 1; }
+    [ "$port" != "$panel_port" ] || { echo "混合端口与面板端口不能相同"; return 1; }
     case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
+    case "${ui:-$UI}" in zashboard|metacubexd|yacd) ;; *) echo "面板 UI 不合法"; return 1;; esac
+    UI=${ui:-$UI}
     case "$mode" in global|rule|direct) ;; *) echo "规则模式不合法"; return 1;; esac
     case "$cn_direct" in yes|no) ;; *) echo "国内直连参数不合法"; return 1;; esac
     case "$opt" in *[!A-Za-z0-9._-]*) echo "secret 只允许字母数字 . _ -"; return 1;; esac
@@ -208,7 +218,6 @@ set_config() {
         if printf %s "$sub_url" | grep -q "[[:space:]'\"<>]"; then echo "订阅链接含非法字符"; return 1; fi
     fi
     mkdir -p "$CONFIG_DIR" "$LOG_DIR"
-    ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
     local nodes_tmp="$CONFIG_DIR/.nodes.txt.tmp"
     if [ -n "$config_b64" ]; then
         printf %s "$config_b64" | base64 -d > "$nodes_tmp" 2>/dev/null || { echo "节点解码失败"; return 1; }
@@ -216,7 +225,7 @@ set_config() {
         : > "$nodes_tmp"
     fi
     chmod 600 "$nodes_tmp"
-    PORT=$port; AUTOSTART=$autostart; OPT=$opt; MODE=$mode; CN_DIRECT=$cn_direct; SUB_URL=$sub_url
+    PORT=$port; PANEL_PORT=$panel_port; AUTOSTART=$autostart; OPT=$opt; MODE=$mode; CN_DIRECT=$cn_direct; SUB_URL=$sub_url
     generate_config "$CONFIG_DIR/.config.yaml.tmp" "$nodes_tmp" || { echo "生成配置失败"; rm -f "$nodes_tmp"; return 1; }
     if ! "$PLUGIN_DIR/bin/mihomo" -t -d "$CONFIG_DIR" -f "$CONFIG_DIR/.config.yaml.tmp" >"$LOG_DIR/check.log" 2>&1; then
         echo "mihomo 配置校验不通过，未保存（检查手动节点 YAML，详情见日志目录 check.log）"
@@ -225,6 +234,7 @@ set_config() {
     mv "$nodes_tmp" "$CONFIG_DIR/nodes.txt"; chmod 600 "$CONFIG_DIR/nodes.txt"
     mv "$CONFIG_DIR/.config.yaml.tmp" "$CONFIG_DIR/config.yaml"; chmod 600 "$CONFIG_DIR/config.yaml"
     save_config
+    ln -sfn "$PLUGIN_DIR/ui-$UI" "$CONFIG_DIR/ui"
     return 0
 }
 
@@ -234,7 +244,8 @@ start() {
     [ -x "$PLUGIN_DIR/bin/mihomo" ] || { echo "二进制不存在"; return 1; }
     [ -n "$(lan_ip)" ] || { echo "未找到 LAN 地址"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
-    ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
+    case "$UI" in zashboard|metacubexd|yacd) ;; *) UI=zashboard ;; esac
+    ln -sfn "$PLUGIN_DIR/ui-$UI" "$CONFIG_DIR/ui"
     # Regenerate so bind-address/external-controller follow the current LAN IP.
     generate_config "$CONFIG_DIR/.config.yaml.tmp" "$CONFIG_DIR/nodes.txt" || { echo "生成配置失败"; return 1; }
     if ! "$PLUGIN_DIR/bin/mihomo" -t -d "$CONFIG_DIR" -f "$CONFIG_DIR/.config.yaml.tmp" >"$LOG_DIR/check.log" 2>&1; then

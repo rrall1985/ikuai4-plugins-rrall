@@ -20,6 +20,8 @@ register() {
     if [ ! -f "$CONFIG_DIR/list.txt" ]; then
         cat > "$CONFIG_DIR/list.txt" <<'LISTEOF'
 # 无须配置：令牌在上方参数里填。先点「探测 Docker」确认爱快上能找到 docker/docker.sock
+# 面板自动刷新秒数: 0=不刷新, 可选 5/10/30/60
+REFRESH_SEC=0
 LISTEOF
     fi
 }

@@ -1,36 +1,55 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8">
+<html>
+<head>
+<meta charset="utf-8">
 <script src="../../static/js/vue.js"></script>
 <script src="../../static/js/plugin.js"></script>
 <script src="../../static/js/element.js"></script>
 <link rel="stylesheet" href="../../static/css/plugin.css">
 <link rel="stylesheet" href="../../static/css/element.css">
-<title>Tailscale</title></head><body>
+<title>Tailscale</title>
+</head>
+<body>
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>Tailscale</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
-    <span v-if="extra">　{{extra}}</span></p>
-    <p style="color:#888">Tailscale（官方静态二进制 1.106.6）：WireGuard 组网，TUN 接口 tailscale0，UDP 端口默认 41641。填 Auth Key 保存后启动自动登录（状态持久保存，之后可清空 Auth Key）；不填则需 SSH 进去手动 tailscale up。默认不接受路由、不做出口节点，避免与爱快路由冲突。</p>
-    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 40MB，sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
-    <div class="line_edit"><span class="input_tit">端口：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b> <span v-if="extra">　{{extra}}</span></p>
+    <p style="color:#888">Tailscale（官方静态二进制 1.106.6）：WireGuard 组网，TUN 接口 tailscale0，UDP 端口默认 41641。填 Auth Key 保存后启动自动登录（状态持久保存，之后可清空 Auth Key）；不填则需 SSH 手动 tailscale up。默认不接受路由/DNS、不做出口节点，避免与爱快路由冲突。【安装需联网】核心约 40MB，sha256 校验，失败不留残文件。</p>
+    <div @input="syncAdv" @change="syncAdv">
+    <div class="line_edit"><span class="input_tit">UDP 端口：</span>
+      <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">Auth Key：</span>
-      <input class="inptText textfield rounded" v-model="authkey" style="width:420px" placeholder="tskey-auth-...（保存后启动时登录，留空用已登录状态）"></div>
+      <input class="inptText textfield rounded" type="password" v-model="authkey" style="width:420px" placeholder="tskey-auth-...（留空用已登录状态，清空保存即删除）"></div>
+    <div class="line_edit"><span class="input_tit">设备名（hostname）：</span>
+      <input class="inptText textfield rounded" v-model="hostname" style="width:220px"></div>
+    <div class="line_edit"><span class="input_tit">接受路由（accept-routes）：</span>
+      <el-switch v-model="accept_routes" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#c00">默认关。开启后接受 tailnet 子网路由，可能与爱快路由冲突</span></div>
+    <div class="line_edit"><span class="input_tit">接受 DNS（accept-dns）：</span>
+      <el-switch v-model="accept_dns" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">默认关，避免改爱快 DNS</span></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    </div>
+    <div class="line_edit"><span class="input_tit">高级模式（key=value 文本，与上方表单双向同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">保存时后端校验，校验不过不落盘</span></div>
+    <textarea v-show="adv=='yes'" v-model="adv_text" @input="parseAdv" rows="8" spellcheck="false" style="width:96%;font-family:monospace;font-size:12px"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
     </div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
   </div></div>
 </div>
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:41641,autostart:'no',ip:'',extra:'',config_text:'',authkey:'',network_id:'',tproxy:'no'},
+  data:{loading:false,running:'no',autostart:'no',ip:'',extra:'',adv:'no',adv_text:'',log_text:'',port:41641,authkey:'',hostname:'ikuai',accept_routes:'no',accept_dns:'no'},
+  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -41,17 +60,44 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    syncAdv(){
+      this.adv_text=['port='+this.port,
+        'authkey='+this.authkey,
+        'hostname='+this.hostname,
+        'accept_routes='+this.accept_routes,
+        'accept_dns='+this.accept_dns,
+        'autostart='+this.autostart].join('\n');
+    },
+    parseAdv(){
+      var m={};
+      this.adv_text.split('\n').forEach(function(l){var i=l.indexOf('=');
+        if(i>0) m[l.slice(0,i).trim()]=l.slice(i+1).trim();});
+      var v;
+      if(m.port!==undefined){v=m.port; this.port=+v||41641;}
+            if(m.authkey!==undefined){v=m.authkey; this.authkey=v;}
+            if(m.hostname!==undefined){v=m.hostname; this.hostname=v;}
+            if(m.accept_routes!==undefined){v=m.accept_routes; this.accept_routes=v;}
+            if(m.accept_dns!==undefined){v=m.accept_dns; this.accept_dns=v;}
+      if(m.autostart!==undefined) this.autostart=(m.autostart=='yes'?'yes':'no');
+    },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
-      this.extra=d.extra||''; if(d.tproxy!==undefined) this.tproxy=d.tproxy;
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip; this.extra=d.extra||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      this.port=d.port; this.authkey=d.authkey||''; this.hostname=d.hostname||'ikuai';
+      this.accept_routes=d.accept_routes||'no'; this.accept_dns=d.accept_dns||'no';
+      this.syncAdv();
     });},
     save(){
-      var p={port:this.port,autostart:this.autostart,tproxy:this.tproxy,authkey:this.authkey,network_id:this.network_id,
-        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
+      if(!(this.port>=1024&&this.port<=65535)){this.$message.error('端口须为 1024-65535');return;}
+      if(this.authkey&&this.authkey.indexOf('tskey-')!==0){this.$message.error('Auth Key 应以 tskey- 开头（或留空）');return;}
+      if(this.accept_routes=='yes'&&!confirm('⚠接受路由可能与爱快路由冲突，确定保存？'))return;
+      var p={port:this.port,autostart:this.autostart,authkey:this.authkey,hostname:this.hostname,
+        accept_routes:this.accept_routes,accept_dns:this.accept_dns};
       this.call('set_config',p,()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },
-    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
   }
 });
-</script></body></html>
+</script>
+</body>
+</html>

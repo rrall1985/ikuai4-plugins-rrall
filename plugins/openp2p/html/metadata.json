@@ -2,11 +2,11 @@
     "name": "openp2p",
     "alias": "OpenP2P",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "OpenP2P（openp2p-cn 官方二进制 3.25.11）：P2P 内网穿透，无需公网 IP。在 console.openp2p.cn 注册拿 Token，填唯一节点名和 Token 后启动，应用映射在控制台配置。共享带宽默认 0（不共享、仅私有网络）；改大于 0 会加入共享网络提供转发带宽。",
-    "releasenotes": "首版：rrall 自有插件源，官方上游二进制 3.25.11，适配爱快 4.0.318。",
-    "build": "202612300130",
+    "releasenotes": "管理页表单化：节点名长度校验、Token、共享带宽预设下拉+数值，高级文本双向同步；保存严格校验。",
+    "build": "202612301600",
     "compatibility": [
         "x86_64"
     ],

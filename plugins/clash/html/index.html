@@ -11,27 +11,54 @@
     <h3>Clash（mihomo）</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
-    <p style="color:#888">Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：混合端口默认 7890（HTTP/SOCKS5），面板 9090/ui（内置 zashboard；建议在配置里设 secret 并勿转发公网）。配置为 YAML 文本，保存时自动校验。DNS 默认 1053 避免与爱快 DNS 冲突。</p>
+    <p style="color:#888">Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：常用项用上方表单（混合/面板端口、模式、allow-lan、secret、透明代理开关），与高级 YAML 文本双向同步；面板 UI 三选一（zashboard/MetaCubeXD/yacd-meta，默认 zashboard）。保存时 mihomo 校验，校验不过不落盘。DNS 默认 1053 避免与爱快 DNS 冲突。勿把面板转发公网。</p>
     <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 25MB，sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
-    <div class="line_edit"><span class="input_tit">端口：</span>
-      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
-    <div class="line_edit"><span class="input_tit">配置文件：</span></div>
-    <textarea v-model="config_text" rows="18" style="width:100%;font-family:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">混合端口（HTTP/SOCKS5）：</span>
+      <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="port" @input="applyForm" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">面板端口（external-controller）：</span>
+      <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="panel_port" @input="applyForm" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">运行模式：</span>
+      <select v-model="mode" @change="applyForm" class="inptText textfield rounded">
+        <option value="rule">rule（规则）</option>
+        <option value="global">global（全局）</option>
+        <option value="direct">direct（直连）</option>
+      </select></div>
+    <div class="line_edit"><span class="input_tit">允许局域网（allow-lan）：</span>
+      <el-switch v-model="allow_lan" active-value="yes" inactive-value="no" @change="applyForm"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">面板 secret（留空=不设，不建议）：</span>
+      <input class="inptText textfield rounded" type="password" v-model="secret" @input="applyForm" style="width:320px" placeholder="字母数字 . _ -，至少 8 位"></div>
+    <div class="line_edit"><span class="input_tit">透明代理（iptables TPROXY）：</span>
+      <el-switch v-model="tproxy" active-value="yes" inactive-value="no" @change="applyForm"></el-switch>
+      <span style="color:#c00">默认关。开启后 LAN 流量经 TPROXY 进 mihomo，可能与爱快流控/DNS 冲突，断网时关掉并重启插件恢复。</span></div>
+    <div class="line_edit" v-show="tproxy=='yes'"><span class="input_tit">透明代理端口（tproxy-port）：</span>
+      <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="tproxy_port" @input="applyForm" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">面板 UI：</span>
+      <select v-model="ui" class="inptText textfield rounded">
+        <option value="zashboard">zashboard（默认）</option>
+        <option value="metacubexd">MetaCubeXD（中文友好）</option>
+        <option value="yacd">yacd-meta（轻量中文）</option>
+      </select>
+      <span style="color:#888">保存后重启插件生效</span></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">高级模式（YAML 文本，与上方表单双向同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">改文本会自动回填表单；保存时后端校验，校验不过不落盘</span></div>
+    <textarea v-show="adv=='yes'" v-model="config_text" @input="parseText" rows="18" spellcheck="false" style="width:100%;font-family:monospace"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
-      <a class="btn btn_green margin-l-10" :href="'http://'+ip+':9090/ui'" target="_blank" style="text-decoration:none">打开面板</a>
+      <a class="btn btn_green margin-l-10" :href="'http://'+ip+':'+panel_port+'/ui'" target="_blank" style="text-decoration:none">打开面板</a>
     </div>
   </div></div>
 </div>
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:7890,autostart:'no',ip:'',extra:'',config_text:'',authkey:'',network_id:'',tproxy:'no'},
+  data:{loading:false,running:'no',port:7890,panel_port:9090,mode:'rule',allow_lan:'yes',secret:'',
+    autostart:'no',ip:'',extra:'',config_text:'',tproxy:'no',tproxy_port:7893,ui:'zashboard',adv:'no'},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -42,13 +69,48 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    parseText(){
+      var t=this.config_text,m;
+      if(m=t.match(/^mixed-port:\s*(\d+)/m)) this.port=+m[1];
+      if(m=t.match(/^external-controller:\s*\S*:(\d+)/m)) this.panel_port=+m[1];
+      if(m=t.match(/^mode:\s*(rule|global|direct)\s*$/m)) this.mode=m[1];
+      if(m=t.match(/^allow-lan:\s*(true|false)/m)) this.allow_lan=(m[1]=='true'?'yes':'no');
+      if(m=t.match(/^secret:\s*'?([^'\s#]+)'?/m)) this.secret=m[1]; else if(/^#\s*secret:/m.test(t)||!/^secret:/m.test(t)) this.secret='';
+      if(m=t.match(/^tproxy-port:\s*(\d+)/m)) this.tproxy_port=+m[1];
+    },
+    setLine(t,key,val){
+      var re=new RegExp('^'+key+':.*$','m');
+      return re.test(t)?t.replace(re,key+': '+val):(t.replace(/\s*$/,'')+'\n'+key+': '+val+'\n');
+    },
+    applyForm(){
+      var t=this.config_text;
+      t=this.setLine(t,'mixed-port',this.port);
+      t=this.setLine(t,'mode',this.mode);
+      t=this.setLine(t,'allow-lan',this.allow_lan=='yes'?'true':'false');
+      if(/^external-controller:/m.test(t)) t=t.replace(/^(external-controller:\s*[^:\s]*:)\d+/m,'$1'+this.panel_port);
+      else t=this.setLine(t,'external-controller','0.0.0.0:'+this.panel_port);
+      t=t.replace(/^#?\s*secret:.*\n?/m,'');
+      if(this.secret) t=t.replace(/^(external-controller:.*)$/m,'$1\nsecret: '+this.secret);
+      if(this.tproxy=='yes'||/^tproxy-port:/m.test(t)) t=this.setLine(t,'tproxy-port',this.tproxy_port);
+      this.config_text=t;
+    },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
-      this.extra=d.extra||''; if(d.tproxy!==undefined) this.tproxy=d.tproxy;
+      this.extra=d.extra||''; if(d.ui) this.ui=d.ui; if(d.tproxy!==undefined) this.tproxy=d.tproxy;
+      if(d.panel_port) this.panel_port=d.panel_port; if(d.mode) this.mode=d.mode;
+      if(d.allow_lan) this.allow_lan=d.allow_lan; if(d.secret!==undefined) this.secret=d.secret;
+      if(d.tproxy_port) this.tproxy_port=d.tproxy_port;
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.parseText();
     });},
     save(){
-      var p={port:this.port,autostart:this.autostart,tproxy:this.tproxy,authkey:this.authkey,network_id:this.network_id,
+      this.applyForm();
+      var ports=[this.port,this.panel_port];
+      for(var i=0;i<ports.length;i++) if(!(ports[i]>=1024&&ports[i]<=65535)){this.$message.error('端口须为 1024-65535');return;}
+      if(this.port==this.panel_port){this.$message.error('混合端口与面板端口不能相同');return;}
+      if(this.tproxy=='yes'&&!confirm('⚠透明代理开启后 LAN 流量经 iptables TPROXY 进 mihomo，可能与爱快流控/DNS 冲突、甚至断网。确定保存？'))return;
+      var p={ui:this.ui,port:this.port,panel_port:this.panel_port,mode:this.mode,allow_lan:this.allow_lan,
+        secret:this.secret,autostart:this.autostart,tproxy:this.tproxy,tproxy_port:this.tproxy_port,
         config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

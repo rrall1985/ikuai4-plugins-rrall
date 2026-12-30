@@ -14,11 +14,35 @@
   <div class="box clearfix"><div class="box_block">
     <h3>VNTS 服务端</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b> <a v-if="running=='yes'" :href="svcUrl" target="_blank">打开服务页面</a></p>
-    <p style="color:#888">VNTS 服务端 vnts2（vnt-dev 官方 musl 静态二进制 2.0.9）：VNT 组网中继/协调服务端，默认服务端口 29872（TCP/QUIC/WSS）、Web 管理 29871。配置为 TOML 文本，启动前务必改 Web 管理密码；服务端端口监听所有网卡，注意防火墙。</p>
-    <div class="line_edit"><span class="input_tit">Web 管理端口：</span>
-      <el-input v-model="port" style="width:320px"></el-input></div>
-    <div class="line_edit"><span class="input_tit">配置文件 (TOML)：</span></div>
-    <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
+    <p style="color:#888">VNTS 服务端 vnts2（vnt-dev 官方 musl 静态二进制 2.0.9）：VNT 组网中继/协调服务端，默认服务端口 29872（TCP/QUIC/WSS）、Web 管理 29871。服务端端口监听所有网卡，注意防火墙。表单与高级文本双向同步。</p>
+    <div class="line_edit"><span class="input_tit">编辑模式：</span>
+      <el-radio-group v-model="mode" @change="switchMode">
+        <el-radio label="form">表单</el-radio>
+        <el-radio label="text">高级文本</el-radio>
+      </el-radio-group></div>
+    <div v-show="mode=='form'">
+      <div class="line_edit"><span class="input_tit">服务端口 *：</span>
+        <el-input v-model.number="form.bindPort" style="width:140px" @input="formToText"></el-input>
+        <span style="color:#888">1024-65535，TCP/QUIC/WS 三协议同端口，VNT 客户端连这个</span></div>
+      <div class="line_edit"><span class="input_tit">Web 管理端口 *：</span>
+        <el-input v-model.number="port" style="width:140px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">组网网段 *：</span>
+        <el-input v-model="form.network" placeholder="10.26.0.0/24" style="width:200px" @input="formToText"></el-input>
+        <span style="color:#888">给组网设备分配虚拟 IP 的网段（CIDR）</span></div>
+      <div class="line_edit"><span class="input_tit">允许的网络名：</span>
+        <el-input v-model="form.whiteList" placeholder="白名单，逗号分隔；留空=不限制" style="width:340px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">Web 管理账号 *：</span>
+        <el-input v-model="form.username" style="width:200px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">Web 管理密码 *：</span>
+        <el-input v-model="form.password" type="password" show-password placeholder="必填，不能是 change-me" style="width:300px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">持久化租约：</span>
+        <el-switch v-model="form.persistence" @change="formToText"></el-switch>
+        <span style="color:#888">persistence，重启后保留 IP 分配</span></div>
+    </div>
+    <div v-show="mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文件 config.toml：</span></div>
+      <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
+    </div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
     <div style="margin-top:16px">
@@ -32,7 +56,8 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',autostart:'no',ip:'',port:29871,config_text:''},
+  data:{loading:false,running:'no',autostart:'no',ip:'',port:29871,config_text:'',mode:'form',
+    form:{bindPort:29872,network:'10.26.0.0/24',whiteList:'',username:'admin',password:'',persistence:true}},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
@@ -45,13 +70,68 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip;
-      this.port=d.port;
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip; this.port=d.port;
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.textToForm();
     });},
+    getKey(text,key){var m=text.match(new RegExp('^\\s*'+key+'\\s*=\\s*(?:"([^"]*)"|([^\\s#]+))','m'));return m?(m[1]!==undefined?m[1]:m[2]):null;},
+    setKey(text,key,val){
+      var re=new RegExp('^\\s*#?\\s*'+key+'\\s*=.*$','m');
+      if(re.test(text)) return text.replace(re,key+' = '+val);
+      var i=text.search(/^\s*\[/m);
+      return i<0 ? text.replace(/\s*$/,'\n')+key+' = '+val+'\n'
+                 : text.slice(0,i)+key+' = '+val+'\n'+text.slice(i);
+    },
+    textToForm(){
+      var t=this.config_text, f=this.form;
+      var bp=(this.getKey(t,'tcp_bind')||'').match(/:(\d+)$/);
+      f.bindPort=bp?parseInt(bp[1],10):29872;
+      var wp=(this.getKey(t,'web_bind')||'').match(/:(\d+)$/);
+      if(wp) this.port=parseInt(wp[1],10);
+      f.network=this.getKey(t,'network')||'10.26.0.0/24';
+      var wl=t.match(/^\s*white_list\s*=\s*\[([^\]]*)\]/m);
+      f.whiteList=wl?((wl[1].match(/"([^"]*)"/g)||[]).map(s=>s.replace(/"/g,'')).join(',')):'';
+      f.username=this.getKey(t,'username')||'admin';
+      f.password=this.getKey(t,'password')||'';
+      f.persistence=(this.getKey(t,'persistence')!=='false');
+    },
+    formToText(){
+      var t=this.config_text||'', f=this.form,
+          bp=parseInt(f.bindPort,10)||29872, wp=parseInt(this.port,10)||29871,
+          q=function(s){return '"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';};
+      t=this.setKey(t,'tcp_bind',q('[::]:'+bp));
+      t=this.setKey(t,'quic_bind',q('[::]:'+bp));
+      t=this.setKey(t,'ws_bind',q('[::]:'+bp));
+      t=this.setKey(t,'network',q(f.network.trim()));
+      var wl=f.whiteList.split(/[,，\s]+/).map(s=>s.trim()).filter(Boolean);
+      t=this.setKey(t,'white_list','['+wl.map(q).join(', ')+']');
+      t=this.setKey(t,'web_bind',q('[::]:'+wp));
+      t=this.setKey(t,'username',q(f.username.trim()));
+      t=this.setKey(t,'password',q(f.password));
+      t=this.setKey(t,'persistence',f.persistence?'true':'false');
+      this.config_text=t;
+    },
+    switchMode(m){ if(m==='form') this.textToForm(); else this.formToText(); },
+    isPort(v){return /^\d+$/.test(String(v))&&v>=1024&&v<=65535;},
+    validate(){
+      if(this.mode==='form') this.formToText(); else this.textToForm();
+      var f=this.form;
+      if(!this.isPort(f.bindPort)) return '服务端口须为 1024-65535 的整数';
+      if(!this.isPort(this.port)) return 'Web 管理端口须为 1024-65535 的整数';
+      if(Number(f.bindPort)===Number(this.port)) return '服务端口不能与 Web 管理端口相同';
+      var m=f.network.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+      if(!m||[1,2,3,4].some(i=>Number(m[i])>255)||Number(m[5])>32) return '组网网段格式不对（如 10.26.0.0/24）';
+      if(!f.username.trim()) return 'Web 管理账号必填';
+      if(!f.password) return 'Web 管理密码必填';
+      if(f.password==='change-me') return 'Web 管理密码不能还是默认 change-me，请改掉';
+      if(/["\r\n]/.test(f.password)||/["\r\n]/.test(f.username)) return '账号/密码不能含引号或换行';
+      return '';
+    },
     save(){
-      var p={autostart:this.autostart,port:this.port};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      var err=this.validate();
+      if(err){this.$message.error(err+'，未保存');return;}
+      var p={autostart:this.autostart,port:this.port,
+        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

@@ -29,8 +29,8 @@ load_config() {
 }
 save_config() {
     mkdir -p "$CONFIG_DIR"; umask 077
-    printf 'PORT=%s\nAUTOSTART=%s\nNETWORK_ID=%s\n' "$PORT" "$AUTOSTART" "$NETWORK_ID" > "$CONFIG_DIR/config.sh"
-    chmod 600 "$CONFIG_DIR/config.sh"
+    printf "PORT=%s\nAUTOSTART=%s\nNETWORK_ID='%s'\n" "$PORT" "$AUTOSTART" "$NETWORK_ID" > "$CONFIG_FILE.tmp"
+    chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
 }
 zt() {
     "$PLUGIN_DIR/lib/ld-linux-x86-64.so.2" --library-path "$PLUGIN_DIR/lib" "$PLUGIN_DIR/bin/zerotier-one" "$@"
@@ -40,14 +40,14 @@ __show_data() {
     load_config
     local running=no ip=$(lan_ip)
     is_running && running=yes
-    local port=$PORT autostart=$AUTOSTART tproxy=${TPROXY:-no} extra=""
+    local port=$PORT autostart=$AUTOSTART network_id=$NETWORK_ID extra=""
     extra=$(zt -q -D"$CONFIG_DIR/home" info 2>/dev/null | head -1)
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
     json_append __json_result__ ip:str
     json_append __json_result__ extra:str
-    json_append __json_result__ tproxy:str
+    json_append __json_result__ network_id:str
 
     return 0
 }
@@ -60,8 +60,8 @@ set_config() {
     if [ -n "$network_id" ]; then
         case "$network_id" in *[!0-9a-fA-F]*) echo "Network ID 不合法"; return 1;; esac
         [ ${#network_id} -eq 16 ] || { echo "Network ID 应为 16 位十六进制"; return 1; }
-        NETWORK_ID=$network_id
     fi
+    NETWORK_ID=$network_id
     PORT=$port; AUTOSTART=$autostart
     save_config
     return 0

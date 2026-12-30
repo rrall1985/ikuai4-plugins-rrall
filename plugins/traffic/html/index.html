@@ -15,19 +15,40 @@
     <h3>流量统计</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
     <p style="color:#888">流量统计（自实现）：守护循环采样 /proc/net/dev 接口流量与邻居表在线 IP、conntrack 连接数，记 CSV（持久目录 traffic.csv）。局限：只有接口级总量和在线 IP，不是按域名/应用统计；重启后计数器清零，增量以采样差值为准。</p>
-
-    <div class="line_edit"><span class="input_tit">采样间隔（分钟，1-1440）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <div class="line_edit"><span class="input_tit">采样间隔：</span>
+      <el-select v-model="opt" style="width:220px">
+        <el-option v-for="o in interval_options" :key="o.v" :label="o.l" :value="o.v"></el-option>
+      </el-select></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">说明（无须填写，保留即可）：</span></div>
-    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="4" style="width:640px;font-family:monospace"></textarea></div>
+    <div class="line_edit"><span class="input_tit">配置方式：</span>
+      <el-radio-group v-model="edit_mode" @change="switchMode">
+        <el-radio-button label="form">表单选择（推荐）</el-radio-button>
+        <el-radio-button label="text">高级文本</el-radio-button>
+      </el-radio-group></div>
+    <div v-if="edit_mode=='form'">
+      <div class="line_edit"><span class="input_tit">统计目标接口：</span>
+        <el-select v-model="form.preset" style="width:300px">
+          <el-option label="全部接口（默认）" value="all"></el-option>
+          <el-option label="lan1（LAN）" value="lan1"></el-option>
+          <el-option label="br-lan（LAN 桥）" value="br-lan"></el-option>
+          <el-option label="eth0" value="eth0"></el-option>
+          <el-option label="wan1（WAN）" value="wan1"></el-option>
+          <el-option label="自定义接口名（在下方填写）" value="custom"></el-option>
+        </el-select>
+        <span style="color:#888">选单个接口时 CSV 只记该接口；接口名以路由器实际为准，填错则无数据</span></div>
+      <div class="line_edit" v-if="form.preset=='custom'"><span class="input_tit">自定义接口名：</span>
+        <input class="inptText textfield rounded" v-model="form.custom" placeholder="如 pppoe-wan1" style="width:220px"></div>
+    </div>
+    <div v-if="edit_mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文本（第一行目标接口，all=全部）：</span></div>
+      <textarea v-model="config_text" rows="5" spellcheck="false" style="width:96%;font-family:monospace"></textarea>
+    </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
-
     </div>
     <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近统计：</span></div>
     <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
@@ -36,28 +57,58 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
-  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'5',log_text:'',
+        edit_mode:'form',form:{preset:'all',custom:''}},
+  computed:{interval_options(){
+    var base=[['1','每 1 分钟'],['5','每 5 分钟'],['10','每 10 分钟'],['15','每 15 分钟'],
+      ['30','每 30 分钟'],['60','每小时'],['180','每 3 小时'],['360','每 6 小时'],
+      ['720','每 12 小时'],['1440','每天']];
+    var out=base.map(x=>({v:x[0],l:x[1]}));
+    if(this.opt&&!base.some(x=>x[0]==String(this.opt)))
+      out.push({v:String(this.opt),l:'自定义 '+this.opt+' 分钟'});
+    return out;}},
   mounted(){this.load();},
   methods:{
-    call(action,param,ok){
-      this.loading=true;
+    call(action,param,ok){this.loading=true;
       AjaxPost('/Action/call',{func_name:'plugin_traffic',action:action,param:param||{}},
         r=>{this.loading=false;
             if(r.Result%10000==0){ok&&ok(r.Data||{});}
             else this.$message.error(r.ErrMsg||'操作失败');},
-        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
-    },
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
+    b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
-    });},
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.opt=String(d.opt||'5'); this.log_text=this.b64d(d.log_b64);
+      if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
+      this.parseText();});},
+    parseText(){
+      var lines=this.config_text.split('\n').map(s=>s.trim()).filter(s=>s&&s[0]!='#');
+      if(lines.length>1) return false;
+      var t=lines[0]||'all';
+      if(['all','lan1','br-lan','eth0','wan1'].indexOf(t)>=0){
+        this.form.preset=t; this.form.custom='';
+      } else { this.form.preset='custom'; this.form.custom=t; }
+      return true;},
+    genText(){
+      var t=this.form.preset=='custom'?(this.form.custom||'').trim():this.form.preset;
+      if(t!='all'&&!/^[A-Za-z0-9._-]{1,15}$/.test(t))
+        return '目标接口名不合法（字母数字 . _ -，最长 15）';
+      this.config_text='# 统计目标接口：all=全部接口，或填接口名如 lan1 / wan1（只记该接口）\n'+
+        '# 采样间隔在上方表单里选（分钟）。CSV 在持久配置目录 traffic.csv\n'+t+'\n';
+      return '';},
+    switchMode(m){
+      if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e+'（文本未更新）'); }
+      else if(!this.parseText()){
+        this.$message.error('文本配置无法解析为表单（只应有一行目标接口）');
+        this.$nextTick(()=>{this.edit_mode='text';});}},
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      if(this.edit_mode=='form'){ var e=this.genText();
+        if(e){ this.$message.error(e); return; } }
+      else this.parseText();
+      var p={port:this.port,autostart:this.autostart,opt:String(this.opt)};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
-        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
-    },
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
   }
 });

@@ -16,22 +16,59 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
     <p style="color:#888;line-height:1.7">lego 官方静态二进制 5.10.3。点「启动」执行<b>一次</b>签发/续期（不是守护进程，
     状态「运行中」表示正在签发，完成后自动变未运行，结果看日志）。<br>
-    <b>DNS 验证（推荐）</b>：端口填 0，配置里填 EMAIL、DNS_PROVIDER 和对应 Token，支持泛域名，无需公网端口。<br>
-    <b>HTTP 验证</b>：DNS_PROVIDER 留空，端口填 80；域名须解析到本机且公网 80 能访问到爱快（注意爱快管理页可能占用 80，
+    <b>DNS 验证（推荐）</b>：端口填 0，选 DNS 服务商并填 Token，支持泛域名，无需公网端口。<br>
+    <b>HTTP 验证</b>：服务商选「不用 DNS」，端口填 80；域名须解析到本机且公网 80 能访问到爱快（注意爱快管理页可能占用 80，
     运营商也可能封 80），不支持泛域名；端口填其它值时需自行把公网 80 转发到该端口。<br>
     证书保存在持久配置目录 <b>lego/certificates/</b>（.crt/.key/.pem，完整路径见日志），重启/升级不丢；
-    <b>卸载插件会删除证书</b>，重要证书先备份。续期：到期前手动点启动，或开「开机自启」在开机时检查续期（剩余天数见配置 RENEW_DAYS）。
-    首次建议先用配置里的 letsencrypt-staging 测试，避免正式 CA 限流。</p>
-
+    <b>卸载插件会删除证书</b>，重要证书先备份。续期：到期前手动点启动，或开「开机自启」在开机时检查续期。
+    首次建议先选 letsencrypt-staging 测试，避免正式 CA 限流。Token 只给 DNS 编辑的最小权限。</p>
     <div class="line_edit"><span class="input_tit">HTTP验证端口（0=只用DNS验证）：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">域名（逗号分隔，可泛域名）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:420px"></div>
+      <input class="inptText textfield rounded" v-model="opt" placeholder="example.com,*.example.com" style="width:420px"></div>
     <div class="line_edit"><span class="input_tit">开机自启（开机检查续期）：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">配置（邮箱/DNS服务商/Token）：</span></div>
-    <textarea v-model="config_text" spellcheck="false"
-      style="width:96%;height:340px;font-family:monospace;font-size:12px"></textarea>
+    <div class="line_edit"><span class="input_tit">配置方式：</span>
+      <el-radio-group v-model="edit_mode" @change="switchMode">
+        <el-radio-button label="form">表单选择（推荐）</el-radio-button>
+        <el-radio-button label="text">高级文本</el-radio-button>
+      </el-radio-group></div>
+    <div v-if="edit_mode=='form'">
+      <div class="line_edit"><span class="input_tit">注册邮箱：</span>
+        <input class="inptText textfield rounded" v-model="form.email" placeholder="you@example.com" style="width:360px"></div>
+      <div class="line_edit"><span class="input_tit">DNS 服务商：</span>
+        <el-select v-model="form.provider" style="width:360px">
+          <el-option label="不用 DNS（只用 HTTP 验证，端口填 80）" value=""></el-option>
+          <el-option label="Cloudflare" value="cloudflare"></el-option>
+          <el-option label="阿里云 alidns" value="alidns"></el-option>
+          <el-option label="腾讯云 / DNSPod tencentcloud" value="tencentcloud"></el-option>
+          <el-option label="华为云 huaweicloud" value="huaweicloud"></el-option>
+          <el-option label="DuckDNS" value="duckdns"></el-option>
+          <el-option label="GoDaddy" value="godaddy"></el-option>
+          <el-option label="Porkbun" value="porkbun"></el-option>
+          <el-option label="Hetzner" value="hetzner"></el-option>
+          <el-option label="其它服务商（填 lego 代码，Token 在高级文本里填）" value="custom"></el-option>
+        </el-select></div>
+      <div class="line_edit" v-if="form.provider=='custom'"><span class="input_tit">服务商代码：</span>
+        <input class="inptText textfield rounded" v-model="form.custom_provider" placeholder="如 route53" style="width:220px">
+        <span style="color:#888">所需环境变量见 go-acme.github.io/lego/dns，切到高级文本填写</span></div>
+      <div class="line_edit" v-for="k in token_keys" :key="k"><span class="input_tit">{{ k }}：</span>
+        <el-input v-model="form.tokens[k]" type="password" show-password style="width:420px"></el-input></div>
+      <div class="line_edit"><span class="input_tit">CA 服务器：</span>
+        <el-select v-model="form.server" style="width:360px">
+          <el-option label="Let's Encrypt 正式（默认）" value=""></el-option>
+          <el-option label="Let's Encrypt 测试 staging（证书不受信任）" value="letsencrypt-staging"></el-option>
+        </el-select></div>
+      <div class="line_edit"><span class="input_tit">续期阈值（剩余天数小于此值才续）：</span>
+        <el-select v-model="form.renew_days" style="width:200px">
+          <el-option v-for="o in renew_options" :key="o.v" :label="o.l" :value="o.v"></el-option>
+        </el-select></div>
+    </div>
+    <div v-if="edit_mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文本（邮箱/DNS服务商/Token，一行一个 KEY=VALUE）：</span></div>
+      <textarea v-model="config_text" spellcheck="false"
+        style="width:96%;height:340px;font-family:monospace;font-size:12px"></textarea>
+    </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动（签发/续期一次）</button>
@@ -45,28 +82,124 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',
+        edit_mode:'form',
+        form:{email:'',provider:'cloudflare',custom_provider:'',server:'',renew_days:'30',
+              tokens:{CLOUDFLARE_DNS_API_TOKEN:'',ALICLOUD_ACCESS_KEY:'',ALICLOUD_SECRET_KEY:'',TENCENTCLOUD_SECRET_ID:'',TENCENTCLOUD_SECRET_KEY:'',HUAWEICLOUD_ACCESS_KEY_ID:'',HUAWEICLOUD_SECRET_ACCESS_KEY:'',HUAWEICLOUD_REGION:'',DUCKDNS_TOKEN:'',GODADDY_API_KEY:'',GODADDY_API_SECRET:'',PORKBUN_API_KEY:'',PORKBUN_SECRET_API_KEY:'',HETZNER_API_TOKEN:''},extra:[]},
+        provider_tokens:{
+          cloudflare:['CLOUDFLARE_DNS_API_TOKEN'],
+          alidns:['ALICLOUD_ACCESS_KEY','ALICLOUD_SECRET_KEY'],
+          tencentcloud:['TENCENTCLOUD_SECRET_ID','TENCENTCLOUD_SECRET_KEY'],
+          huaweicloud:['HUAWEICLOUD_ACCESS_KEY_ID','HUAWEICLOUD_SECRET_ACCESS_KEY','HUAWEICLOUD_REGION'],
+          duckdns:['DUCKDNS_TOKEN'],
+          godaddy:['GODADDY_API_KEY','GODADDY_API_SECRET'],
+          porkbun:['PORKBUN_API_KEY','PORKBUN_SECRET_API_KEY'],
+          hetzner:['HETZNER_API_TOKEN']
+        }},
+  computed:{
+    token_keys(){ return this.provider_tokens[this.form.provider]||[]; },
+    renew_options(){
+      var base=['7','15','30','45','60'];
+      var out=base.map(v=>({v:v,l:v+' 天'}));
+      if(this.form.renew_days&&base.indexOf(String(this.form.renew_days))<0)
+        out.push({v:String(this.form.renew_days),l:this.form.renew_days+' 天（自定义）'});
+      return out;}
+  },
   mounted(){this.load();},
   methods:{
-    call(action,param,ok){
-      this.loading=true;
+    call(action,param,ok){this.loading=true;
       AjaxPost('/Action/call',{func_name:'plugin_acme',action:action,param:param||{}},
         r=>{this.loading=false;
             if(r.Result%10000==0){ok&&ok(r.Data||{});}
             else this.$message.error(r.ErrMsg||'操作失败');},
-        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
-    },
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
+    b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
-      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined && d.config_b64) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
-    });},
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.opt=d.opt||''; this.log_text=this.b64d(d.log_b64);
+      if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
+      this.parseText();});},
+    knownTokenKeys(){
+      var all=[]; for(var p in this.provider_tokens) all=all.concat(this.provider_tokens[p]);
+      return all;},
+    parseText(){
+      var f={email:'',provider:'',custom_provider:'',server:'',renew_days:'30',tokens:{CLOUDFLARE_DNS_API_TOKEN:'',ALICLOUD_ACCESS_KEY:'',ALICLOUD_SECRET_KEY:'',TENCENTCLOUD_SECRET_ID:'',TENCENTCLOUD_SECRET_KEY:'',HUAWEICLOUD_ACCESS_KEY_ID:'',HUAWEICLOUD_SECRET_ACCESS_KEY:'',HUAWEICLOUD_REGION:'',DUCKDNS_TOKEN:'',GODADDY_API_KEY:'',GODADDY_API_SECRET:'',PORKBUN_API_KEY:'',PORKBUN_SECRET_API_KEY:'',HETZNER_API_TOKEN:''},extra:[]};
+      var known=this.knownTokenKeys();
+      var lines=this.config_text.split('\n');
+      for(var i=0;i<lines.length;i++){
+        var line=lines[i].trim();
+        if(!line||line[0]=='#') continue;
+        var eq=line.indexOf('=');
+        if(eq<0) return false;
+        var k=line.slice(0,eq).trim(), v=line.slice(eq+1).trim().replace(/^"|"$/g,'');
+        if(!/^[A-Z0-9_]+$/.test(k)) return false;
+        if(k=='EMAIL') f.email=v;
+        else if(k=='DNS_PROVIDER') f.provider=v;
+        else if(k=='SERVER') f.server=v;
+        else if(k=='RENEW_DAYS') f.renew_days=v||'30';
+        else if(known.indexOf(k)>=0) f.tokens[k]=v;
+        else f.extra.push(k+'='+v);
+      }
+      if(f.provider&&!this.provider_tokens[f.provider]){
+        f.custom_provider=f.provider; f.provider='custom';
+      }
+      if(f.server&&f.server!='letsencrypt-staging') f.extra.push('SERVER='+f.server), f.server='';
+      this.form=f;
+      return true;},
+    providerCode(){
+      return this.form.provider=='custom'?(this.form.custom_provider||'').trim():this.form.provider;},
+    genText(){
+      var domains=(this.opt||'').trim(), email=(this.form.email||'').trim();
+      var provider=this.providerCode();
+      var keys=this.token_keys;
+      var filled=keys.some(k=>(this.form.tokens[k]||'').trim());
+      // 全空草稿允许保存；只要开始填，就要求填完整
+      if(domains||email||filled){
+        if(!domains) return '请填写域名';
+        var ds=domains.split(',');
+        for(var i=0;i<ds.length;i++){
+          var d=ds[i].trim().toLowerCase();
+          if(!/^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(d))
+            return '域名格式错误: '+ds[i]+'（逗号分隔，可带 *.）';
+          if(d.indexOf('*.')==0&&!provider) return '泛域名必须用 DNS 验证，请选 DNS 服务商';
+        }
+        if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return '请填写有效注册邮箱';
+        if(!provider&&!(+this.port>0)) return '未选 DNS 服务商时 HTTP 验证端口须填 80（或转发到的端口）';
+        for(var j=0;j<keys.length;j++){
+          var v=(this.form.tokens[keys[j]]||'').trim();
+          if(!v) return '请填写 '+keys[j];
+          if(/[\s'"]/.test(v)) return keys[j]+' 不能含空格或引号';
+        }
+      }
+      if(provider&&!/^[a-z0-9_-]+$/.test(provider)) return 'DNS 服务商代码不合法';
+      var renew=String(this.form.renew_days||'30').trim();
+      if(!/^\d+$/.test(renew)||+renew<1||+renew>89) return '续期阈值须为 1-89 天';
+      var out=['# ACME 配置（lego）：一行一个 KEY=VALUE，含 Token，注意保密。',
+        'EMAIL='+email,'DNS_PROVIDER='+provider];
+      keys.forEach(k=>{ var v=(this.form.tokens[k]||'').trim(); if(v) out.push(k+'='+v); });
+      // 其它服务商已填的 Token / 未知变量原样保留，避免切换表单丢配置
+      var self=this;
+      this.knownTokenKeys().forEach(k=>{
+        if(keys.indexOf(k)<0&&(self.form.tokens[k]||'').trim())
+          out.push(k+'='+(self.form.tokens[k]||'').trim());});
+      if(this.form.server) out.push('SERVER='+this.form.server);
+      out.push('RENEW_DAYS='+renew);
+      this.form.extra.forEach(l=>out.push(l));
+      this.config_text=out.join('\n')+'\n';
+      return '';},
+    switchMode(m){
+      if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e+'（文本未更新）'); }
+      else if(!this.parseText()){
+        this.$message.error('文本配置无法解析为表单（每行须为 KEY=VALUE）');
+        this.$nextTick(()=>{this.edit_mode='text';});}},
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      if(this.edit_mode=='form'){ var e=this.genText();
+        if(e){ this.$message.error(e); return; } }
+      else this.parseText();
+      var p={port:this.port,autostart:this.autostart,opt:(this.opt||'').trim()};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
-        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
-    },
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
   }
 });

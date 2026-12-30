@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "type": "external",
     "description": "TCP 端口转发（用爱快系统自带 socat 实现）：监听 LAN 端口转发到目标，目标可填 IPv6 地址实现 IPv6 转发。只绑 LAN，不监听 WAN。",
-    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
-    "build": "202612300940",
+    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+    "build": "202612301600",
     "compatibility": [
         "x86_64"
     ],

@@ -17,11 +17,58 @@
     <p style="color:#c00;font-weight:bold">警告：本插件直接操作 iptables FORWARD 链与 tc 限速，可能与爱快自带流控/行为管理冲突，导致限速失效或规则被覆盖。默认不启动；启用前建议先用爱快自带的终端限速/上网时段功能，能满足就不要用本插件。停止插件或点「清除规则」会移除本插件的全部规则。</p>
     <p style="color:#888">守护每 30 秒按时段评估：到封禁时段按 MAC/IP 丢弃转发流量（IPv6 按 MAC 同步封禁），限速为 tc HTB 下载限速（仅 IPv4、需要 IP）。检测到接口已有 htb/cake 流控时拒绝接管限速、只做封禁。设备请绑静态 IP 并关随机 MAC，否则失效。</p>
     <div class="line_edit"><span class="input_tit">LAN 接口名（限速用）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:140px"></div>
+      <el-select v-model="opt" style="width:220px">
+        <el-option v-for="o in iface_options" :key="o" :label="o" :value="o"></el-option>
+      </el-select></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">设备列表（每行：名称 MAC IP 时段 限速Kbps）：</span></div>
-    <textarea v-model="config_text" rows="12" style="width:96%;font-family:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">配置方式：</span>
+      <el-radio-group v-model="edit_mode" @change="switchMode">
+        <el-radio-button label="form">表单选择（推荐）</el-radio-button>
+        <el-radio-button label="text">高级文本</el-radio-button>
+      </el-radio-group></div>
+    <div v-if="edit_mode=='form'">
+      <div class="line_edit"><span class="input_tit">设备时段表：</span>
+        <button class="btn btn_blue" @click="addRow">+ 添加设备</button>
+        <span style="color:#888">封禁时段可跨夜（如 22:00-07:00）；起止都选「不封禁」则只限速。MAC/IP 至少填一个，不用的填 -；限速需要 IP。</span></div>
+      <table style="margin:8px 0 8px 8px;border-collapse:collapse">
+        <tr>
+          <th style="padding:4px;text-align:left">名称</th>
+          <th style="padding:4px;text-align:left">MAC</th>
+          <th style="padding:4px;text-align:left">IP</th>
+          <th style="padding:4px;text-align:left">封禁开始</th>
+          <th style="padding:4px;text-align:left">封禁结束</th>
+          <th style="padding:4px;text-align:left">下载限速</th>
+          <th></th>
+        </tr>
+        <tr v-for="(r,idx) in form.rows" :key="idx">
+          <td style="padding:4px"><input class="inptText textfield rounded" v-model="r.name"
+            placeholder="小明平板" style="width:110px"></td>
+          <td style="padding:4px"><input class="inptText textfield rounded" v-model="r.mac"
+            placeholder="AA:BB:CC:DD:EE:FF 或 -" style="width:180px"></td>
+          <td style="padding:4px"><input class="inptText textfield rounded" v-model="r.ip"
+            placeholder="192.168.1.50 或 -" style="width:140px"></td>
+          <td style="padding:4px"><el-select v-model="r.start" style="width:110px">
+            <el-option label="不封禁" value="-"></el-option>
+            <el-option v-for="t in time_options" :key="t" :label="t" :value="t"></el-option>
+          </el-select></td>
+          <td style="padding:4px"><el-select v-model="r.end" style="width:110px">
+            <el-option label="不封禁" value="-"></el-option>
+            <el-option v-for="t in time_options" :key="t" :label="t" :value="t"></el-option>
+          </el-select></td>
+          <td style="padding:4px"><el-select v-model="r.rate" style="width:150px">
+            <el-option v-for="o in rate_options(r)" :key="o.v" :label="o.l" :value="o.v"></el-option>
+          </el-select></td>
+          <td style="padding:4px"><button class="btn btn_red" @click="form.rows.splice(idx,1)">删除</button></td>
+        </tr>
+        <tr v-if="!form.rows.length"><td colspan="7" style="color:#888;padding:4px">暂无设备，点「添加设备」</td></tr>
+      </table>
+      <p style="color:#888" v-if="has_raw_wins">注：有设备的封禁时段是多段或非整半点（高级文本里填的），表单里只显示第一段；不改该行起止时间时保存会原样保留，改了则以表单起止为准。</p>
+    </div>
+    <div v-if="edit_mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文本（每行：名称 MAC IP 时段 限速Kbps）：</span></div>
+      <textarea v-model="config_text" rows="12" spellcheck="false" style="width:96%;font-family:monospace"></textarea>
+    </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动守护</button>
@@ -36,31 +83,113 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'lan1',log_text:''},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'lan1',log_text:'',
+        edit_mode:'form',form:{rows:[]}},
+  computed:{
+    iface_options(){
+      var base=['lan1','br-lan','eth0','lan2'];
+      if(this.opt&&base.indexOf(this.opt)<0) base.push(this.opt);
+      return base;},
+    time_options(){
+      var out=[];
+      for(var h=0;h<24;h++) for(var m=0;m<60;m+=30)
+        out.push((h<10?'0':'')+h+':'+(m<10?'0':'')+m);
+      return out;},
+    has_raw_wins(){ return this.form.rows.some(r=>r.raw_wins); }
+  },
   mounted(){this.load();},
   methods:{
-    call(action,param,ok){
-      this.loading=true;
+    call(action,param,ok){this.loading=true;
       AjaxPost('/Action/call',{func_name:'plugin_family',action:action,param:param||{}},
         r=>{this.loading=false;
             if(r.Result%10000==0){ok&&ok(r.Data||{});}
             else this.$message.error(r.ErrMsg||'操作失败');},
-        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
-    },
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
+    b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'lan1';
-      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
-      this.afterLoad&&this.afterLoad();
-    });},
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.opt=d.opt||'lan1'; this.log_text=this.b64d(d.log_b64);
+      if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
+      this.parseText();});},
+    rate_options(r){
+      var base=[['0','不限速'],['1024','约 1 Mbps'],['2048','约 2 Mbps'],['5120','约 5 Mbps'],
+        ['10240','约 10 Mbps'],['20480','约 20 Mbps'],['51200','约 50 Mbps'],['102400','约 100 Mbps']];
+      var out=base.map(x=>({v:x[0],l:x[1]+(x[0]=='0'?'':'（'+x[0]+' Kbps）')}));
+      if(r.rate&&!base.some(x=>x[0]==String(r.rate)))
+        out.push({v:String(r.rate),l:r.rate+' Kbps（自定义）'});
+      return out;},
+    addRow(){ this.form.rows.push({name:'',mac:'-',ip:'-',start:'22:00',end:'07:00',
+      rate:'0',raw_wins:'',orig_start:'',orig_end:''}); },
+    parseText(){
+      var rows=[];
+      var lines=this.config_text.split('\n');
+      for(var i=0;i<lines.length;i++){
+        var line=lines[i].trim();
+        if(!line||line[0]=='#') continue;
+        var p=line.split(/\s+/);
+        if(p.length<4||p.length>5) return false;
+        var wins=p[3], start='-', end='-', raw='';
+        if(wins!='-'){
+          var segs=wins.split(','), first=segs[0].split('-');
+          if(first.length!=2) return false;
+          start=first[0]; end=first[1];
+          // 多段或非整半点：表单改不动的部分原样保留
+          if(segs.length>1||this.time_options.indexOf(start)<0||this.time_options.indexOf(end)<0){
+            raw=wins;
+            if(this.time_options.indexOf(start)<0) start='22:00';
+            if(this.time_options.indexOf(end)<0) end='07:00';
+          }
+        }
+        rows.push({name:p[0],mac:p[1],ip:p[2],start:start,end:end,
+          rate:(p[4]&&p[4]!='-')?p[4]:'0',raw_wins:raw,orig_start:start,orig_end:end});
+      }
+      this.form.rows=rows;
+      return true;},
+    genText(){
+      var out=['# 每行一台设备：名称 MAC IP 时段 限速Kbps（空格分隔，名称不能含空格）',
+        '# MAC / IP / 时段 / 限速 不用时填 - ；MAC 与 IP 至少填一个',
+        '# 时段为封禁时段（可跨夜，多段用逗号分隔），如 22:00-07:00',
+        '# 限速为下载限速 Kbps（需要填 IP），0 或 - 不限速'];
+      for(var i=0;i<this.form.rows.length;i++){
+        var r=this.form.rows[i], name=(r.name||'').trim();
+        var mac=(r.mac||'').trim()||'-', ip=(r.ip||'').trim()||'-';
+        if(!name&&mac=='-'&&ip=='-') continue;
+        if(!name||/[\s#]/.test(name)) return '第 '+(i+1)+' 行名称不能为空且不能含空格';
+        if(mac!='-'&&!/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/.test(mac))
+          return name+' 的 MAC 格式错误（AA:BB:CC:DD:EE:FF 或 -）';
+        if(ip!='-'){
+          var parts=ip.split('.');
+          if(parts.length!=4||parts.some(x=>!/^\d{1,3}$/.test(x)||+x>255))
+            return name+' 的 IP 格式错误';
+        }
+        if(mac=='-'&&ip=='-') return name+' 的 MAC 与 IP 至少填一个';
+        var wins;
+        if(r.raw_wins&&r.start==r.orig_start&&r.end==r.orig_end) wins=r.raw_wins;
+        else if(r.start=='-'&&r.end=='-') wins='-';
+        else if(r.start=='-'||r.end=='-') return name+' 的封禁开始/结束须同时选或同时选不封禁';
+        else if(r.start==r.end) return name+' 的封禁开始与结束不能相同';
+        else wins=r.start+'-'+r.end;
+        var rate=String(r.rate||'0');
+        if(!/^\d+$/.test(rate)||+rate>1000000) return name+' 的限速不合法';
+        if(+rate>0&&ip=='-') return name+' 限速需要填 IP';
+        out.push(name+' '+mac+' '+ip+' '+wins+' '+rate);
+      }
+      this.config_text=out.join('\n')+'\n';
+      return '';},
+    switchMode(m){
+      if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e+'（文本未更新）'); }
+      else if(!this.parseText()){
+        this.$message.error('文本配置无法解析为表单（每行须为：名称 MAC IP 时段 限速）');
+        this.$nextTick(()=>{this.edit_mode='text';});}},
     save(){
+      if(this.edit_mode=='form'){ var e=this.genText();
+        if(e){ this.$message.error(e); return; } }
+      else this.parseText();
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
-        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
-    },
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
-
   }
 });
 </script>

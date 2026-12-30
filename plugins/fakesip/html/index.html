@@ -13,15 +13,42 @@
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>FakeSIP伪装</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
-    </p>
-    <p style="color:#888">FakeSIP（官方二进制 0.9.1）：用 NFQUEUE 把 UDP 流量伪装成 SIP。需要内核 NFQUEUE 支持，爱快内核未真机验证；开启后注意观察 CPU 与断流，异常立即停止。工作网卡填 WAN 接口名。</p>
-    
-    <div class="line_edit"><span class="input_tit">工作网卡（如 wan1/eth1）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">FakeSIP（官方二进制 0.9.1）：用 NFQUEUE 把 UDP 流量伪装成 SIP。需要内核 NFQUEUE 支持，爱快内核未真机验证；本插件强制 -z（iptables 而非 nft，爱快无 nftables）。开启后注意观察 CPU 与断流，异常立即停止。工作网卡一般填 WAN 接口名。</p>
+    <div @input="syncAdv" @change="syncAdv">
+    <div class="line_edit"><span class="input_tit">工作网卡：</span>
+      <el-select v-model="iface" @change="syncAdv" style="width:220px">
+        <el-option label="wan1（爱快常见 WAN）" value="wan1"></el-option>
+        <el-option label="wan2" value="wan2"></el-option>
+        <el-option label="eth0" value="eth0"></el-option>
+        <el-option label="eth1" value="eth1"></el-option>
+        <el-option label="eth2" value="eth2"></el-option>
+        <el-option label="lan1" value="lan1"></el-option>
+        <el-option label="全部网卡（-a）" value="all"></el-option>
+        <el-option label="自定义…" value="custom"></el-option>
+      </el-select>
+      <input v-show="iface=='custom'" class="inptText textfield rounded" v-model="iface_custom" @input="syncAdv" style="width:160px" placeholder="接口名"></div>
+    <div class="line_edit"><span class="input_tit">处理方向（模式）：</span>
+      <el-select v-model="mode" style="width:260px">
+        <el-option label="出站（-1，默认）" value="out"></el-option>
+        <el-option label="入站（-0）" value="in"></el-option>
+        <el-option label="双向（-0 -1）" value="both"></el-option>
+      </el-select></div>
+    <div class="line_edit"><span class="input_tit">IP 版本：</span>
+      <el-select v-model="ipver" style="width:220px">
+        <el-option label="IPv4（-4）" value="4"></el-option>
+        <el-option label="IPv6（-6）" value="6"></el-option>
+        <el-option label="双栈" value="46"></el-option>
+      </el-select></div>
+    <div class="line_edit"><span class="input_tit">伪装包 TTL（0=默认）：</span>
+      <input class="inptText textfield rounded" type="number" min="0" max="255" v-model.number="ttl" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    
+    </div>
+    <div class="line_edit"><span class="input_tit">高级模式（key=value 文本，与上方表单双向同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">保存时后端校验，校验不过不落盘</span></div>
+    <textarea v-show="adv=='yes'" v-model="adv_text" @input="parseAdv" rows="8" spellcheck="false" style="width:96%;font-family:monospace;font-size:12px"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -35,7 +62,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{loading:false,running:'no',autostart:'no',ip:'',extra:'',adv:'no',adv_text:'',log_text:'',iface:'wan1',iface_custom:'',mode:'out',ipver:'4',ttl:0},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
@@ -47,15 +74,39 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    syncAdv(){
+      this.adv_text=['iface='+(this.iface=='custom'?this.iface_custom:this.iface),
+        'mode='+this.mode,
+        'ipver='+this.ipver,
+        'ttl='+this.ttl,
+        'autostart='+this.autostart].join('\n');
+    },
+    parseAdv(){
+      var m={};
+      this.adv_text.split('\n').forEach(function(l){var i=l.indexOf('=');
+        if(i>0) m[l.slice(0,i).trim()]=l.slice(i+1).trim();});
+      var v;
+      if(m.iface!==undefined){v=m.iface; if(['wan1','wan2','eth0','eth1','eth2','lan1','all'].indexOf(v)>=0)this.iface=v; else {this.iface='custom';this.iface_custom=v;}}
+            if(m.mode!==undefined){v=m.mode; this.mode=v;}
+            if(m.ipver!==undefined){v=m.ipver; this.ipver=v;}
+            if(m.ttl!==undefined){v=m.ttl; this.ttl=+v||0;}
+      if(m.autostart!==undefined) this.autostart=(m.autostart=='yes'?'yes':'no');
+    },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||''; if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip; this.extra=d.extra||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      var i=d.opt||'wan1';
+      if(['wan1','wan2','eth0','eth1','eth2','lan1','all'].indexOf(i)>=0) this.iface=i;
+      else {this.iface='custom'; this.iface_custom=i;}
+      this.mode=d.mode||'out'; this.ipver=d.ipver||'4'; this.ttl=d.ttl||0;
+      this.syncAdv();
     });},
     save(){
-      var p={port:this.port,autostart:this.autostart,opt:this.opt};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
-      this.call('set_config',p,
-        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+      var i=(this.iface=='custom'?this.iface_custom:this.iface);
+      if(!i){this.$message.error('请填工作网卡');return;}
+      if(!(this.ttl>=0&&this.ttl<=255)){this.$message.error('TTL 须为 0-255');return;}
+      var p={port:0,autostart:this.autostart,opt:i,mode:this.mode,ipver:this.ipver,ttl:this.ttl};
+      this.call('set_config',p,()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
   }

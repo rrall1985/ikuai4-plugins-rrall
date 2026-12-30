@@ -10,13 +10,32 @@
         },
         {
             "archive": "zip",
-            "dest": "ui",
+            "dest": "ui-zashboard",
             "extract_all": true,
-            "note": "Official Zephyruso/zashboard dist-no-fonts static UI (same as clash plugin), sha256 verified at build, extracted to ui/ not committed.",
+            "note": "Official Zephyruso/zashboard dist-no-fonts static UI (same as clash plugin), sha256 verified at build, extracted to ui-zashboard/ not committed.",
             "sha256": "ec794e7c4daf4c839ecbc0a1292fdaf7bc7a6e3e4a4ce284db2b32379145c278",
             "strip_prefix": "dist/",
             "url": "https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist-no-fonts.zip",
             "version": "zashboard v3.30.0"
+        },
+        {
+            "url": "https://github.com/MetaCubeX/metacubexd/releases/download/v1.281.1/compressed-dist.tgz",
+            "sha256": "fc9da9bdeebfad817584379cb955d38188417a961e3ba2f0a345de1cdf9b0b1e",
+            "archive": "tar.gz",
+            "extract_all": true,
+            "dest": "ui-metacubexd",
+            "version": "metacubexd v1.281.1",
+            "note": "Official MetaCubeX/metacubexd compressed-dist static UI (Chinese friendly), sha256 verified at build, extracted to ui-metacubexd/ not committed."
+        },
+        {
+            "url": "https://codeload.github.com/MetaCubeX/Yacd-meta/tar.gz/077a4185695446f7f6850c9add8b2d3d1814d379",
+            "sha256": "b7523b0beaa701ddc465c5b78617c7dff77186e50d0011c96c5e832b10bd3d8c",
+            "archive": "tar.gz",
+            "extract_all": true,
+            "strip_prefix": "Yacd-meta-077a4185695446f7f6850c9add8b2d3d1814d379/",
+            "dest": "ui-yacd",
+            "version": "yacd-meta gh-pages 077a418",
+            "note": "Official MetaCubeX/Yacd-meta gh-pages built static UI pinned at commit 077a418 (no release assets upstream), sha256 verified at build, extracted to ui-yacd/ not committed."
         }
     ]
 }

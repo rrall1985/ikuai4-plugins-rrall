@@ -2,11 +2,11 @@
     "name": "easytier",
     "alias": "EasyTier",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "external",
     "description": "EasyTier（官方 musl 静态二进制 2.7.2）：去中心化组网，配置为 TOML 文本（默认示例含公共节点，务必改 network_name/secret）。监听默认 11010（tcp/udp），RPC 仅本机 15888。TUN 接口由 easytier 创建。",
-    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
-    "build": "202612300910",
+    "releasenotes": "1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+    "build": "202612301501",
     "compatibility": [
         "x86_64"
     ],

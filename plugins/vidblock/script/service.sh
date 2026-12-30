@@ -43,15 +43,33 @@ __show_data() {
     json_append __json_result__ log_b64:str
     return 0
 }
+
+validate_list() { # $1=file; 校验失败 echo 原因并 return 1（不落盘）
+    local n=0 line dom
+    while IFS= read -r line || [ -n "$line" ]; do
+        dom=$(printf %s "$line" | sed 's/\r$//;s/^[[:space:]]*//;s/[[:space:]]*$//')
+        case "$dom" in ''|'#'*) continue;; esac
+        n=$((n+1))
+        [ $n -le 200 ] || { echo "域名最多 200 个"; return 1; }
+        case "$dom" in *'*'*) echo "不支持泛域名 $dom，请填具体域名"; return 1;; esac
+        printf %s "$dom" | grep -qiE '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$' \
+            || { echo "域名格式错误: $dom（只填域名，不带 http://、端口、路径）"; return 1; }
+    done < "$1"
+    return 0
+}
 set_config() {
     load_config
     case "$port" in ''|*[!0-9]*) echo "端口不合法"; return 1;; esac
     [ "$port" -le 65535 ] || { echo "端口不合法"; return 1; }
     case "$autostart" in yes|no) ;; *) echo "自启参数不合法"; return 1;; esac
     case "$opt" in *"'"*|*";"*|*"\$"*|*'`'*) echo "参数含非法字符"; return 1;; esac
-    if [ -n "$config_b64" ]; then
-        mkdir -p "$CONFIG_DIR"
-        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/list.txt" 2>/dev/null || { echo "配置解码失败"; return 1; }
+    if [ -n "${config_b64+x}" ]; then
+        mkdir -p "$CONFIG_DIR"; umask 077
+        printf %s "$config_b64" | base64 -d > "$CONFIG_DIR/.list.txt.tmp" 2>/dev/null || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "配置解码失败"; return 1; }
+        chmod 600 "$CONFIG_DIR/.list.txt.tmp"
+        local verr
+        verr=$(validate_list "$CONFIG_DIR/.list.txt.tmp") || { rm -f "$CONFIG_DIR/.list.txt.tmp"; echo "${verr:-配置校验失败}"; return 1; }
+        mv -f "$CONFIG_DIR/.list.txt.tmp" "$CONFIG_DIR/list.txt"
     fi
     PORT=$port; AUTOSTART=$autostart; OPT=$opt
     save_config

@@ -16,12 +16,63 @@
     <p>状态：<b>{{ running=='yes' ? '守护运行中' : '未运行' }}</b></p>
     <p style="color:#c00;font-weight:bold">警告：与爱快自带 IPv6/DHCPv6 分发可能冲突（双 RA、地址重复）。启用前建议关闭爱快自带 IPv6 分发，或只保留一条。默认不启动；停止或「清除规则」移除全部策略路由/RA/LAN 地址恢复原状。</p>
     <p style="color:#888">探测多条 WAN/多拨接口 IPv6 前缀，LAN 多前缀 SLAAC 广播（内置 radvd），按源前缀策略路由选出口。负载模式终端拿到多地址由系统选源；主备只广播主线；按设备按 MAC 打标记选线。前缀变化守护 30 秒内自动重应用。PD 小于 /64 或运营商源地址过滤时可能不通，见状态区。</p>
-    <div class="line_edit"><span class="input_tit">备注（可留空）：</span>
-      <input class="inptText textfield rounded" v-model="opt" style="width:140px"></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">配置（WAN 列表/模式/主线/RA/设备规则）：</span></div>
-    <textarea v-model="config_text" rows="12" style="width:96%;font-ipv6multi:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">配置方式：</span>
+      <el-radio-group v-model="edit_mode" @change="switchMode">
+        <el-radio-button label="form">表单选择（推荐）</el-radio-button>
+        <el-radio-button label="text">高级文本</el-radio-button>
+      </el-radio-group></div>
+
+    <div v-if="edit_mode=='form'">
+      <div class="line_edit"><span class="input_tit">模式：</span>
+        <el-select v-model="form.mode" style="width:280px">
+          <el-option label="负载（多前缀，终端选源）" value="balance"></el-option>
+          <el-option label="主备（只广播主线前缀）" value="primary"></el-option>
+          <el-option label="按设备（MAC 选线）" value="device"></el-option>
+        </el-select></div>
+      <div class="line_edit"><span class="input_tit">WAN 接口（可多选）：</span>
+        <el-select v-model="form.wans" multiple clearable placeholder="不选=自动探测 pppoe/wan" style="width:420px" @change="onWansChange">
+          <el-option v-for="i in wan_options" :key="i.name"
+            :label="i.name + (i.addr!='-' ? '（'+i.addr+'）' : '（无全局IPv6）')" :value="i.name"></el-option>
+        </el-select>
+        <span style="color:#888">多拨就勾多条；不勾自动探测带全局 IPv6 的 pppoe/wan 接口</span></div>
+      <div class="line_edit"><span class="input_tit">LAN 接口：</span>
+        <el-select v-model="form.lan" placeholder="选择 LAN 接口" style="width:280px">
+          <el-option v-for="i in lan_options" :key="i.name"
+            :label="i.name + (i.addr!='-' ? '（'+i.addr+'）' : '')" :value="i.name"></el-option>
+        </el-select></div>
+      <div class="line_edit" v-if="form.mode=='primary'"><span class="input_tit">主线：</span>
+        <el-select v-model="form.primary" clearable placeholder="选择主线接口" style="width:280px">
+          <el-option v-for="w in form.wans" :key="w" :label="w" :value="w"></el-option>
+        </el-select>
+        <span style="color:#888">先在上面勾 WAN，再选主线</span></div>
+      <div class="line_edit"><span class="input_tit">SLAAC 广播（RA）：</span>
+        <el-switch v-model="form.ra" active-value="on" inactive-value="off"></el-switch>
+        <span style="color:#888">开=内置 radvd 广播多前缀；关=只做策略路由</span></div>
+      <div v-if="form.mode=='device'">
+        <div class="line_edit"><span class="input_tit">设备规则（MAC → 线路）：</span>
+          <button class="btn btn_blue" @click="addDevice">+ 添加设备</button></div>
+        <table style="margin:8px 0 8px 8px;border-collapse:collapse">
+          <tr v-for="(d,idx) in form.devices" :key="idx">
+            <td style="padding:4px"><input class="inptText textfield rounded" v-model="d.mac"
+              placeholder="aa:bb:cc:dd:ee:ff" style="width:190px"></td>
+            <td style="padding:4px">
+              <el-select v-model="d.wan" placeholder="选择线路" style="width:220px">
+                <el-option v-for="i in wan_options" :key="i.name" :label="i.name" :value="i.name"></el-option>
+              </el-select></td>
+            <td style="padding:4px"><button class="btn btn_red" @click="form.devices.splice(idx,1)">删除</button></td>
+          </tr>
+          <tr v-if="!form.devices.length"><td style="color:#888;padding:4px">暂无规则，点「添加设备」</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div v-if="edit_mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文本（高级，保存时后端校验接口/MAC）：</span></div>
+      <textarea v-model="config_text" rows="12" style="width:96%;font-family:monospace"></textarea>
+    </div>
+
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动守护</button>
@@ -36,7 +87,13 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',
+        edit_mode:'form', ifaces:[],
+        form:{mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',devices:[]}},
+  computed:{
+    wan_options(){ return this.ifaces.filter(i=>i.kind=='wan').concat(this.ifaces.filter(i=>i.kind=='other')); },
+    lan_options(){ return this.ifaces.filter(i=>i.kind=='lan').concat(this.ifaces.filter(i=>i.kind=='other')); }
+  },
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -47,20 +104,93 @@ new Vue({
             else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
+    b64d(s){ return s?decodeURIComponent(escape(atob(s))):''; },
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
-      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
-      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
-      this.afterLoad&&this.afterLoad();
+      this.log_text=this.b64d(d.log_b64);
+      if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
+      this.ifaces=this.b64d(d.ifaces_b64).split('\n').filter(Boolean).map(l=>{
+        var p=l.split('|'); return {name:p[0],kind:p[1],addr:p[2]||'-'};});
+      this.parseText();
     });},
+    // text -> form; returns false on unparseable content
+    parseText(){
+      var f={mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',devices:[]};
+      var lines=this.config_text.split('\n');
+      for(var i=0;i<lines.length;i++){
+        var line=lines[i].trim();
+        if(!line||line[0]=='#') continue;
+        var eq=line.indexOf('=');
+        if(eq<0) return false;
+        var k=line.slice(0,eq).trim(), v=line.slice(eq+1).trim();
+        if(k=='LAN_IFACE') f.lan=v||'lan1';
+        else if(k=='WAN_IFACES') f.wans=v?v.split(',').map(s=>s.trim()).filter(Boolean):[];
+        else if(k=='MODE') f.mode=v||'balance';
+        else if(k=='PRIMARY') f.primary=v;
+        else if(k=='RA') f.ra=v||'on';
+        else if(k=='DEVICE'){
+          var parts=v.split(/\s+/);
+          if(parts.length!=2) return false;
+          f.devices.push({mac:parts[0],wan:parts[1]});
+        } else return false;
+      }
+      this.form=f;
+      return true;
+    },
+    // form -> text; returns error string or ''
+    genText(){
+      var f=this.form;
+      if(!f.lan) return '请选择 LAN 接口';
+      if(f.mode=='primary'&&f.wans.length&&f.primary&&f.wans.indexOf(f.primary)<0)
+        return '主线不在已选 WAN 列表中';
+      var macRe=/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/;
+      for(var i=0;i<f.devices.length;i++){
+        var d=f.devices[i];
+        if(!macRe.test(d.mac.trim())) return '设备 MAC 格式错误: '+(d.mac||'(空)');
+        if(!d.wan) return '设备 '+d.mac+' 未选择线路';
+      }
+      var out=[
+        '# LAN 接口名(以 ip link 为准)',
+        'LAN_IFACE='+f.lan,
+        '# WAN 接口列表逗号分隔, 留空自动探测 pppoe*/wan* 带全局IPv6的接口',
+        'WAN_IFACES='+f.wans.join(','),
+        '# 模式: balance=多前缀负载 primary=主备 device=按设备MAC选线',
+        'MODE='+f.mode,
+        '# 主备模式主线接口名',
+        'PRIMARY='+(f.mode=='primary'?f.primary:''),
+        '# SLAAC 多前缀广播 on/off(内置 radvd)',
+        'RA='+f.ra,
+        '# 按设备模式: DEVICE=MAC WAN接口名 (每行一条)'
+      ];
+      f.devices.forEach(d=>out.push('DEVICE='+d.mac.trim().toLowerCase()+' '+d.wan));
+      this.config_text=out.join('\n')+'\n';
+      return '';
+    },
+    switchMode(m){
+      if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e); }
+      else if(!this.parseText()){
+        this.$message.error('文本配置无法解析为表单，请检查格式');
+        this.$nextTick(()=>{this.edit_mode='text';});
+      }
+    },
+    onWansChange(){
+      if(this.form.primary&&this.form.wans.indexOf(this.form.primary)<0) this.form.primary='';
+    },
+    addDevice(){ this.form.devices.push({mac:'',wan:this.form.wans[0]||''}); },
     save(){
+      if(this.edit_mode=='form'){
+        var e=this.genText();
+        if(e){ this.$message.error(e); return; }
+        this.opt=this.form.lan;
+      } else if(this.parseText()){
+        this.opt=this.form.lan;
+      }
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存',type:'success'});this.load();});
     },
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
-
   }
 });
 </script>

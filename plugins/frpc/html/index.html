@@ -13,13 +13,39 @@
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>frpc 客户端</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
-    </p>
-    <p style="color:#888">frp 客户端 frpc（官方二进制 0.73.0）：内网穿透客户端，配置为 TOML 文本，在插件页编辑保存后启动。默认配置是占位示例，请改成你的 frps 服务器地址和代理规则。</p>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">frp 客户端 frpc（官方二进制 0.73.0）：内网穿透客户端。表单填服务器后保存启动；代理规则 [[proxies]] 等高级项在「高级文本」里改，表单与文本双向同步、互不覆盖未知段落。</p>
+    <div class="line_edit"><span class="input_tit">编辑模式：</span>
+      <el-radio-group v-model="mode" @change="switchMode">
+        <el-radio label="form">表单</el-radio>
+        <el-radio label="text">高级文本</el-radio>
+      </el-radio-group></div>
+    <div v-show="mode=='form'">
+      <div class="line_edit"><span class="input_tit">服务器地址 *：</span>
+        <el-input v-model="form.server" placeholder="frps 的 IP 或域名，如 1.2.3.4 / frp.example.com" style="width:340px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">服务器端口 *：</span>
+        <el-input v-model.number="form.serverPort" placeholder="7000" style="width:140px" @input="formToText"></el-input>
+        <span style="color:#888">1-65535，与 frps bindPort 一致</span></div>
+      <div class="line_edit"><span class="input_tit">Token：</span>
+        <el-input v-model="form.token" type="password" show-password placeholder="与 frps auth.token 一致，服务端没设可留空" style="width:340px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">传输协议：</span>
+        <el-select v-model="form.protocol" style="width:300px" @change="formToText">
+          <el-option label="tcp（默认）" value="tcp"></el-option>
+          <el-option label="kcp（UDP，需 frps 开 kcpBindPort）" value="kcp"></el-option>
+          <el-option label="quic（UDP，需 frps 开 quicBindPort）" value="quic"></el-option>
+          <el-option label="websocket" value="websocket"></el-option>
+          <el-option label="wss（websocket+TLS）" value="wss"></el-option>
+        </el-select></div>
+      <div class="line_edit"><span class="input_tit">TLS 加密：</span>
+        <el-switch v-model="form.tls" @change="formToText"></el-switch>
+        <span style="color:#888">transport.tls.enable，需 frps 支持</span></div>
+    </div>
+    <div v-show="mode=='text'">
+      <div class="line_edit"><span class="input_tit">配置文件 frpc.toml：</span></div>
+      <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
+    </div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
-    <div class="line_edit"><span class="input_tit">配置文件：</span></div>
-    <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -31,8 +57,8 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:''},
-  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',mode:'form',
+    form:{server:'',serverPort:7000,token:'',protocol:'tcp',tls:false}},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){
@@ -46,10 +72,50 @@ new Vue({
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.textToForm();
     });},
+    getKey(text,key){var m=text.match(new RegExp('^\\s*'+key.replace(/\./g,'\\.')+'\\s*=\\s*(?:"([^"]*)"|([^\\s#]+))','m'));return m?(m[1]!==undefined?m[1]:m[2]):null;},
+    setKey(text,key,val){
+      var re=new RegExp('^\\s*#?\\s*'+key.replace(/\./g,'\\.')+'\\s*=.*$','m');
+      if(re.test(text)) return text.replace(re,key+' = '+val);
+      var i=text.search(/^\s*\[/m);
+      return i<0 ? text.replace(/\s*$/,'\n')+key+' = '+val+'\n'
+                 : text.slice(0,i)+key+' = '+val+'\n'+text.slice(i);
+    },
+    delKey(text,key){return text.replace(new RegExp('^\\s*'+key.replace(/\./g,'\\.')+'\\s*=.*\\n?','m'),'');},
+    textToForm(){
+      var t=this.config_text;
+      this.form.server=this.getKey(t,'serverAddr')||'';
+      var p=parseInt(this.getKey(t,'serverPort'),10); this.form.serverPort=isNaN(p)?7000:p;
+      this.form.token=this.getKey(t,'auth.token')||'';
+      this.form.protocol=this.getKey(t,'transport.protocol')||'tcp';
+      this.form.tls=(this.getKey(t,'transport.tls.enable')==='true');
+    },
+    formToText(){
+      var t=this.config_text||'', f=this.form, q=function(s){return '"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';};
+      t=this.setKey(t,'serverAddr',q(f.server.trim()));
+      t=this.setKey(t,'serverPort',parseInt(f.serverPort,10)||7000);
+      t=f.token?this.setKey(t,'auth.token',q(f.token)):this.delKey(t,'auth.token');
+      t=(f.protocol&&f.protocol!=='tcp')?this.setKey(t,'transport.protocol',q(f.protocol)):this.delKey(t,'transport.protocol');
+      t=f.tls?this.setKey(t,'transport.tls.enable','true'):this.delKey(t,'transport.tls.enable');
+      this.config_text=t;
+    },
+    switchMode(m){ if(m==='form') this.textToForm(); else this.formToText(); },
+    validate(){
+      if(this.mode==='form') this.formToText(); else this.textToForm();
+      var f=this.form;
+      if(!f.server.trim()) return '服务器地址必填';
+      if(!/^[A-Za-z0-9._-]+$/.test(f.server.trim())) return '服务器地址格式不对（只填 IP 或域名，不要带 http:// 和端口）';
+      if(!/^\d+$/.test(String(f.serverPort))||f.serverPort<1||f.serverPort>65535) return '服务器端口须为 1-65535 的整数';
+      if(/["\r\n]/.test(f.token)) return 'Token 不能含引号或换行';
+      if(['tcp','kcp','quic','websocket','wss'].indexOf(f.protocol)<0) return '传输协议不合法';
+      return '';
+    },
     save(){
-      var p={port:this.port,autostart:this.autostart};
-      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      var err=this.validate();
+      if(err){this.$message.error(err+'，未保存');return;}
+      var p={port:this.port,autostart:this.autostart,
+        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },

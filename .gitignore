@@ -4,3 +4,4 @@ plugins/*/html/logo.png
 __pycache__/
 plugins/*/lib/
 plugins/*/ui/
+plugins/*/ui-*/

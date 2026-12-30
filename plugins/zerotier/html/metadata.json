@@ -1,0 +1,17 @@
+{
+    "name": "zerotier",
+    "alias": "ZeroTier",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "ZeroTier One（官方二进制 1.16.1，自带 glibc 库适配爱快 uClibc）：虚拟局域网组网，UDP 端口默认 9993。填 Network ID 保存后启动自动加入（节点身份持久保存，需在 ZeroTier Central 授权）；TAP 接口由 zerotier 创建。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202612300910",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

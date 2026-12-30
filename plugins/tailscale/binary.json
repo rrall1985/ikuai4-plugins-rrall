@@ -1,0 +1,16 @@
+{
+    "url": "https://pkgs.tailscale.com/stable/tailscale_1.106.6_amd64.tgz",
+    "sha256": "c5913f5e0ffe507759df6bdc318c6668b808dd798dd48ccdb085403c3b702eb7",
+    "members": [
+        {
+            "member": "tailscale_1.106.6_amd64/tailscale",
+            "dest": "bin/tailscale"
+        },
+        {
+            "member": "tailscale_1.106.6_amd64/tailscaled",
+            "dest": "bin/tailscaled"
+        }
+    ],
+    "version": "1.106.6",
+    "note": "Official Tailscale static tarball; sha256 verified at build."
+}

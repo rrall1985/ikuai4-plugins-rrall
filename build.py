@@ -10,53 +10,92 @@ ipk naming (framework plugin_pgstore.sh): compatibility contains "all" ->
   ipk/plugin-<name>-v<version>-Build<build>.ipk
 else per arch -> ipk/plugin-<name>-<arch>-v<version>-Build<build>.ipk
 """
-import argparse, base64, gzip, hashlib, io, json, os, re, sys, tarfile, urllib.request
+import argparse, base64, gzip, hashlib, io, json, lzma, os, re, sys, tarfile, urllib.request, zipfile
+
+def _write_dest(pdir, dest, data):
+    full = os.path.join(pdir, dest)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    open(full, "wb").write(data)
+    os.chmod(full, 0o755)
+
+def _fetch_one(pdir, spec):
+    members = spec.get("members")
+    if not members:
+        dest = os.path.join(pdir, spec["dest"])
+        if os.path.exists(dest) and spec.get("gzip"):
+            return
+        if os.path.exists(dest):
+            data = open(dest, "rb").read()
+            if hashlib.sha256(data).hexdigest() == spec["sha256"]:
+                return
+    elif all(os.path.exists(os.path.join(pdir, m["dest"])) for m in members):
+        return
+    print(f"downloading {spec['url']}")
+    req = urllib.request.Request(spec["url"], headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) ikuai4-plugins-build"})
+    data = urllib.request.urlopen(req, timeout=180).read()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != spec["sha256"]:
+        sys.exit(f"sha256 mismatch for {spec['url']}: {digest} != {spec['sha256']}")
+    if spec.get("gzip"):
+        _write_dest(pdir, spec["dest"], gzip.decompress(data)); return
+    if not members:
+        _write_dest(pdir, spec["dest"], data); return
+    kind = spec.get("archive", "tar.gz")
+    files = {}
+    if kind == "zip":
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            files = {n.lstrip("./"): zf.read(n) for n in zf.namelist() if not n.endswith("/")}
+    elif kind == "deb":
+        # ar archive containing data.tar.xz|gz|zst-less variants
+        assert data[:8] == b"!<arch>\n", "not a deb"
+        off, payload = 8, None
+        while off < len(data):
+            hdr = data[off:off+60]
+            if len(hdr) < 60: break
+            name = hdr[0:16].decode().strip().rstrip("/")
+            size = int(hdr[48:58].decode().strip())
+            body = data[off+60:off+60+size]
+            if name.startswith("data.tar"):
+                payload = (name, body)
+            off += 60 + size + (size % 2)
+        name, body = payload
+        if name.endswith(".xz"): body = lzma.decompress(body)
+        elif name.endswith(".gz"): body = gzip.decompress(body)
+        with tarfile.open(fileobj=io.BytesIO(body), mode="r:") as tf:
+            for m in tf.getmembers():
+                if m.isfile():
+                    files[m.name.lstrip("./")] = tf.extractfile(m).read()
+                elif m.issym() or m.islnk():
+                    files[m.name.lstrip("./")] = ("symlink", m.linkname)
+    else:
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+            for m in tf.getmembers():
+                if m.isfile():
+                    files[m.name.lstrip("./")] = tf.extractfile(m).read()
+    for m in members:
+        key = m["member"].lstrip("./")
+        if key not in files:
+            sys.exit(f"{spec['url']}: member {m['member']} not in archive")
+        val = files[key]
+        hops = 0
+        while isinstance(val, tuple) and hops < 5:  # resolve symlink inside archive
+            target = os.path.normpath(os.path.join(os.path.dirname(key), val[1]))
+            val = files[target]; key = target; hops += 1
+        _write_dest(pdir, m["dest"], val)
 
 def fetch_binary(pdir):
     spec_path = os.path.join(pdir, "binary.json")
     if not os.path.exists(spec_path):
         return
     spec = json.load(open(spec_path, encoding="utf-8"))
-    members = spec.get("members")
-    if not members:
-        dest = os.path.join(pdir, spec["dest"])
-        if os.path.exists(dest):
-            data = open(dest, "rb").read()
-            if hashlib.sha256(data).hexdigest() == spec["sha256"]:
-                return
-            print(f"binary hash mismatch, refetching {dest}")
-    elif all(os.path.exists(os.path.join(pdir, m["dest"])) for m in members):
-        return
-    print(f"downloading {spec['url']}")
-    data = urllib.request.urlopen(spec["url"], timeout=120).read()
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != spec["sha256"]:
-        sys.exit(f"sha256 mismatch for {spec['url']}: {digest} != {spec['sha256']}")
-    if not members:
-        dest = os.path.join(pdir, spec["dest"])
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        open(dest, "wb").write(data)
-        os.chmod(dest, 0o755)
-        return
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
-        names = {n.lstrip("./"): n for n in tf.getnames()}
-        for m in members:
-            key = m["member"].lstrip("./")
-            if key not in names:
-                sys.exit(f"{spec['url']}: member {m['member']} not in archive")
-            src = tf.extractfile(names[key])
-            if src is None:
-                sys.exit(f"{spec['url']}: member {m['member']} is not a file")
-            dest = os.path.join(pdir, m["dest"])
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            open(dest, "wb").write(src.read())
-            os.chmod(dest, 0o755)
+    for item in spec.get("downloads", [spec]):
+        _fetch_one(pdir, item)
 
 def add_tree(tf, pdir):
     for base, dirs, files in os.walk(pdir):
         dirs.sort()
         for fn in sorted(files):
-            if fn == "binary.json" or fn.endswith((".pyc", "~")):
+            if fn == "binary.json" or fn.endswith((".pyc", "~", ".b64")):
                 continue
             full = os.path.join(base, fn)
             arc = "./" + os.path.relpath(full, pdir).replace(os.sep, "/")

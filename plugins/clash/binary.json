@@ -1,0 +1,8 @@
+{
+    "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1-v1.19.36.gz",
+    "sha256": "5777e4707c64d3b49767509e052783345353d676df04652c50ac4795526f2f0d",
+    "gzip": true,
+    "dest": "bin/mihomo",
+    "version": "1.19.36",
+    "note": "Official MetaCubeX/mihomo v1.19.36 linux-amd64-v1 static Go binary (gz), sha256 verified at build."
+}

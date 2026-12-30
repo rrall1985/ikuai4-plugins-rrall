@@ -1,0 +1,17 @@
+{
+    "name": "clash",
+    "alias": "Clash（mihomo）",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：混合端口默认 7890（HTTP/SOCKS5），面板 API 9090（external-controller，可接 metacubexd 等面板；建议在配置里设 secret 并勿转发公网）。配置为 YAML 文本，保存时自动校验。DNS 默认 1053 避免与爱快 DNS 冲突。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202612300910",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

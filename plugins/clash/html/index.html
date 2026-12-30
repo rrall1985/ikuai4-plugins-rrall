@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>Clash（mihomo）</title></head><body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>Clash（mihomo）</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
+    <span v-if="extra">　{{extra}}</span></p>
+    <p style="color:#888">Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：混合端口默认 7890（HTTP/SOCKS5），面板 API 9090（external-controller，可接 metacubexd 等面板；建议在配置里设 secret 并勿转发公网）。配置为 YAML 文本，保存时自动校验。DNS 默认 1053 避免与爱快 DNS 冲突。</p>
+    <div class="line_edit"><span class="input_tit">端口：</span>
+      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">配置文件：</span></div>
+    <textarea v-model="config_text" rows="18" style="width:100%;font-family:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:7890,autostart:'no',ip:'',extra:'',config_text:'',authkey:'',network_id:'',tproxy:'no'},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_clash',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.extra=d.extra||''; if(d.tproxy!==undefined) this.tproxy=d.tproxy;
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,tproxy:this.tproxy,authkey:this.authkey,network_id:this.network_id,
+        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
+      this.call('set_config',p,()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+  }
+});
+</script></body></html>

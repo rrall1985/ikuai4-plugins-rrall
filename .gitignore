@@ -2,3 +2,4 @@ build/
 plugins/*/bin/
 plugins/*/html/logo.png
 __pycache__/
+plugins/*/lib/

@@ -1,0 +1,17 @@
+{
+    "name": "openclash",
+    "alias": "OpenClash",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "OpenClash 形态：mihomo 核心（官方静态 1.19.36）+ 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY（7893），默认关；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，请先在测试机验证。混合端口 7890，面板 API 9090。配置 YAML，保存自动校验。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202612300910",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

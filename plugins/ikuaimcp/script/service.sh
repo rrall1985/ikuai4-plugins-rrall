@@ -127,7 +127,7 @@ start() {
     if command -v setsid >/dev/null 2>&1; then
         setsid "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- &
     else
-        nohup "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- &
+        "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- &
     fi
     local i=0 pid=""
     while [ $i -lt 5 ]; do

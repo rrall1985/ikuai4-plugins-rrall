@@ -1,17 +1,17 @@
 {
-    "alias": "MCP服务",
-    "build": "202612302205",
-    "compatibility": [
-        "x86_64"
-    ],
-    "description": "MCP 服务（自实现，sh(ash)+socat 无需 Python）：只绑 LAN 18088，POST /mcp 提供 JSON-RPC MCP 协议（initialize/tools/list/tools/call），GET /status 状态端点。必须设令牌（Bearer/X-API-Token/?token=）。只读工具：系统状态/在线设备/日志尾部/WAN状态/插件列表/路由表；写操作（重启/停止插件、清ARP缓存）默认关，开启后仍需 confirm=true 并记审计日志。工具目录借鉴 gxxHuang/ikuai-mcp-server（MIT），未抄代码。默认不启动，勿转发公网。",
-    "manufacturer": "rrall",
-    "name": "ikuaimcp",
-    "releasenotes": "修复启动误判：监听校验改 ss/netstat（ash 无 /dev/tcp，原探测恒失败并误杀 socat）、pid 用 pgrep 按端口找真 socat（setsid $! 不可靠）、bind 失败日志明示占用/handler 问题；handler/lib 改 #!/bin/sh 兼容 ash 并去掉 pipefail 等 bash 语法。",
-    "scripts": [
-        "service"
-    ],
-    "type": "external",
-    "upgradetype": "upgrade",
-    "version": "1.0.3"
+  "alias": "MCP服务",
+  "build": "202612302225",
+  "compatibility": [
+    "x86_64"
+  ],
+  "description": "MCP 服务（自实现，sh(ash)+socat 无需 Python）：只绑 LAN 18088，POST /mcp 提供 JSON-RPC MCP 协议（initialize/tools/list/tools/call），GET /status 状态端点。必须设令牌（Bearer/X-API-Token/?token=）。只读工具：系统状态/在线设备/日志尾部/WAN状态/插件列表/路由表；写操作（重启/停止插件、清ARP缓存）默认关，开启后仍需 confirm=true 并记审计日志。工具目录借鉴 gxxHuang/ikuai-mcp-server（MIT），未抄代码。默认不启动，勿转发公网。",
+  "manufacturer": "rrall",
+  "name": "ikuaimcp",
+  "releasenotes": "修复启动误判：监听校验改 ss/netstat（ash 无 /dev/tcp，原探测恒失败并误杀 socat）、pid 用 pgrep 按端口找真 socat（setsid $! 不可靠）、bind 失败日志明示占用/handler 问题；handler/lib 改 #!/bin/sh 兼容 ash 并去掉 pipefail 等 bash 语法。",
+  "scripts": [
+    "service"
+  ],
+  "type": "external",
+  "upgradetype": "upgrade",
+  "version": "1.0.4"
 }

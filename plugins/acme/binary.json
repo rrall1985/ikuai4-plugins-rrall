@@ -1,0 +1,12 @@
+{
+    "url": "https://github.com/go-acme/lego/releases/download/v5.10.3/lego_v5.10.3_linux_amd64.tar.gz",
+    "sha256": "7cc659e72831edb002a772269b8c23eddb258f620ab2b3406bda52ea3223aa24",
+    "members": [
+        {
+            "member": "lego",
+            "dest": "bin/lego"
+        }
+    ],
+    "version": "5.10.3",
+    "note": "Official go-acme/lego v5.10.3 linux amd64 tarball; sha256 matches official lego_5.10.3_checksums.txt."
+}

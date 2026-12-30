@@ -1,0 +1,1772 @@
+{
+    "url": "https://github.com/tindy2013/subconverter/releases/download/v0.9.0/subconverter_linux64.tar.gz",
+    "sha256": "884a6d1168267eba076fcdd5171215bacf98c17948ab526e4cbbdcad5f7a0217",
+    "members": [
+        {
+            "member": "subconverter/base/GeneralClashConfig.yml",
+            "dest": "bin/base/GeneralClashConfig.yml"
+        },
+        {
+            "member": "subconverter/base/all_base.tpl",
+            "dest": "bin/base/all_base.tpl"
+        },
+        {
+            "member": "subconverter/base/clash_provider_test.yml",
+            "dest": "bin/base/clash_provider_test.yml"
+        },
+        {
+            "member": "subconverter/base/forcerule.yml",
+            "dest": "bin/base/forcerule.yml"
+        },
+        {
+            "member": "subconverter/base/loon.conf",
+            "dest": "bin/base/loon.conf"
+        },
+        {
+            "member": "subconverter/base/mellow.conf",
+            "dest": "bin/base/mellow.conf"
+        },
+        {
+            "member": "subconverter/base/quan.conf",
+            "dest": "bin/base/quan.conf"
+        },
+        {
+            "member": "subconverter/base/quanx.conf",
+            "dest": "bin/base/quanx.conf"
+        },
+        {
+            "member": "subconverter/base/shadowsocks_base.json",
+            "dest": "bin/base/shadowsocks_base.json"
+        },
+        {
+            "member": "subconverter/base/simple_base.yml",
+            "dest": "bin/base/simple_base.yml"
+        },
+        {
+            "member": "subconverter/base/singbox.json",
+            "dest": "bin/base/singbox.json"
+        },
+        {
+            "member": "subconverter/base/surfboard.conf",
+            "dest": "bin/base/surfboard.conf"
+        },
+        {
+            "member": "subconverter/base/surge.conf",
+            "dest": "bin/base/surge.conf"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR.ini",
+            "dest": "bin/config/ACL4SSR.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_AdblockPlus.ini",
+            "dest": "bin/config/ACL4SSR_AdblockPlus.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_BackCN.ini",
+            "dest": "bin/config/ACL4SSR_BackCN.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Mini.ini",
+            "dest": "bin/config/ACL4SSR_Mini.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Mini_Fallback.ini",
+            "dest": "bin/config/ACL4SSR_Mini_Fallback.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Mini_MultiMode.ini",
+            "dest": "bin/config/ACL4SSR_Mini_MultiMode.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Mini_NoAuto.ini",
+            "dest": "bin/config/ACL4SSR_Mini_NoAuto.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_NoApple.ini",
+            "dest": "bin/config/ACL4SSR_NoApple.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_NoAuto.ini",
+            "dest": "bin/config/ACL4SSR_NoAuto.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_NoAuto_NoApple.ini",
+            "dest": "bin/config/ACL4SSR_NoAuto_NoApple.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_NoAuto_NoApple_NoMicrosoft.ini",
+            "dest": "bin/config/ACL4SSR_NoAuto_NoApple_NoMicrosoft.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_NoMicrosoft.ini",
+            "dest": "bin/config/ACL4SSR_NoMicrosoft.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online.ini",
+            "dest": "bin/config/ACL4SSR_Online.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_AdblockPlus.ini",
+            "dest": "bin/config/ACL4SSR_Online_AdblockPlus.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Full.ini",
+            "dest": "bin/config/ACL4SSR_Online_Full.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Full_AdblockPlus.ini",
+            "dest": "bin/config/ACL4SSR_Online_Full_AdblockPlus.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Full_Google.ini",
+            "dest": "bin/config/ACL4SSR_Online_Full_Google.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Full_MultiMode.ini",
+            "dest": "bin/config/ACL4SSR_Online_Full_MultiMode.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Full_Netflix.ini",
+            "dest": "bin/config/ACL4SSR_Online_Full_Netflix.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Full_NoAuto.ini",
+            "dest": "bin/config/ACL4SSR_Online_Full_NoAuto.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Mini.ini",
+            "dest": "bin/config/ACL4SSR_Online_Mini.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Mini_AdblockPlus.ini",
+            "dest": "bin/config/ACL4SSR_Online_Mini_AdblockPlus.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Mini_Ai.ini",
+            "dest": "bin/config/ACL4SSR_Online_Mini_Ai.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Mini_Fallback.ini",
+            "dest": "bin/config/ACL4SSR_Online_Mini_Fallback.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Mini_MultiCountry.ini",
+            "dest": "bin/config/ACL4SSR_Online_Mini_MultiCountry.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Mini_MultiMode.ini",
+            "dest": "bin/config/ACL4SSR_Online_Mini_MultiMode.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_Mini_NoAuto.ini",
+            "dest": "bin/config/ACL4SSR_Online_Mini_NoAuto.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_MultiCountry.ini",
+            "dest": "bin/config/ACL4SSR_Online_MultiCountry.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_NoAuto.ini",
+            "dest": "bin/config/ACL4SSR_Online_NoAuto.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_Online_NoReject.ini",
+            "dest": "bin/config/ACL4SSR_Online_NoReject.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_WithChinaIp.ini",
+            "dest": "bin/config/ACL4SSR_WithChinaIp.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_WithChinaIp_WithGFW.ini",
+            "dest": "bin/config/ACL4SSR_WithChinaIp_WithGFW.ini"
+        },
+        {
+            "member": "subconverter/config/ACL4SSR_WithGFW.ini",
+            "dest": "bin/config/ACL4SSR_WithGFW.ini"
+        },
+        {
+            "member": "subconverter/config/example_external_config.ini",
+            "dest": "bin/config/example_external_config.ini"
+        },
+        {
+            "member": "subconverter/config/example_external_config.toml",
+            "dest": "bin/config/example_external_config.toml"
+        },
+        {
+            "member": "subconverter/config/example_external_config.yml",
+            "dest": "bin/config/example_external_config.yml"
+        },
+        {
+            "member": "subconverter/generate.ini",
+            "dest": "bin/generate.ini"
+        },
+        {
+            "member": "subconverter/gistconf.ini",
+            "dest": "bin/gistconf.ini"
+        },
+        {
+            "member": "subconverter/pref.example.toml",
+            "dest": "bin/pref.example.toml"
+        },
+        {
+            "member": "subconverter/profiles/example_profile.ini",
+            "dest": "bin/profiles/example_profile.ini"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Apple.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Apple.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/BanAD.list",
+            "dest": "bin/rules/ACL4SSR/Clash/BanAD.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/BanEasyList.list",
+            "dest": "bin/rules/ACL4SSR/Clash/BanEasyList.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/BanEasyListChina.list",
+            "dest": "bin/rules/ACL4SSR/Clash/BanEasyListChina.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/BanEasyPrivacy.list",
+            "dest": "bin/rules/ACL4SSR/Clash/BanEasyPrivacy.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/BanProgramAD.list",
+            "dest": "bin/rules/ACL4SSR/Clash/BanProgramAD.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Bing.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Bing.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ChinaCompanyIp.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ChinaCompanyIp.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ChinaDomain.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ChinaDomain.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ChinaIp.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ChinaIp.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ChinaIpV6.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ChinaIpV6.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ChinaMedia.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ChinaMedia.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Download.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Download.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/GoogleCN.list",
+            "dest": "bin/rules/ACL4SSR/Clash/GoogleCN.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/LocalAreaNetwork.list",
+            "dest": "bin/rules/ACL4SSR/Clash/LocalAreaNetwork.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Microsoft.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Microsoft.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Netflix.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Netflix.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/OneDrive.list",
+            "dest": "bin/rules/ACL4SSR/Clash/OneDrive.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ProxyGFWlist.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ProxyGFWlist.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ProxyLite.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ProxyLite.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/ProxyMedia.list",
+            "dest": "bin/rules/ACL4SSR/Clash/ProxyMedia.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/360.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/360.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/4399.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/4399.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/58.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/58.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ABC.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ABC.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/AbemaTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/AbemaTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/AccelerateDirectSites.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/AccelerateDirectSites.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Adobe.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Adobe.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Alibaba.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Alibaba.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/All4.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/All4.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Amazon.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Amazon.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/AmazonIp.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/AmazonIp.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Apple.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Apple.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/AppleNews.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/AppleNews.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/AppleTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/AppleTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/BBC.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/BBC.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/BBCiPlayer.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/BBCiPlayer.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Bahamut.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Bahamut.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Baidu.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Baidu.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Bilibili.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Bilibili.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/BilibiliHMT.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/BilibiliHMT.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Binance.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Binance.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Bing.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Bing.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Blizzard.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Blizzard.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ByteDance.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ByteDance.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/CCTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/CCTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/CN.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/CN.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ChinaDNS.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ChinaDNS.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ChinaNet.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ChinaNet.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ChinaOneKeyLogin.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ChinaOneKeyLogin.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Claude.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Claude.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ClaudeAI.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ClaudeAI.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Crypto.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Crypto.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/DAZN.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/DAZN.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Deezer.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Deezer.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Developer.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Developer.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/DiDi.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/DiDi.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Discord.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Discord.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/DiscoveryPlus.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/DiscoveryPlus.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/DisneyPlus.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/DisneyPlus.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Dmm.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Dmm.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Douyu.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Douyu.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Download.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Download.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Dubox.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Dubox.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/EHGallery.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/EHGallery.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/EncoreTVB.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/EncoreTVB.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Epic.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Epic.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/F1.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/F1.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Facebook.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Facebook.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/FoxNow.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/FoxNow.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/GameDownload.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/GameDownload.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Github.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Github.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Google.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Google.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/GoogleCN.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/GoogleCN.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/GoogleCNProxyIP.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/GoogleCNProxyIP.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/GoogleEarth.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/GoogleEarth.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/GoogleFCM.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/GoogleFCM.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/HBO.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/HBO.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/HBO_GO_HKG.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/HBO_GO_HKG.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/HWTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/HWTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Heytap.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Heytap.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/HuaWei.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/HuaWei.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Hulu.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Hulu.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/HuluJapan.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/HuluJapan.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ITV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ITV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Iflytek.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Iflytek.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Instagram.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Instagram.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Iqiyi.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Iqiyi.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/IqiyiHMT.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/IqiyiHMT.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/JD.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/JD.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/JOOX.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/JOOX.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Japonx.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Japonx.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/KKBOX.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/KKBOX.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/KKTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/KKTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/KakaoTalk.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/KakaoTalk.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Kingsoft.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Kingsoft.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Kuaishou.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Kuaishou.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/LeTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/LeTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/LiTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/LiTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Line.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Line.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/LineTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/LineTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/MGTVTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/MGTVTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/MI.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/MI.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/MIUIPrivacy.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/MIUIPrivacy.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/MOO.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/MOO.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Marketing.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Marketing.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Meitu.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Meitu.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Microsoft.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Microsoft.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/My5.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/My5.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/MyTVSuper.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/MyTVSuper.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/NaSDDNS.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/NaSDDNS.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/NetEase.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/NetEase.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/NetEaseMusic.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/NetEaseMusic.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Netflix.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Netflix.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/NetflixIP.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/NetflixIP.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Niconico.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Niconico.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Nintendo.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Nintendo.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/NivodTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/NivodTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Olevod.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Olevod.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/OneDrive.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/OneDrive.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/OpenAi.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/OpenAi.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Origin.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Origin.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/PBS.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/PBS.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/PDD.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/PDD.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/PPTVPPLive.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/PPTVPPLive.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Pandora.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Pandora.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Pixiv.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Pixiv.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Porn.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Porn.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Pornhub.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Pornhub.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/PrivateTracker.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/PrivateTracker.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/PublicDirectCDN.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/PublicDirectCDN.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Qobuz.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Qobuz.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Reddit.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Reddit.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/RemoteDesktop.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/RemoteDesktop.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Samsung.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Samsung.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Scholar.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Scholar.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Sina.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Sina.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/SohuSogo.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/SohuSogo.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Sony.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Sony.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/SoundCloud.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/SoundCloud.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Spark.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Spark.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Spotify.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Spotify.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Steam.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Steam.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/SteamCN.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/SteamCN.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TIDAL.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TIDAL.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TaiWanGood.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TaiWanGood.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TapTap.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TapTap.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TeamViewer.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TeamViewer.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Telegram.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Telegram.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Tencent.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Tencent.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TencentLolm.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TencentLolm.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TencentVideo.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TencentVideo.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TeraBox.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TeraBox.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TikTok.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TikTok.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/TopBlockedSites.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/TopBlockedSites.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Topblockedsites.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Topblockedsites.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Twitch.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Twitch.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Twitter.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Twitter.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/VikACG.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/VikACG.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Vip.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Vip.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/ViuTV.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/ViuTV.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Wechat.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Wechat.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Whatsapp.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Whatsapp.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Wikipedia.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Wikipedia.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Xbox.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Xbox.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Ximalaya.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Ximalaya.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Xunlei.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Xunlei.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/YYeTs.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/YYeTs.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/YouTube.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/YouTube.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/YouTubeMusic.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/YouTubeMusic.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Youku.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Youku.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Ruleset/Zoom.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Ruleset/Zoom.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Telegram.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Telegram.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/UnBan.list",
+            "dest": "bin/rules/ACL4SSR/Clash/UnBan.list"
+        },
+        {
+            "member": "subconverter/rules/ACL4SSR/Clash/Xbox.list",
+            "dest": "bin/rules/ACL4SSR/Clash/Xbox.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/China.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/China.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/AppStore.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/AppStore.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/AppStoreConnect.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/AppStoreConnect.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Apple.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Apple.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/BlockiOSUpdate.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/BlockiOSUpdate.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Books.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Books.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/FindMy.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/FindMy.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/FitnessPlus.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/FitnessPlus.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Mail.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Mail.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Music.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Music.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/MusicRadio.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/MusicRadio.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/MusicTV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/MusicTV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/News.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/News.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/README.md",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/README.md"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Siri.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/Siri.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/SoftwareUpdate.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/SoftwareUpdate.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/TV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/TV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/TestFlight.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/TestFlight.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Apple/iCloud.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Apple/iCloud.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/ChinaIP.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/ChinaIP.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Clubhouse.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Clubhouse.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Cryptocurrency.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Cryptocurrency.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Battle.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Battle.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Classic.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Classic.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Diablo-III.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Diablo-III.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Hearthstone.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Hearthstone.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Heroes-of-the-Storm.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Heroes-of-the-Storm.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Overwatch.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/Overwatch.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/StarCraft-II.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/StarCraft-II.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/World-of-Warcraft.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Blizzard/World-of-Warcraft.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Discord.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Discord.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Game.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Game.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Nintendo.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Nintendo.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Origin.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Origin.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/README.md",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/README.md"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Steam.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Steam.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Supercell.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Supercell.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/WildRift.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/WildRift.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Game/Xbox.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Game/Xbox.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Google/Chromecast.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Google/Chromecast.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Google/GoogleDrive.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Google/GoogleDrive.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Google/GoogleSearch.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Google/GoogleSearch.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Google/GoogleVoice.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Google/GoogleVoice.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/IP-Blackhole.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/IP-Blackhole.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Microsoft/OneDrive.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Microsoft/OneDrive.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Microsoft/Teams.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Microsoft/Teams.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/PayPal.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/PayPal.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Scholar.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Scholar.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/README.md",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/README.md"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/Telegram.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/Telegram.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/TelegramNL.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/TelegramNL.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/TelegramSG.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/TelegramSG.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/TelegramUS.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Telegram/TelegramUS.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/Twitter.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/Twitter.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/WeChat.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/WeChat.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Extra/WeChat/WeChatSG.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Extra/WeChat/WeChatSG.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Global.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Global.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Guard/Advertising.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Guard/Advertising.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Guard/AdvertisingPlus.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Guard/AdvertisingPlus.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Guard/Hijacking.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Guard/Hijacking.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Guard/Privacy.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Guard/Privacy.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Live/Twitch.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Live/Twitch.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Deezer.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Deezer.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Instagram.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Instagram.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/JOOX.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/JOOX.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/KKBOX.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/KKBOX.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Pandora.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Pandora.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/SoundCloud.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/SoundCloud.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Spotify.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/Spotify.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/TIDAL.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/TIDAL.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/YouTube-Music.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Music/YouTube-Music.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Podcast/Himalaya.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Podcast/Himalaya.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Podcast/Overcast.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Podcast/Overcast.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/HK.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/HK.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/JP.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/JP.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/KR.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/KR.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/README.md",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/README.md"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/TW.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/TW.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/UK.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/UK.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/US.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Region/US.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Streaming.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Streaming.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/StreamingCN.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/StreamingCN.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/StreamingSE.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/StreamingSE.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/AbemaTV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/AbemaTV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/All-4.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/All-4.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/BBC-iPlayer.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/BBC-iPlayer.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Bahamut.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Bahamut.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/DAZN.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/DAZN.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/DMM.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/DMM.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/DisneyPlus.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/DisneyPlus.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/FOX-NOW.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/FOX-NOW.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/FOXPlus.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/FOXPlus.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HBO-Asia.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HBO-Asia.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HBO-GO-HKG.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HBO-GO-HKG.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HBO.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HBO.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HWTV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/HWTV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Hami-Video.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Hami-Video.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Hulu-JPN.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Hulu-JPN.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Hulu.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Hulu.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/ITV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/ITV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/KKTV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/KKTV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/LINE-TV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/LINE-TV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/LiTV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/LiTV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/My5.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/My5.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Naver-TV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Naver-TV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Netflix.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Netflix.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Now-E.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Now-E.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/PBS.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/PBS.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/ParamountPlus.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/ParamountPlus.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Peacock.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Peacock.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Pornhub.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Pornhub.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Prime-Video.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/Prime-Video.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/TVer.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/TVer.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/TaiwanGood.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/TaiwanGood.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/TikTok.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/TikTok.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/ViuTV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/ViuTV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/WeTV.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/WeTV.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/YouTube.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/YouTube.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/bilibili-Intl.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/bilibili-Intl.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/bilibili.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/bilibili.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/encoreTVB.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/encoreTVB.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/iQIYI.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/iQIYI.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/myTV-SUPER.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/myTV-SUPER.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/niconico.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/niconico.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/‎DiscoveryPlus.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/StreamingMedia/Video/‎DiscoveryPlus.list"
+        },
+        {
+            "member": "subconverter/rules/DivineEngine/Surge/Ruleset/Unbreak.list",
+            "dest": "bin/rules/DivineEngine/Surge/Ruleset/Unbreak.list"
+        },
+        {
+            "member": "subconverter/rules/HKMTMedia.list",
+            "dest": "bin/rules/HKMTMedia.list"
+        },
+        {
+            "member": "subconverter/rules/LocalAreaNetwork.list",
+            "dest": "bin/rules/LocalAreaNetwork.list"
+        },
+        {
+            "member": "subconverter/rules/MSServices.list",
+            "dest": "bin/rules/MSServices.list"
+        },
+        {
+            "member": "subconverter/rules/NobyDa/Surge/AdRule.list",
+            "dest": "bin/rules/NobyDa/Surge/AdRule.list"
+        },
+        {
+            "member": "subconverter/rules/NobyDa/Surge/AdRuleTest.list",
+            "dest": "bin/rules/NobyDa/Surge/AdRuleTest.list"
+        },
+        {
+            "member": "subconverter/rules/NobyDa/Surge/Apple.list",
+            "dest": "bin/rules/NobyDa/Surge/Apple.list"
+        },
+        {
+            "member": "subconverter/rules/NobyDa/Surge/Bilibili.list",
+            "dest": "bin/rules/NobyDa/Surge/Bilibili.list"
+        },
+        {
+            "member": "subconverter/rules/NobyDa/Surge/Download.list",
+            "dest": "bin/rules/NobyDa/Surge/Download.list"
+        },
+        {
+            "member": "subconverter/rules/NobyDa/Surge/WeChat.list",
+            "dest": "bin/rules/NobyDa/Surge/WeChat.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Netease Music IP.list",
+            "dest": "bin/rules/lhie1/Netease Music IP.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Apple.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Apple.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Common port.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Common port.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Crypto.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Crypto.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Discord.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Discord.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Domestic IPs.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Domestic IPs.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Domestic.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Domestic.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Douyin.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Douyin.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Google FCM.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Google FCM.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/ABC.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/ABC.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Abema TV.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Abema TV.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Amazon.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Amazon.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Apple Music.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Apple Music.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Apple News.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Apple News.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Apple TV.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Apple TV.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/BBC iPlayer.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/BBC iPlayer.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Bahamut.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Bahamut.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Bilibili.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Bilibili.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/DAZN.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/DAZN.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Discovery Plus.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Discovery Plus.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Disney Plus.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Disney Plus.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/F1 TV.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/F1 TV.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Fox Now.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Fox Now.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Fox+.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Fox+.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/HBO Go.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/HBO Go.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/HBO Max.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/HBO Max.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Hulu Japan.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Hulu Japan.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Hulu.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Hulu.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/IQ.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/IQ.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/IQIYI.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/IQIYI.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/JOOX.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/JOOX.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Japonx.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Japonx.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/KKBOX.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/KKBOX.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/KKTV.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/KKTV.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Letv.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Letv.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Line TV.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Line TV.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/MOO.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/MOO.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Netease Music.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Netease Music.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Netflix.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Netflix.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Niconico.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Niconico.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/PBS.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/PBS.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Pandora.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Pandora.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Pornhub.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Pornhub.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Soundcloud.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Soundcloud.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Spotify.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Spotify.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Tencent Video.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Tencent Video.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/ViuTV.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/ViuTV.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/WeTV.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/WeTV.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/YouTube Music.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/YouTube Music.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/YouTube.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/YouTube.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/Youku.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/Youku.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/encoreTVB.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/encoreTVB.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/iQiyi.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/iQiyi.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Media/myTV SUPER.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Media/myTV SUPER.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Microsoft.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Microsoft.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/OpenAI.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/OpenAI.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/PayPal.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/PayPal.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Proxy.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Proxy.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Reject.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Reject.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Scholar.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Scholar.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Special.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Special.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Speedtest.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Speedtest.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Steam.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Steam.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/Telegram.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/Telegram.list"
+        },
+        {
+            "member": "subconverter/rules/lhie1/Surge/Surge 3/Provider/miHoYo.list",
+            "dest": "bin/rules/lhie1/Surge/Surge 3/Provider/miHoYo.list"
+        },
+        {
+            "member": "subconverter/snippets/emoji.toml",
+            "dest": "bin/snippets/emoji.toml"
+        },
+        {
+            "member": "subconverter/snippets/emoji.txt",
+            "dest": "bin/snippets/emoji.txt"
+        },
+        {
+            "member": "subconverter/snippets/groups.toml",
+            "dest": "bin/snippets/groups.toml"
+        },
+        {
+            "member": "subconverter/snippets/groups.txt",
+            "dest": "bin/snippets/groups.txt"
+        },
+        {
+            "member": "subconverter/snippets/groups_forcerule.toml",
+            "dest": "bin/snippets/groups_forcerule.toml"
+        },
+        {
+            "member": "subconverter/snippets/groups_forcerule.txt",
+            "dest": "bin/snippets/groups_forcerule.txt"
+        },
+        {
+            "member": "subconverter/snippets/rename_node.toml",
+            "dest": "bin/snippets/rename_node.toml"
+        },
+        {
+            "member": "subconverter/snippets/rename_node.txt",
+            "dest": "bin/snippets/rename_node.txt"
+        },
+        {
+            "member": "subconverter/snippets/rulesets.toml",
+            "dest": "bin/snippets/rulesets.toml"
+        },
+        {
+            "member": "subconverter/snippets/rulesets.txt",
+            "dest": "bin/snippets/rulesets.txt"
+        },
+        {
+            "member": "subconverter/snippets/rulesets_remote.txt",
+            "dest": "bin/snippets/rulesets_remote.txt"
+        },
+        {
+            "member": "subconverter/subconverter",
+            "dest": "bin/subconverter"
+        }
+    ],
+    "version": "0.9.0",
+    "note": "Official tindy2013/subconverter v0.9.0 linux64 tarball (no upstream checksum published; sha256 computed at packaging). Static binary plus base/config/rules/snippets/profiles resources extracted under bin/."
+}

@@ -1,0 +1,17 @@
+{
+    "name": "acme",
+    "alias": "ACME证书",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "ACME 证书签发/续期（lego 官方静态二进制 5.10.3）：填域名+邮箱+DNS 服务商 Token（DNS-01，支持泛域名）或 HTTP-01（需公网 80 可达）；点「启动」执行一次签发/续期（非守护进程），证书存持久配置目录 lego/certificates/。默认不自动启动；开自启则开机检查续期。卸载插件会删除证书，先备份。",
+    "releasenotes": "首版：rrall 自有插件源。lego 5.10.3，一次性签发/续期，默认不自动启动，证书持久保存。",
+    "build": "202612301010",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

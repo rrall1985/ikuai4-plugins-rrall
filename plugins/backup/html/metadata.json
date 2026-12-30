@@ -1,0 +1,17 @@
+{
+    "name": "backup",
+    "alias": "定时备份",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "定时备份（自实现）：按间隔把插件配置目录（/etc/mnt/plugins/configs）与探测到的爱快配置目录 tar 打包到目标目录（建议 NFS 挂载路径），带时间戳，保留最近 N 份。启动立即备份一次。恢复需手动解包，备份前请确认目标目录可写且空间足够。",
+    "releasenotes": "首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存。",
+    "build": "202612301010",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

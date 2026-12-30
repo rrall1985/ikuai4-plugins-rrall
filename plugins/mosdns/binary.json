@@ -1,0 +1,13 @@
+{
+    "url": "https://github.com/IrineSistiana/mosdns/releases/download/v5.3.4/mosdns-linux-amd64.zip",
+    "sha256": "3abcc73080789eb1ccca78dab5049b85ac1e9b8f865ab60158a527b77cd72e85",
+    "archive": "zip",
+    "members": [
+        {
+            "member": "mosdns",
+            "dest": "bin/mosdns"
+        }
+    ],
+    "version": "5.3.4",
+    "note": "Official IrineSistiana/mosdns v5.3.4 linux-amd64 zip; sha256 matches GitHub asset digest. Static Go binary."
+}

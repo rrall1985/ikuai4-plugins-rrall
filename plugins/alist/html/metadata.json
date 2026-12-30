@@ -1,0 +1,17 @@
+{
+    "name": "alist",
+    "alias": "AList网盘",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "AList 网盘聚合（官方 musl 静态二进制 3.70.0）：只绑 LAN，默认 5244，数据目录持久保存。首次启动管理员 admin 初始密码打印在下方日志，登录后立即修改；不要把端口转发到公网。包体约 45MB。",
+    "releasenotes": "首版：rrall 自有插件源第五批。默认不自动启动，配置持久保存。",
+    "build": "202612301010",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

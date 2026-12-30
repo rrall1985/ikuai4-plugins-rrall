@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>honk透明代理（实验）</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>honk透明代理（实验）</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <div style="background:#fdecea;border:2px solid #d32f2f;color:#b71c1c;padding:12px;margin:12px 0;font-size:16px;font-weight:bold;line-height:1.6">⚠⚠ 实验性插件（预发布版），可能断网！honk TC 后端需内核 6.12+，爱快内核 5.10.194 不满足；默认示例改用 TUN 后端，仍未真机验证。默认关闭、fallback direct。只在测试机或有带外管理（能物理重启）时尝试；启动后若断网，立即点「停止」，仍不恢复就重启路由器。不要删配置里的 datapath.tun（删掉即 TC，必失败）。</div>
+    <p style="color:#888;line-height:1.7">honk 官方 v0.1.0-beta.8（musl 静态 full 版，含 doona 面板，启用方法见配置注释）。
+    端口填 0 不用；附加参数可空。honk 无配置校验命令，配置错误会在启动日志里报。
+    TUN 前提：/dev/net/tun 存在、rp_filter≠1（日志会提示，本插件不自动改 sysctl）。
+    geoip.dat/geosite.dat 已随插件打包，更新时把新版放到配置目录优先使用。
+    改配置顺序建议：先默认配置试启动看日志 → 再填节点 → 最后 fallback 改 proxy。</p>
+
+    <div class="line_edit"><span class="input_tit">端口（填0不用）：</span>
+      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">附加参数（可空）：</span>
+      <input class="inptText textfield rounded" v-model="opt" style="width:420px"></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">配置 config.dae：</span></div>
+    <textarea v-model="config_text" spellcheck="false"
+      style="width:96%;height:340px;font-family:monospace;font-size:12px"></textarea>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_honk',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      if(d.config_b64!==undefined && d.config_b64) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+    },
+    act(a){if(a=='start' && !confirm('⚠实验性插件，可能断网，TC需内核6.12+、默认TUN未真机验证。确定启动？')) return;
+      this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+  }
+});
+</script>
+</body>
+</html>

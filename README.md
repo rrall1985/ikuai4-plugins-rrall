@@ -42,6 +42,18 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | pppoe_scan | PPPoE 扫描（系统 pppoe-discovery） |
 | vidblock | 视频域名拦截（自实现 iptables） |
 | vlmcsd | KMS 服务 svn1113，1688，仅自有设备测试 |
+| ddnsgo | DDNS-GO v7.0.2，19876 只绑 LAN |
+| mosdns | MosDNS v5.3.4，DNS 6054 |
+| wol | 网络唤醒面板（自实现），18081 需 token |
+| speedtest | 定时测速记录（自实现） |
+| traffic | 流量统计（自实现，非按域名） |
+| subconverter | 订阅转换 v0.9.0，25500 只绑 LAN |
+| acme | 证书管理 lego 5.10.3，DNS-01/HTTP-01 |
+| alist | AList v3.70.0，5244 只绑 LAN |
+| dockerpanel | Docker 简易面板（自实现），18082 需 token |
+| backup | 定时备份配置（自实现） |
+| dae | dae 2.1.3 实验性，官方需内核 5.17+，爱快 5.10 大概率跑不了 |
+| honk | honk v0.1.0-beta.8 实验性，TC 需 6.12+，默认 TUN 示例 |
 
 ## 结构
 

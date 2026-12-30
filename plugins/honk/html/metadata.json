@@ -1,0 +1,17 @@
+{
+    "name": "honk",
+    "alias": "honk透明代理（实验）",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "⚠实验性/可能断网：honk 透明代理（官方 v0.1.0-beta.8 预发布，musl 静态 full 版）。TC 后端需内核 6.12+，爱快 5.10.194 不满足；默认示例用 TUN 后端（需 /dev/net/tun、rp_filter≠1），仍未真机验证、可能断网。默认关、fallback direct。仅测试机尝试，失败立即停止恢复。geoip/geosite 已随包打包。",
+    "releasenotes": "首版：rrall 自有插件源。⚠实验性预发布版，TC 需内核 6.12+，默认 TUN 示例，未真机验证；默认不自动启动，配置持久保存。",
+    "build": "202612301010",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

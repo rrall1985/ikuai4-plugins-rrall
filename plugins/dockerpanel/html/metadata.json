@@ -1,0 +1,17 @@
+{
+    "name": "dockerpanel",
+    "alias": "Docker面板",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "Docker 面板（自实现，危险）：只绑 LAN，默认 18082，必须设令牌。可看容器列表并启停/重启容器——拿到令牌的人≈可控制宿主机服务，切勿转发到公网、令牌勿外泄。自动探测 docker 命令/docker.sock，找不到会明确报错。",
+    "releasenotes": "首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存。",
+    "build": "202612301010",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

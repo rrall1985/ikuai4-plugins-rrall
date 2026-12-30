@@ -1,0 +1,17 @@
+{
+    "name": "traffic",
+    "alias": "流量统计",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "流量统计（自实现）：守护循环采样 /proc/net/dev 接口流量与邻居表在线 IP、conntrack 连接数，记 CSV（持久目录 traffic.csv）。局限：只有接口级总量和在线 IP，不是按域名/应用统计；重启后计数器清零，增量以采样差值为准。",
+    "releasenotes": "首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存。",
+    "build": "202612301010",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

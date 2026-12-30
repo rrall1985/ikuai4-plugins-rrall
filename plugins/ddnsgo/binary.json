@@ -1,0 +1,12 @@
+{
+    "url": "https://github.com/jeessy2/ddns-go/releases/download/v7.0.2/ddns-go_7.0.2_linux_x86_64.tar.gz",
+    "sha256": "0dbda6a17dff7668b66e40da7f684cbe6f19580b8957efd737cacb5cb65616d2",
+    "members": [
+        {
+            "member": "ddns-go",
+            "dest": "bin/ddns-go"
+        }
+    ],
+    "version": "7.0.2",
+    "note": "Official jeessy2/ddns-go v7.0.2 linux_x86_64 tarball; sha256 matches GitHub asset digest/checksums.txt. Static Go binary."
+}

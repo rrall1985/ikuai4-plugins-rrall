@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>ACME证书</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>ACME证书</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888;line-height:1.7">lego 官方静态二进制 5.10.3。点「启动」执行<b>一次</b>签发/续期（不是守护进程，
+    状态「运行中」表示正在签发，完成后自动变未运行，结果看日志）。<br>
+    <b>DNS 验证（推荐）</b>：端口填 0，配置里填 EMAIL、DNS_PROVIDER 和对应 Token，支持泛域名，无需公网端口。<br>
+    <b>HTTP 验证</b>：DNS_PROVIDER 留空，端口填 80；域名须解析到本机且公网 80 能访问到爱快（注意爱快管理页可能占用 80，
+    运营商也可能封 80），不支持泛域名；端口填其它值时需自行把公网 80 转发到该端口。<br>
+    证书保存在持久配置目录 <b>lego/certificates/</b>（.crt/.key/.pem，完整路径见日志），重启/升级不丢；
+    <b>卸载插件会删除证书</b>，重要证书先备份。续期：到期前手动点启动，或开「开机自启」在开机时检查续期（剩余天数见配置 RENEW_DAYS）。
+    首次建议先用配置里的 letsencrypt-staging 测试，避免正式 CA 限流。</p>
+
+    <div class="line_edit"><span class="input_tit">HTTP验证端口（0=只用DNS验证）：</span>
+      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">域名（逗号分隔，可泛域名）：</span>
+      <input class="inptText textfield rounded" v-model="opt" style="width:420px"></div>
+    <div class="line_edit"><span class="input_tit">开机自启（开机检查续期）：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">配置（邮箱/DNS服务商/Token）：</span></div>
+    <textarea v-model="config_text" spellcheck="false"
+      style="width:96%;height:340px;font-family:monospace;font-size:12px"></textarea>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动（签发/续期一次）</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_acme',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      if(d.config_b64!==undefined && d.config_b64) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+  }
+});
+</script>
+</body>
+</html>

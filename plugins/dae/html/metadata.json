@@ -1,0 +1,17 @@
+{
+    "name": "dae",
+    "alias": "dae透明代理（实验）",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "⚠实验性/可能断网：dae eBPF 透明代理（官方 2.1.3）。官方最低内核 5.17，爱快内核 5.10.194 低于要求且无 nftables，大概率启动失败，未真机验证。默认关、默认配置不绑接口且 fallback direct。仅在测试机/有带外管理时尝试，失败立即停止，必要时重启路由器恢复。geoip/geosite 已随包打包。",
+    "releasenotes": "首版：rrall 自有插件源。⚠实验性，内核 5.10 低于官方最低 5.17，未真机验证；默认不自动启动，配置持久保存。",
+    "build": "202612301010",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

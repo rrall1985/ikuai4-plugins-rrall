@@ -1,0 +1,12 @@
+{
+    "url": "https://github.com/AlistGo/alist/releases/download/v3.70.0/alist-linux-musl-amd64.tar.gz",
+    "sha256": "f19266d64aefbe2079fe1e22f65a1edc04363bdaeb80ac77f73cb4994e20bb5b",
+    "members": [
+        {
+            "member": "alist",
+            "dest": "bin/alist"
+        }
+    ],
+    "version": "3.70.0",
+    "note": "Official AlistGo/alist v3.70.0 linux-musl-amd64 tarball; sha256 matches GitHub asset digest. Static musl binary (~45MB archive)."
+}

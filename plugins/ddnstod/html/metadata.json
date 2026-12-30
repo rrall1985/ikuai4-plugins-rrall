@@ -2,11 +2,11 @@
     "name": "ddnstod",
     "alias": "DDNSTO",
     "manufacturer": "rrall",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "external",
     "description": "DDNSTO 内网穿透（易有云/KoolCenter 闭源官方二进制 3.0.5）：无公网 IP 时通过 ddnsto.com 域名远程访问内网 Web 服务。填官网控制台的令牌 Token 后启动，域名映射在 DDNSTO 控制台配置。本插件不监听本地端口，主动外连官方服务器。",
-    "releasenotes": "管理页表单化：Token、设备索引数值表单，高级文本双向同步；Token 长度/字符校验，错误不落盘。",
-    "build": "202612301600",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：Token、设备索引数值表单，高级文本双向同步；Token 长度/字符校验，错误不落盘。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

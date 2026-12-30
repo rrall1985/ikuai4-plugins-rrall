@@ -2,11 +2,11 @@
     "name": "ddnsgo",
     "alias": "DDNS-GO动态域名",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "DDNS-GO 动态域名（官方二进制 7.0.2）：自动更新域名解析，只绑 LAN，默认 19876（避开上游默认 9876 与其它插件端口）。首次打开 Web 页设置用户名密码并配置 DNS 服务商；配置持久保存，不要把端口转发到公网。",
-    "releasenotes": "首版：rrall 自有插件源第五批。默认不自动启动，配置持久保存。",
-    "build": "202612301010",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第五批。默认不自动启动，配置持久保存。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

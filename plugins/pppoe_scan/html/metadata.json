@@ -2,11 +2,11 @@
     "name": "pppoe_scan",
     "alias": "PPPoE Scan",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "PPPoE 扫描（自实现，用系统 pppoe-discovery）：在指定网卡发送 PADI 探测 PPPoE 接入集中器，结果显示在插件页日志。点启动即扫描一次（约10秒），不是常驻服务。不要在已拨号的 WAN 上频繁扫描。",
-    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
-    "build": "202612300940",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

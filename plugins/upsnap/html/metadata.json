@@ -2,11 +2,11 @@
     "name": "upsnap",
     "alias": "UpSnap唤醒",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "UpSnap 网络唤醒 Web 应用（官方二进制 5.7.7）：只绑 LAN，默认 8090，数据持久保存。首次打开按向导创建管理员；不要把端口转发到公网。网络扫描依赖 nmap，爱快无 nmap 时扫描功能不可用，手动添加设备唤醒不受影响。",
-    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
-    "build": "202612300940",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

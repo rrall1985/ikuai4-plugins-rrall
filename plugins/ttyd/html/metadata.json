@@ -2,11 +2,11 @@
     "name": "ttyd",
     "alias": "Ttyd终端",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "Ttyd 网页终端（官方静态二进制 1.7.7）：浏览器里打开 root ash。只绑 LAN 地址、必须设访问密码，不监听 0.0.0.0。默认端口 7681。",
-    "releasenotes": "首版：rrall 自有插件源第一个插件。安装后在插件页设置密码再启动，可开开机自启。",
-    "build": "202612300724",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第一个插件。安装后在插件页设置密码再启动，可开开机自启。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

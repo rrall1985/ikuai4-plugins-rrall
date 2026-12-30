@@ -2,11 +2,11 @@
     "name": "upslink",
     "alias": "UPS联动",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "UPS 联动（自实现）：探测 UPSMonitor/NUT 状态并在面板/管理页显示。接口假设：MODE=nut 走 NUT upsd 协议（TCP 3493，LIST UPS / GET VAR，无账号时部分 upsd 可能拒绝）；MODE=http 走 GET http://HOST:UPS_PORT+HTTP_PATH 并按 OL/OB/市电/电池供电等关键字判断——UPSMonitor 无公开文档化 API，HTTP_PATH 需按实际抓包/页面接口填写，未验证前状态可能为未知。断电动作（停插件/发通知）默认全关，开启前务必先手动探测确认状态判断正确。只绑 LAN 18083，必须设令牌，不要转发到公网。",
-    "releasenotes": "首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
-    "build": "202612301600",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

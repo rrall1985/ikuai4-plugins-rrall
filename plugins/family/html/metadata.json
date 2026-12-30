@@ -2,11 +2,11 @@
     "name": "family",
     "alias": "家庭上网管理",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "家庭上网管理（自实现）：设备列表按 MAC/IP 时段封禁（iptables FORWARD+IPv6 同步）与 tc HTB 下载限速。警告：与爱快流控可能冲突，默认不启动，停止自动清除规则。",
-    "releasenotes": "表单化：设备时段表格（MAC/IP/起止时间/限速下拉）；保留高级文本同步，保存校验失败不落盘。",
-    "build": "202612301502",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：设备时段表格（MAC/IP/起止时间/限速下拉）；保留高级文本同步，保存校验失败不落盘。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

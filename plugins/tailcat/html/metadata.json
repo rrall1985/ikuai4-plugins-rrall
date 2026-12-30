@@ -2,11 +2,11 @@
     "name": "tailcat",
     "alias": "Tailcat",
     "manufacturer": "rrall",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "external",
     "description": "Tailcat（Tailscale 官方二进制 0.8.0）：无账号的 WireGuard 加密隧道，把本地端口暴露给持有 tailcat 地址的人。启动后地址写在日志里（插件页可看），地址即凭证，切勿外泄。依赖公共 DERP 中继。",
-    "releasenotes": "管理页表单化：本地端口数值+常用端口预设下拉，高级文本双向同步；端口范围校验，错误不落盘。",
-    "build": "202612301600",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：本地端口数值+常用端口预设下拉，高级文本双向同步；端口范围校验，错误不落盘。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

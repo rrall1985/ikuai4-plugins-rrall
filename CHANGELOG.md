@@ -4,6 +4,13 @@
 
 ## 2026-12-31
 
+### 53 个插件管理页 UI 统一美化（全部 patch +1，build 202612310636）
+
+- 抽查 wol/ipv6multi/openclash/lucky/adguard/guestqr/family/notify/traffic/ikuaimcp/acme/backup/dockerpanel/singbox/tailscale/wanselect/upslink 等代表页并全量统计：53 页同宿主模板（wrapper/box_block/line_edit/btn_*），此前无自有样式表、说明/提示全靠内联 `color:#888`（116 处，对比度低）、警告为整段红/橙字、按钮与间距靠 `margin-l-10`/`margin-top:16px` 内联、固定宽度文本框（680px 等 17 页 ≥520px）窄屏易溢出、无深色模式、无 viewport/lang。
+- 新增 `tools/apply-ui-style.py`（幂等，`--check` 可查过期页）：给每页在宿主 element.css 后注入同一段作用域在 `#app` 的覆盖样式——卡片内边距/边框/圆角/阴影、标题分隔线、说明文字提对比度、红/橙警告改提示框、表单行间距与标签对齐、输入框/文本域圆角与焦点环、按钮统一高度/圆角/hover/focus（a.btn 与 button 一致）、操作行 flex 等距可换行、表格/日志 pre/code 统一、固定宽度加 `max-width:100%` 防溢出、≤640px 标签上置；深色模式跟随系统 `prefers-color-scheme`（含 Element 下拉浮层，访客二维码保持白底可扫）。另补 `lang="zh-CN"` 与 viewport。
+- 不改功能逻辑：剥离注入块后 53 页与改前逐字一致（脚本/Vue 绑定/文案未动）；metadata 仅 version patch+1、build、releasenotes 前置本条说明（旧说明保留，wol 1.2.1/ikuaimcp 1.1.1 含此前未推送的 1.2.0/1.1.0 内容；ikuaimcp metadata 缩进顺带与全源统一为 4 空格）。
+- 本地验证：脚本 `--check` 0/53 过期、重复运行 0 改动；抽 wol/guestqr/ipv6multi/openclash 实际打包 ipk，包内 index.html 含新样式、版本/build 正确。宿主 plugin.css/element.css 不在本仓库，深色与卡片效果未真机验证，待测试机升级后看浅/深两态与窄屏；若爱快宿主界面本身浅色而系统深色，管理页会呈深色卡片，不合意可改手动开关。
+
 ### singbox / homeproxy 大包拆分（1.1.2）
 
 - singbox（原 ipk 约 38MB）、homeproxy（原 ipk 约 32MB）核心二进制改安装时下载，与 alist/tailscale/honk/clash/openclash 同机制：binary.json 核心条目加 `install_time`，安装/升级时 `fetch-binary.sh` 优先局域网镜像缓存、上游官方兜底，sha256 校验、失败回滚不留残；开机不下载，核心缺失只记日志不自启。homeproxy 的 mihomo 与 clash/openclash 同版本同 sha256，共用镜像缓存。管理页与插件描述注明【安装需联网】（sing-box 约 31MB、mihomo 约 25MB）。

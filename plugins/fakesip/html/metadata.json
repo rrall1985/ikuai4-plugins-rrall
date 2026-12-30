@@ -2,11 +2,11 @@
     "name": "fakesip",
     "alias": "FakeSIP伪装",
     "manufacturer": "rrall",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "external",
     "description": "FakeSIP（官方二进制 0.9.1）：用 NFQUEUE 把 UDP 流量伪装成 SIP。需要内核 NFQUEUE 支持，爱快内核未真机验证；开启后注意观察 CPU 与断流，异常立即停止。工作网卡填 WAN 接口名。",
-    "releasenotes": "管理页表单化：工作网卡下拉（含全部/自定义）、方向模式、IP 版本、TTL，高级文本双向同步；启动强制 -z iptables（爱快无 nftables）。",
-    "build": "202612301600",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：工作网卡下拉（含全部/自定义）、方向模式、IP 版本、TTL，高级文本双向同步；启动强制 -z iptables（爱快无 nftables）。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

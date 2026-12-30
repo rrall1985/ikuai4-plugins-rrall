@@ -2,11 +2,11 @@
     "name": "dae",
     "alias": "dae透明代理（实验）",
     "manufacturer": "rrall",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "external",
     "description": "⚠实验性/可能断网：dae eBPF 透明代理（官方 2.1.3）。官方最低内核 5.17，爱快内核 5.10.194 低于要求且无 nftables，大概率启动失败，未真机验证。默认关、默认配置不绑接口且 fallback direct。仅在测试机/有带外管理时尝试，失败立即停止，必要时重启路由器恢复。geoip/geosite 已随包打包。",
-    "releasenotes": "管理页表单化：fallback 模式、LAN 接口下拉、dial_mode、日志级别、tproxy 端口表单，与 config.dae 高级文本双向同步；保存 dae validate 不过不落盘。实验警告保留。",
-    "build": "202612301600",
+    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：fallback 模式、LAN 接口下拉、dial_mode、日志级别、tproxy 端口表单，与 config.dae 高级文本双向同步；保存 dae validate 不过不落盘。实验警告保留。",
+    "build": "202612310636",
     "compatibility": [
         "x86_64"
     ],

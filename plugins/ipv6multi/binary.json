@@ -1,0 +1,16 @@
+{
+    "downloads": [
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/radvd-2.19-r4.apk",
+            "sha256": "e7f0f35aef2232b9482486b9357908c8dcfac6b77f9d14dd735ffbe42b69f25e",
+            "members": [{"member": "usr/sbin/radvd", "dest": "bin/radvd"}]
+        },
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/musl-1.2.5-r4.apk",
+            "sha256": "b255cdcf4f64eb301f4dbd40d1fbdc0fcb021613b3f0d124a41eeff62e2bc7d8",
+            "members": [{"member": "lib/ld-musl-x86_64.so.1", "dest": "bin/lib/ld-musl-x86_64.so.1"}]
+        }
+    ],
+    "version": "radvd 2.19 (Alpine musl)",
+    "note": "radvd from Alpine official repo, sha256 verified at build, run via bundled musl loader; not committed."
+}

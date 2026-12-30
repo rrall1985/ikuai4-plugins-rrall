@@ -66,6 +66,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | notify | 通知中心（自实现，Bark/企业微信/Telegram），18085 需 token，守护默认不启动 |
 | logcenter | 日志中心（自实现，只读），18086 需 token |
 | wanselect | 多WAN测速选线（自实现），18087 需 token，自动切路由默认关 |
+| ipv6multi | IPv6多线（自实现）：多WAN/多拨前缀探测、LAN多前缀SLAAC(内置radvd)、源前缀策略路由，负载/主备/按设备，默认关 |
 | singbox | sing-box 1.14.12 官方，7891/9091 zashboard |
 | homeproxy | HomeProxy 分流面板（自实现 mihomo），7892/9092 |
 | adguard_rules | AdGuard 规则源管理（自实现），合并去重+可选推送 AGH |

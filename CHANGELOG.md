@@ -4,6 +4,12 @@
 
 ## 2026-12-30
 
+### ikuaimcp MCP 服务（首版 1.0.0）
+
+- 新增 ikuaimcp：原生 MCP/HTTP API（自实现 bash+socat，无需 Python；工具目录借鉴 gxxHuang/ikuai-mcp-server MIT，未抄代码）。只绑 LAN 18088（避开现有插件端口），`POST /mcp` JSON-RPC MCP（initialize/ping/tools/list/tools/call）+ `GET /status`，令牌必填（至少 12 位），默认不启动、配置持久权限 600。
+- 只读工具：system_status、online_devices（ARP/DHCP 租约）、log_tail、wan_status、plugin_list、route_table。写工具 plugin_restart/plugin_stop/clear_arp_cache 默认关，开启后仍须 `confirm=true`、令牌至少 16 位，并记审计日志；不提供 iptables 清规则类工具，避免误伤爱快转发/NAT。
+- 本地 mock 验证：`bash tests/ikuaimcp-test.sh`（socat 起服务打真实 HTTP，含鉴权/写门控/set_config 校验）。
+
 ### 面板 UI 三选一（clash/openclash 1.2.0、singbox/homeproxy 1.1.0）
 
 - clash、openclash、singbox、homeproxy 新增 MetaCubeXD（中文友好）与 yacd-meta（轻量中文）两个官方 UI，与原 zashboard 并列打包；管理页下拉选择，保存后重启生效，选择持久保存，默认仍 zashboard。

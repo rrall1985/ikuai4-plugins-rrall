@@ -1,0 +1,150 @@
+#!/bin/bash
+# socat EXEC handler: one HTTP request per connection.
+#   POST /mcp    JSON-RPC 2.0 MCP (initialize / ping / tools/list / tools/call)
+#   GET  /status simple HTTP status JSON
+# Auth (all endpoints): Authorization: Bearer <token> | X-API-Token: <token>
+#                      | ?token=<token>   (token = OPT in config, required)
+[ -n "$EXT_PLUGIN_INSTALL_DIR" ] || . /etc/mnt/plugins/configs/config.sh 2>/dev/null
+PLUGIN_DIR=${PLUGIN_DIR:-$EXT_PLUGIN_INSTALL_DIR/ikuaimcp}
+CONFIG_DIR=${CONFIG_DIR:-$EXT_PLUGIN_CONFIG_DIR/ikuaimcp}
+LOG_DIR=${LOG_DIR:-$EXT_PLUGIN_LOG_DIR/ikuaimcp}
+[ -f "$CONFIG_DIR/config.sh" ] && . "$CONFIG_DIR/config.sh" 2>/dev/null
+PORT=${PORT:-18088}; WRITE=${WRITE:-no}
+. "$PLUGIN_DIR/script/lib.sh"
+
+respond() { # STATUS CONTENT_TYPE BODY
+    local len=$(printf %s "$3" | wc -c)
+    printf 'HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %s\r\nMcp-Session-Id: ikuaimcp-stateless\r\nConnection: close\r\n\r\n%s' \
+        "$1" "$2" "$len" "$3"
+}
+respond_json() { respond "$1" "application/json" "$2"; }
+rpc_result() { # ID RESULT_JSON
+    respond_json "200 OK" "{\"jsonrpc\":\"2.0\",\"id\":$1,\"result\":$2}"
+}
+rpc_error() { # ID CODE MESSAGE
+    respond_json "200 OK" "{\"jsonrpc\":\"2.0\",\"id\":$1,\"error\":{\"code\":$2,\"message\":$(jstr "$3")}}"
+}
+
+tools_list_json() {
+    cat <<'JSON'
+{"tools":[
+{"name":"system_status","description":"Router system status: CPU usage/cores, load, memory, uptime, hostname, kernel (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"online_devices","description":"Online devices from ARP table, neighbour table and DHCP leases (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"log_tail","description":"Tail of system log, or of a plugin log when plugin is given (read-only)","inputSchema":{"type":"object","properties":{"lines":{"type":"integer","minimum":1,"maximum":500,"default":100},"plugin":{"type":"string","description":"plugin name, e.g. lucky; omit for system log"}}},"annotations":{"readOnlyHint":true}},
+{"name":"wan_status","description":"WAN/LAN interface status: state, IPv4, MAC, rx/tx bytes, default gateway (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"plugin_list","description":"Installed iKuaiPatch plugins with version, running state and autostart flag (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"route_table","description":"IPv4/IPv6 routing tables (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"plugin_restart","description":"Restart a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
+{"name":"plugin_stop","description":"Stop a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
+{"name":"clear_arp_cache","description":"Flush neighbour/ARP cache of one interface (entries relearn automatically). Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1"},"confirm":{"type":"boolean"}},"required":["device","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}}
+]}
+JSON
+}
+
+call_tool() { # NAME ARGS_JSON -> prints tool JSON, rc!=0 means tool error
+    case "$1" in
+        system_status)    tool_system_status ;;
+        online_devices)   tool_online_devices ;;
+        log_tail)         tool_log_tail "$2" ;;
+        wan_status)       tool_wan_status ;;
+        plugin_list)      tool_plugin_list ;;
+        route_table)      tool_route_table ;;
+        plugin_restart)   tool_plugin_control restart "$2" ;;
+        plugin_stop)      tool_plugin_control stop "$2" ;;
+        clear_arp_cache)  tool_clear_arp_cache "$2" ;;
+        *) printf '{"error":"unknown tool: %s"}' "$(jesc "$1")"; return 1 ;;
+    esac
+}
+
+# ---- read request ----
+IFS=' ' read -r METHOD REQPATH _VER || exit 0
+REQPATH=$(printf %s "$REQPATH" | tr -d '\r')
+CLEN=0; AUTH=""; XTOKEN=""
+while IFS= read -r line; do
+    line=$(printf %s "$line" | tr -d '\r')
+    [ -z "$line" ] && break
+    hname=$(printf %s "${line%%:*}" | tr 'A-Z' 'a-z')
+    hval=$(printf %s "${line#*:}" | sed 's/^[[:space:]]*//')
+    case "$hname" in
+        content-length) CLEN=$hval ;;
+        authorization)  AUTH=$hval ;;
+        x-api-token)    XTOKEN=$hval ;;
+    esac
+done
+case "$CLEN" in ''|*[!0-9]*) CLEN=0;; esac
+if [ "$CLEN" -gt 65536 ]; then
+    respond_json "413 Payload Too Large" '{"ok":false,"error":"request body too large"}'
+    exit 0
+fi
+BODY=""
+[ "$CLEN" -gt 0 ] && BODY=$(head -c "$CLEN")
+
+ROUTE=${REQPATH%%\?*}; QUERY=${REQPATH#*\?}
+[ "$QUERY" = "$REQPATH" ] && QUERY=""
+QTOKEN=$(printf %s "$QUERY" | tr '&' '\n' | sed -n 's/^token=//p' | head -n1)
+TOKEN=""
+case "$AUTH" in [Bb]earer\ *) TOKEN=${AUTH#* };; esac
+[ -n "$TOKEN" ] || TOKEN=$XTOKEN
+[ -n "$TOKEN" ] || TOKEN=$QTOKEN
+
+if [ -z "$OPT" ] || [ "$TOKEN" != "$OPT" ]; then
+    respond_json "401 Unauthorized" '{"ok":false,"error":"unauthorized: valid token required (Authorization: Bearer <token>)"}'
+    exit 0
+fi
+
+case "$METHOD $ROUTE" in
+    "GET /"|"GET /status")
+        respond_json "200 OK" "{\"ok\":true,\"service\":\"ikuaimcp\",\"version\":\"$IKUAIMCP_VERSION\",\"mcp_endpoint\":\"/mcp\",\"write_ops\":$(jbool "$WRITE"),\"system\":$(tool_system_status)}"
+        ;;
+    "GET /mcp")
+        respond_json "405 Method Not Allowed" '{"ok":false,"error":"no SSE stream; POST JSON-RPC to /mcp, or GET /status"}'
+        ;;
+    "POST /"|"POST /mcp")
+        case "$BODY" in
+            '{'*) ;;
+            *) rpc_error null -32700 "parse error: body must be a JSON-RPC object"; exit 0 ;;
+        esac
+        RPC_METHOD=$(jget_str "$BODY" method)
+        ID=$(jget_id "$BODY")
+        PARAMS=$(after_key "$BODY" params)
+        case "$RPC_METHOD" in
+            initialize)
+                PVER=$(jget_str "$PARAMS" protocolVersion)
+                [ -n "$PVER" ] || PVER="2024-11-05"
+                rpc_result "$ID" "{\"protocolVersion\":$(jstr "$PVER"),\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ikuaimcp\",\"version\":\"$IKUAIMCP_VERSION\"},\"instructions\":\"iKuai router MCP (LAN only). Read-only tools by default; write tools need the plugin write switch ON plus confirm=true.\"}"
+                ;;
+            notifications/*)
+                respond "202 Accepted" "application/json" ""
+                ;;
+            ping)
+                rpc_result "$ID" "{}"
+                ;;
+            tools/list)
+                rpc_result "$ID" "$(tools_list_json)"
+                ;;
+            tools/call)
+                TNAME=$(jget_str "$PARAMS" name)
+                ARGS=$(after_key "$PARAMS" arguments)
+                [ -n "$ARGS" ] || ARGS="{}"
+                if [ -z "$TNAME" ]; then
+                    rpc_error "$ID" -32602 "invalid params: params.name required"
+                    exit 0
+                fi
+                OUT=$(call_tool "$TNAME" "$ARGS"); RC=$?
+                [ -n "$OUT" ] || OUT='{"error":"empty tool result"}'
+                ISERR=false; [ $RC -ne 0 ] && ISERR=true
+                rpc_result "$ID" "{\"content\":[{\"type\":\"text\",\"text\":$(jstr "$OUT")}],\"structuredContent\":$OUT,\"isError\":$ISERR}"
+                ;;
+            "")
+                rpc_error "$ID" -32600 "invalid request: method required"
+                ;;
+            *)
+                rpc_error "$ID" -32601 "method not found: $RPC_METHOD"
+                ;;
+        esac
+        ;;
+    *)
+        respond_json "404 Not Found" '{"ok":false,"error":"not found: use GET /status or POST /mcp"}'
+        ;;
+esac
+exit 0

@@ -67,3 +67,9 @@
 | backup（定时备份） | 备份 | 无 | 按间隔把插件配置与探测到的爱快配置 tar 打包到目标目录（建议 NFS 挂载），保留最近 N 份；启动立即备份一次，恢复需手动解包 |
 | dae（dae透明代理）⚠实验 | 代理 | 按配置 | eBPF 透明代理 2.1.3。官方最低内核 5.17，爱快内核 5.10.194 低于要求且无 nftables，**大概率启动失败，未真机验证**。默认关、fallback direct，仅测试机/有带外管理时尝试，失败立即停止，必要时重启恢复 |
 | honk（honk透明代理）⚠实验 | 代理 | 按配置 | 透明代理 v0.1.0-beta.8 预发布版。TC 后端需内核 6.12+，爱快 5.10.194 不满足；默认示例用 TUN 后端，仍未真机验证、可能断网。默认关、fallback direct，仅测试机尝试 |
+
+## 第 6 批：AI / MCP 接口
+
+| 插件 | 类别 | 默认端口 | 说明与注意事项 |
+|---|---|---|---|
+| ikuaimcp（MCP服务） | 接口 | 18088（LAN） | 原生 MCP/HTTP API（自实现 bash+socat，无需 Python；工具目录借鉴 gxxHuang/ikuai-mcp-server MIT，未抄代码）。`POST /mcp` JSON-RPC MCP（initialize/tools/list/tools/call）+ `GET /status`，必须设令牌（Bearer/X-API-Token/?token=，至少 12 位），默认不启动、勿转发公网。只读工具：system_status/online_devices（ARP+DHCP租约）/log_tail/wan_status/plugin_list/route_table；写工具 plugin_restart/plugin_stop/clear_arp_cache 默认关，管理页开启后仍须 `confirm=true` 并记审计日志，开启写操作要求令牌至少 16 位。无 SSE 流（GET /mcp 返回 405），客户端用 Streamable HTTP 无状态模式连接 |

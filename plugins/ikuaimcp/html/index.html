@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>MCP服务</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>MCP服务（ikuaimcp）</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
+       <span v-if="running=='yes'">　MCP 端点：<code>http://{{ ip }}:{{ port }}/mcp</code>　状态端点：<code>http://{{ ip }}:{{ port }}/status</code></span>
+    </p>
+    <p style="color:#888">原生 MCP/HTTP API（自实现，bash+socat）：只绑 LAN，POST /mcp 走 JSON-RPC MCP 协议（initialize / tools/list / tools/call），GET /status 返回状态 JSON。所有请求必须带令牌：<code>Authorization: Bearer &lt;token&gt;</code>（或 X-API-Token 头 / ?token=）。<b>不要把端口转发到公网。</b></p>
+    <p style="color:#888">只读工具：system_status（CPU/内存/运行时间）、online_devices（ARP/DHCP租约）、log_tail、wan_status、plugin_list、route_table。<br>
+    写工具：plugin_restart / plugin_stop / clear_arp_cache —— 下方开关默认关；开启后调用仍须传 <code>confirm=true</code>，且记审计日志。开启写操作要求令牌至少 16 位。</p>
+    <div class="line_edit"><span class="input_tit">端口：</span>
+      <input class="inptText textfield rounded" v-model.number="port" style="width:120px">
+      <span style="color:#888">默认 18088（避开现有插件 18080-18087/18099）</span></div>
+    <div class="line_edit"><span class="input_tit">访问令牌 Token（必填）：</span>
+      <input class="inptText textfield rounded" type="password" v-model="opt" style="width:360px">
+      <span style="color:#888">至少 12 位，字母数字 . _ -</span></div>
+    <div class="line_edit"><span class="input_tit">写操作开关：</span>
+      <el-switch v-model="write_ops" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#c00" v-if="write_ops=='yes'">已开启：持有令牌者可重启/停止插件、清 ARP 缓存（仍需 confirm=true）</span>
+      <span style="color:#888" v-else>关闭（推荐）：只有只读工具可用</span></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <a v-if="running=='yes'" class="btn margin-l-10" :href="svcUrl" target="_blank">打开状态端点</a>
+    </div>
+    <div style="margin-top:16px"><div class="line_edit"><span class="input_tit">连接示例（Muse / MCP 客户端，Streamable HTTP）：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ example }}</pre></div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:18088,autostart:'no',write_ops:'no',ip:'',opt:'',log_text:''},
+  computed:{
+    svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/status?token='+encodeURIComponent(this.opt);},
+    example(){
+      var host=this.ip||location.hostname;
+      return 'MCP URL: http://'+host+':'+this.port+'/mcp\n'
+        +'Header:  Authorization: Bearer <你的Token>\n\n'
+        +'curl -H "Authorization: Bearer <你的Token>" http://'+host+':'+this.port+'/status\n'
+        +'curl -X POST http://'+host+':'+this.port+'/mcp \\\n'
+        +'  -H "Authorization: Bearer <你的Token>" -H "Content-Type: application/json" \\\n'
+        +'  -d \'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\'';
+    }
+  },
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_ikuaimcp',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    validate(){
+      if(!/^\d+$/.test(String(this.port))||+this.port<1024||+this.port>65535)return '端口须为 1024-65535';
+      if(['yes','no'].indexOf(this.autostart)<0)return '自启参数不合法';
+      if(['yes','no'].indexOf(this.write_ops)<0)return '写操作开关不合法';
+      if(!this.opt)return '访问令牌 Token 必填';
+      if(!/^[A-Za-z0-9._-]{12,}$/.test(this.opt))return '令牌至少 12 位，只允许字母数字 . _ -';
+      if(this.write_ops==='yes'&&this.opt.length<16)return '开启写操作时令牌至少 16 位';
+      return '';
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart;
+      this.write_ops=d.write_ops||'no'; this.ip=d.ip; this.opt=d.opt||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+    });},
+    save(){
+      var err=this.validate(); if(err){this.$message.error(err);return;}
+      var p={port:this.port,autostart:this.autostart,write_ops:this.write_ops,opt:this.opt};
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
+  }
+});
+</script>
+</body>
+</html>

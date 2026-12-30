@@ -45,6 +45,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | fakesip | FakeSIP 0.9.1，NFQUEUE 伪装（内核支持未真机验证） |
 | socat | TCP 端口转发（系统 socat），目标支持 IPv6 |
 | extapi | 扩展 API（自实现只读状态接口），LAN 18099，必须设令牌 |
+| ikuaimcp | MCP 服务（自实现 bash+socat），LAN 18088 必须设令牌，POST /mcp JSON-RPC MCP + GET /status，只读工具默认开、写操作默认关需 confirm=true |
 | tailcat | Tailcat 0.8.0，暴露本地端口，地址即凭证 |
 | syslog | 日志 UDP 推送（自实现） |
 | pppoe_scan | PPPoE 扫描（系统 pppoe-discovery） |

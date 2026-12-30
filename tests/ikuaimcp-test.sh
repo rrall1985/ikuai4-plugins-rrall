@@ -1,0 +1,121 @@
+#!/bin/bash
+# Local mock test for ikuaimcp: runs handler.sh behind socat on 127.0.0.1
+# with fake plugin/config/log dirs, exercises MCP initialize/tools/list/
+# tools/call + auth + write gating. Usage: bash tests/ikuaimcp-test.sh
+set -u
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+PORT=${IKUAIMCP_TEST_PORT:-18088}
+TOKEN="test-token-1234567890"
+TMP=$(mktemp -d)
+SOCAT_PID=""
+cleanup() { [ -n "$SOCAT_PID" ] && kill "$SOCAT_PID" 2>/dev/null; rm -rf "$TMP"; }
+trap cleanup EXIT
+
+mkdir -p "$TMP/install/demo/html" "$TMP/install/demo/script" \
+         "$TMP/config/ikuaimcp" "$TMP/config/demo" \
+         "$TMP/log/ikuaimcp" "$TMP/log/demo"
+cat > "$TMP/install/demo/html/metadata.json" <<'EOF'
+{"name":"demo","alias":"演示插件","version":"9.9.9"}
+EOF
+cat > "$TMP/install/demo/script/service.sh" <<'EOF'
+#!/bin/bash
+echo "demo $1 ok"
+EOF
+chmod +x "$TMP/install/demo/script/service.sh"
+printf 'AUTOSTART=yes\n' > "$TMP/config/demo/config.sh"
+sleep 30 & DEMO_PID=$!
+echo $DEMO_PID > "$TMP/log/demo/demo.pid"
+printf 'line1\nline2 "quoted" \\ backslash\nline3\n' > "$TMP/log/demo/demo.log"
+printf '1893456000 aa:bb:cc:dd:ee:ff 192.168.2.50 myphone 01:aa\n' > "$TMP/leases"
+printf "PORT=%s\nAUTOSTART=no\nWRITE=no\nOPT='%s'\n" "$PORT" "$TOKEN" > "$TMP/config/ikuaimcp/config.sh"
+chmod 600 "$TMP/config/ikuaimcp/config.sh"
+
+export PLUGIN_DIR="$REPO/plugins/ikuaimcp" CONFIG_DIR="$TMP/config/ikuaimcp" \
+       LOG_DIR="$TMP/log/ikuaimcp" LAN_IP=127.0.0.1 \
+       EXT_PLUGIN_INSTALL_DIR="$TMP/install" EXT_PLUGIN_CONFIG_DIR="$TMP/config" \
+       EXT_PLUGIN_LOG_DIR="$TMP/log" IKUAIMCP_LEASE_FILES="$TMP/leases"
+socat "TCP-LISTEN:$PORT,bind=127.0.0.1,reuseaddr,fork" \
+      "EXEC:$REPO/plugins/ikuaimcp/script/handler.sh" >"$TMP/socat.log" 2>&1 &
+SOCAT_PID=$!
+sleep 1
+kill -0 "$SOCAT_PID" 2>/dev/null || { echo "FAIL socat did not start"; cat "$TMP/socat.log"; exit 1; }
+
+BASE="http://127.0.0.1:$PORT"
+fail=0
+check() { # name python-expr-on-d   (JSON on stdin)
+    if python3 -c "import sys,json; d=json.load(sys.stdin); assert ($2), d" 2>/tmp/ikuaimcp-check.err; then
+        echo "ok   $1"
+    else
+        echo "FAIL $1"; cat /tmp/ikuaimcp-check.err; fail=1
+    fi
+}
+rpc() { curl -s -X POST "$BASE/mcp" -H "Authorization: Bearer $TOKEN" \
+             -H 'Content-Type: application/json' -d "$1"; }
+call() { rpc "{\"jsonrpc\":\"2.0\",\"id\":$2,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$3}}"; }
+
+echo "-- auth"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/status")
+[ "$code" = 401 ] && echo "ok   no token -> 401" || { echo "FAIL no token -> $code"; fail=1; }
+code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer wrong-token-000" "$BASE/status")
+[ "$code" = 401 ] && echo "ok   bad token -> 401" || { echo "FAIL bad token -> $code"; fail=1; }
+
+echo "-- GET /status"
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/status" | \
+  check "status ok+system" "d['ok'] and d['service']=='ikuaimcp' and d['write_ops']==False and d['system']['mem_total_kb']>0 and 'cpu_used_pct' in d['system']"
+curl -s "$BASE/status?token=$TOKEN" | check "status via ?token=" "d['ok']"
+
+echo "-- MCP initialize / ping / tools/list"
+rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mock","version":"0"}}}' | \
+  check "initialize" "d['id']==1 and d['result']['protocolVersion']=='2025-03-26' and d['result']['serverInfo']['name']=='ikuaimcp'"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/mcp" -H "Authorization: Bearer $TOKEN" \
+        -d '{"jsonrpc":"2.0","method":"notifications/initialized"}')
+[ "$code" = 202 ] && echo "ok   notification -> 202" || { echo "FAIL notification -> $code"; fail=1; }
+rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | \
+  check "tools/list 9 tools" "len(d['result']['tools'])==9 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','plugin_restart'}"
+
+echo "-- read-only tools/call"
+call system_status 3 '{}' | check "system_status" "not d['result']['isError'] and d['result']['structuredContent']['uptime_s']>0"
+call online_devices 4 '{}' | check "online_devices dhcp lease" "d['result']['structuredContent']['dhcp_leases'][0]['hostname']=='myphone'"
+call log_tail 5 '{"plugin":"demo","lines":2}' | check "log_tail plugin" "'line3' in d['result']['structuredContent']['text']"
+call wan_status 6 '{}' | check "wan_status" "'interfaces' in d['result']['structuredContent']"
+call plugin_list 7 '{}' | check "plugin_list demo running" "any(p['name']=='demo' and p['running'] and p['version']=='9.9.9' for p in d['result']['structuredContent']['plugins'])"
+call route_table 8 '{}' | check "route_table" "'ipv4' in d['result']['structuredContent']"
+call no_such_tool 9 '{}' | check "unknown tool isError" "d['result']['isError']"
+rpc '{"jsonrpc":"2.0","id":10,"method":"bogus/method"}' | check "unknown method -32601" "d['error']['code']==-32601"
+
+echo "-- write gating (WRITE=no)"
+call plugin_restart 11 '{"name":"demo","confirm":true}' | \
+  check "write disabled" "d['result']['isError'] and 'disabled' in d['result']['structuredContent']['error']"
+
+echo "-- write gating (WRITE=yes, confirm required)"
+printf "PORT=%s\nAUTOSTART=no\nWRITE=yes\nOPT='%s'\n" "$PORT" "$TOKEN" > "$TMP/config/ikuaimcp/config.sh"
+call plugin_restart 12 '{"name":"demo"}' | \
+  check "missing confirm rejected" "d['result']['isError'] and 'confirm=true' in d['result']['structuredContent']['error']"
+call plugin_restart 13 '{"name":"demo","confirm":true}' | \
+  check "plugin_restart demo ok" "not d['result']['isError'] and 'demo restart ok' in d['result']['structuredContent']['output']"
+call plugin_restart 14 '{"name":"ikuaimcp","confirm":true}' | \
+  check "self restart refused" "d['result']['isError']"
+call clear_arp_cache 15 '{"device":"no_such_iface0","confirm":true}' | \
+  check "clear_arp_cache bad device" "d['result']['isError']"
+grep -q 'EXEC plugin_restart name=demo' "$TMP/log/ikuaimcp/audit.log" \
+  && echo "ok   audit log written" || { echo "FAIL audit log"; fail=1; }
+
+echo "-- set_config validation (service.sh)"
+(
+    . "$REPO/plugins/ikuaimcp/script/service.sh"
+    port=18088 autostart=no write_ops=no opt="short" set_config 2>/dev/null \
+        && { echo "FAIL short token accepted"; exit 1; }
+    port=18088 autostart=no write_ops=yes opt="twelvechars1" set_config 2>/dev/null \
+        && { echo "FAIL write_ops with 12-char token accepted"; exit 1; }
+    port=80 autostart=no write_ops=no opt="long-enough-token-1" set_config 2>/dev/null \
+        && { echo "FAIL privileged port accepted"; exit 1; }
+    port=18088 autostart=no write_ops=yes opt="long-enough-token-1" set_config \
+        || { echo "FAIL valid set_config rejected"; exit 1; }
+    [ "$(stat -c %a "$CONFIG_FILE")" = 600 ] || { echo "FAIL config not 600"; exit 1; }
+    grep -q '^WRITE=yes$' "$CONFIG_FILE" || { echo "FAIL WRITE not persisted"; exit 1; }
+    echo "ok   set_config validation + 600 persistence"
+) || fail=1
+
+kill $DEMO_PID 2>/dev/null
+[ $fail -eq 0 ] && echo "ALL PASS" || echo "SOME FAILED"
+exit $fail

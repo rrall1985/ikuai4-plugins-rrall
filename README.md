@@ -69,3 +69,13 @@ ipk 命名与框架 `plugin_pgstore.sh` 约定一致：
    `python3 build.py --out /tmp/ghpages`，在该目录 `git init -b gh-pages` 后强推。
 
 注意：插件 install.sh 以 root 执行，本源只放自己审计过的插件，不放敏感信息。
+
+## 图标来源
+
+以下插件图标取自上游官方 GitHub 组织/项目头像（商标归各自项目所有，仅作插件识别）：
+adguard（AdguardTeam）、clash/openclash（MetaCubeX，openclash 加橙色角标区分）、
+easytier（EasyTier）、lucky（gdy666）、smartdns（smartdns）、socks5（go-gost）、
+tailscale（tailscale）、zerotier（zerotier）。
+其余插件（ddnstod、extapi、fakesip、frpc、frps、linkease、msd_lite、npc、nps、
+openp2p、pppoe_scan、socat、syslog、tailcat、ttyd、upsnap、vidblock、vlmcsd、
+vnt、vnts）无合适官方图标，为本源自绘同风格图标。

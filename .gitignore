@@ -1,3 +1,4 @@
 build/
-plugins/*/bin/ttyd
+plugins/*/bin/
+plugins/*/html/logo.png
 __pycache__/

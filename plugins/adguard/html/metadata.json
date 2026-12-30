@@ -1,0 +1,17 @@
+{
+    "name": "adguard",
+    "alias": "AdGuard Home",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "AdGuard Home（官方二进制 v1.0.3）：DNS 广告过滤。管理页默认 3000（只绑 LAN）。注意：首次向导里 DNS 监听端口默认 53 会与爱快自带 DNS 冲突，请改成 5353 等空闲端口，或先停用爱快 DNS 再用 53。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202612300900",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

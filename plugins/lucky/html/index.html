@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>Lucky（万吉）</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>Lucky（万吉）</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
+       <span v-if="running=='yes'">　<a :href="svcUrl" target="_blank">打开管理页面 {{ svcUrl }}</a></span>
+    </p>
+    <p style="color:#888">Lucky 万吉（官方二进制 3.5.0）：DDNS、端口转发、反向代理、STUN、ACME、WOL 等。管理端口默认 16601，配置持久保存。Lucky 自身监听所有网卡，请勿把管理端口转发到公网，首次登录后请改默认密码。</p>
+    <div class="line_edit"><span class="input_tit">端口：</span>
+      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:16601,autostart:'no',ip:'',config_text:''},
+  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_lucky',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart};
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
+  }
+});
+</script>
+</body>
+</html>

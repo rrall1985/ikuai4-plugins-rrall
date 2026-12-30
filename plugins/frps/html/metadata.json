@@ -1,0 +1,17 @@
+{
+    "name": "frps",
+    "alias": "frps 服务端",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "frp 服务端 frps（官方二进制 0.73.0）：内网穿透服务端，默认监听 7000，配置为 TOML 文本。服务端会监听所有网卡，务必设置 auth.token 并只在可信网络/做好防火墙时启用。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202612300900",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

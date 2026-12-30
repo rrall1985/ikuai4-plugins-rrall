@@ -1,0 +1,32 @@
+{
+    "url": "https://github.com/smartdns/smartdns/releases/download/Release48.5/smartdns.1.2026.11.20-0147.x86_64-linux-all.tar.gz",
+    "sha256": "0ca6c0fbde2a2dfa3f01c7ace88b894bc09cd7ff63e49315ab0070da0421a55c",
+    "members": [
+        {
+            "member": "smartdns/usr/local/lib/smartdns/smartdns",
+            "dest": "bin/smartdns"
+        },
+        {
+            "member": "smartdns/usr/local/lib/smartdns/smartdns_ui.so",
+            "dest": "bin/smartdns_ui.so"
+        },
+        {
+            "member": "smartdns/usr/local/lib/smartdns/lib/ld-musl-x86_64.so.1",
+            "dest": "bin/lib/ld-musl-x86_64.so.1"
+        },
+        {
+            "member": "smartdns/usr/local/lib/smartdns/lib/ld-linux.so",
+            "dest": "bin/lib/ld-linux.so"
+        },
+        {
+            "member": "smartdns/usr/local/lib/smartdns/lib/libc.so",
+            "dest": "bin/lib/libc.so"
+        },
+        {
+            "member": "smartdns/usr/local/lib/smartdns/lib/libgcc_s.so.1",
+            "dest": "bin/lib/libgcc_s.so.1"
+        }
+    ],
+    "version": "Release48.5",
+    "note": "Official smartdns linux-all tarball; archive sha256 verified at build, binary+musl libs extracted, not committed."
+}

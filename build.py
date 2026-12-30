@@ -4,6 +4,8 @@ Pure stdlib. Usage: python3 build.py [--out DIR] [--plugins DIR]
 Plugin layout: plugins/<name>/html/metadata.json (+index.html,logo.png),
 install.sh, uninstall.sh, script/, bin/...
 Optional plugins/<name>/binary.json {url,sha256,dest}: downloaded+verified at build.
+For upstream .tar.gz releases use {url,sha256,members:[{member,dest},...]}:
+the archive sha256 is verified, then each member is extracted to dest.
 ipk naming (framework plugin_pgstore.sh): compatibility contains "all" ->
   ipk/plugin-<name>-v<version>-Build<build>.ipk
 else per arch -> ipk/plugin-<name>-<arch>-v<version>-Build<build>.ipk
@@ -15,20 +17,40 @@ def fetch_binary(pdir):
     if not os.path.exists(spec_path):
         return
     spec = json.load(open(spec_path, encoding="utf-8"))
-    dest = os.path.join(pdir, spec["dest"])
-    if os.path.exists(dest):
-        data = open(dest, "rb").read()
-        if hashlib.sha256(data).hexdigest() == spec["sha256"]:
-            return
-        print(f"binary hash mismatch, refetching {dest}")
+    members = spec.get("members")
+    if not members:
+        dest = os.path.join(pdir, spec["dest"])
+        if os.path.exists(dest):
+            data = open(dest, "rb").read()
+            if hashlib.sha256(data).hexdigest() == spec["sha256"]:
+                return
+            print(f"binary hash mismatch, refetching {dest}")
+    elif all(os.path.exists(os.path.join(pdir, m["dest"])) for m in members):
+        return
     print(f"downloading {spec['url']}")
-    data = urllib.request.urlopen(spec["url"], timeout=60).read()
+    data = urllib.request.urlopen(spec["url"], timeout=120).read()
     digest = hashlib.sha256(data).hexdigest()
     if digest != spec["sha256"]:
         sys.exit(f"sha256 mismatch for {spec['url']}: {digest} != {spec['sha256']}")
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    open(dest, "wb").write(data)
-    os.chmod(dest, 0o755)
+    if not members:
+        dest = os.path.join(pdir, spec["dest"])
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(data)
+        os.chmod(dest, 0o755)
+        return
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+        names = {n.lstrip("./"): n for n in tf.getnames()}
+        for m in members:
+            key = m["member"].lstrip("./")
+            if key not in names:
+                sys.exit(f"{spec['url']}: member {m['member']} not in archive")
+            src = tf.extractfile(names[key])
+            if src is None:
+                sys.exit(f"{spec['url']}: member {m['member']} is not a file")
+            dest = os.path.join(pdir, m["dest"])
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            open(dest, "wb").write(src.read())
+            os.chmod(dest, 0o755)
 
 def add_tree(tf, pdir):
     for base, dirs, files in os.walk(pdir):

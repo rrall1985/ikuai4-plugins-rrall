@@ -1,0 +1,17 @@
+{
+    "name": "lucky",
+    "alias": "Lucky（万吉）",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "Lucky 万吉（官方二进制 3.5.0）：DDNS、端口转发、反向代理、STUN、ACME、WOL 等。管理端口默认 16601，配置持久保存。Lucky 自身监听所有网卡，请勿把管理端口转发到公网，首次登录后请改默认密码。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202612300900",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

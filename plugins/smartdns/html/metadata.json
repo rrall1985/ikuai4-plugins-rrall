@@ -1,0 +1,17 @@
+{
+    "name": "smartdns",
+    "alias": "SmartDNS",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "SmartDNS（官方二进制 Release48.5，自带 musl 运行时）：本地 DNS 加速/分流，默认监听 LAN 6053（避开爱快 53 端口），配置文本在插件页编辑。把客户端或爱快上游 DNS 指向 LAN地址:6053 使用。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202612300900",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

@@ -31,6 +31,18 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | vnts | VNTS 服务端 vnts2 2.0.9，服务 29872/Web 29871，TOML 配置 |
 | openp2p | OpenP2P 3.25.11，节点名+Token，共享带宽默认 0 |
 
+| socks5 | SK5代理（gost 3.3.3 实现 SOCKS5 服务端），LAN 1080，必须设用户名密码 |
+| upsnap | UpSnap 5.7.7 网络唤醒，LAN 8090 |
+| msd_lite | 组播转 HTTP（系统 udpxy 实现），LAN 4022 |
+| fakesip | FakeSIP 0.9.1，NFQUEUE 伪装（内核支持未真机验证） |
+| socat | TCP 端口转发（系统 socat），目标支持 IPv6 |
+| extapi | 扩展 API（自实现只读状态接口），LAN 18099，必须设令牌 |
+| tailcat | Tailcat 0.8.0，暴露本地端口，地址即凭证 |
+| syslog | 日志 UDP 推送（自实现） |
+| pppoe_scan | PPPoE 扫描（系统 pppoe-discovery） |
+| vidblock | 视频域名拦截（自实现 iptables） |
+| vlmcsd | KMS 服务 svn1113，1688，仅自有设备测试 |
+
 ## 结构
 
 - `plugins/<name>/html/metadata.json` 插件元数据（name/alias/version/build/compatibility 等）

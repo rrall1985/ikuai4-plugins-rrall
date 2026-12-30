@@ -1,0 +1,17 @@
+{
+    "name": "socks5",
+    "alias": "SK5代理",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "SOCKS5 代理服务（go-gost 官方静态二进制 3.3.3 实现）：只绑 LAN 地址、必须设用户名密码。注：原 SK5分流的策略分流请用爱快自带流控/分流配合，本插件只提供 SOCKS5 服务端。",
+    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+    "build": "202612300940",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

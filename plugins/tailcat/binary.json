@@ -1,0 +1,13 @@
+{
+    "url": "https://github.com/tailscale/tailcat/releases/download/v0.8.0/tailcat_0.8.0_linux_amd64.tar.gz",
+    "sha256": "46a243659c28249f42702ecad4af136a388d5c8f7a77a7eaaa77f98495d5ba61",
+    "archive": "tar.gz",
+    "members": [
+        {
+            "member": "tailcat",
+            "dest": "bin/tailcat"
+        }
+    ],
+    "version": "0.8.0",
+    "note": "Official tailscale/tailcat release; sha256 from official checksums.txt. Member name assumed goreleaser layout (local download blocked, CI build verifies)."
+}

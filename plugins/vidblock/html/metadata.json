@@ -1,0 +1,17 @@
+{
+    "name": "vidblock",
+    "alias": "视频拦截",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "视频域名拦截（自实现）：下方每行填一个要拦截的域名，启动时解析为 IP 并用 iptables 丢弃转发流量，停止时清除。基于 IP 拦截，域名 IP 变化需重启插件刷新；CDN 共享 IP 可能误伤。",
+    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+    "build": "202612300940",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

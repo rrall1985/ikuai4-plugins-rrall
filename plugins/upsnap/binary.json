@@ -1,0 +1,13 @@
+{
+    "url": "https://github.com/seriousm4x/UpSnap/releases/download/5.7.7/UpSnap_5.7.7_linux_amd64.zip",
+    "sha256": "296c24362209cc42a5f60690a979276374ad8288da3a511fff887d5241b4b7c4",
+    "archive": "zip",
+    "members": [
+        {
+            "member": "upsnap",
+            "dest": "bin/upsnap"
+        }
+    ],
+    "version": "5.7.7",
+    "note": "Official seriousm4x/UpSnap release zip; sha256 matches official checksums.txt."
+}

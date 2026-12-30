@@ -1,0 +1,13 @@
+{
+    "url": "https://github.com/Wind4/vlmcsd/releases/download/svn1113/binaries.tar.gz",
+    "sha256": "a084514ca2a016e2cbbb0471ae0d833e1e7487f8c2b8188d5c8efce8cad455ec",
+    "archive": "tar.gz",
+    "members": [
+        {
+            "member": "binaries/Linux/intel/static/vlmcsd-x64-musl-static",
+            "dest": "bin/vlmcsd"
+        }
+    ],
+    "version": "svn1113",
+    "note": "Official Wind4/vlmcsd release binaries; sha256 computed from official asset at packaging time."
+}

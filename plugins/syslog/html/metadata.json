@@ -1,0 +1,17 @@
+{
+    "name": "syslog",
+    "alias": "日志推送",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "日志推送（自实现）：把系统日志 /var/log/messages 实时以 UDP 推送到接收服务器。目标填接收端地址:端口。",
+    "releasenotes": "首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+    "build": "202612300940",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

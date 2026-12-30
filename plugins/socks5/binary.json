@@ -1,0 +1,13 @@
+{
+    "url": "https://github.com/go-gost/gost/releases/download/v3.3.3/gost_3.3.3_linux_amd64.tar.gz",
+    "sha256": "f4c1255dc892a7014c0ad6e5f1c3573108f7bea4403f04f21873406ab58aa666",
+    "archive": "tar.gz",
+    "members": [
+        {
+            "member": "gost",
+            "dest": "bin/gost"
+        }
+    ],
+    "version": "3.3.3",
+    "note": "Official go-gost/gost static release; sha256 computed from official asset at packaging time."
+}

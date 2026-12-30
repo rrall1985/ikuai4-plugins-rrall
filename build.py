@@ -77,7 +77,13 @@ def _fetch_one(pdir, spec):
     for m in members:
         key = m["member"].lstrip("./")
         if key not in files:
-            sys.exit(f"{spec['url']}: member {m['member']} not in archive")
+            # fallback: unique file with same basename (goreleaser layout variance)
+            base = os.path.basename(key)
+            cands = [k for k in files if os.path.basename(k) == base]
+            if len(cands) == 1:
+                key = cands[0]
+            else:
+                sys.exit(f"{spec['url']}: member {m['member']} not in archive")
         val = files[key]
         hops = 0
         while isinstance(val, tuple) and hops < 5:  # resolve symlink inside archive

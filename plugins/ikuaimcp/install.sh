@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 PLUGIN_NAME="ikuaimcp"
 . /etc/mnt/plugins/configs/config.sh 2>/dev/null
 PLUGIN_DIR="$EXT_PLUGIN_INSTALL_DIR/$PLUGIN_NAME"

@@ -1,10 +1,10 @@
-#!/bin/bash
+#!/bin/sh
 # socat EXEC handler: one HTTP request per connection.
 #   POST /mcp    JSON-RPC 2.0 MCP (initialize / ping / tools/list / tools/call)
 #   GET  /status simple HTTP status JSON
 # Auth (all endpoints): Authorization: Bearer <token> | X-API-Token: <token>
 #                      | ?token=<token>   (token = OPT in config, required)
-[ -n "$EXT_PLUGIN_INSTALL_DIR" ] || . /etc/mnt/plugins/configs/config.sh 2>/dev/null
+[ -n "$EXT_PLUGIN_INSTALL_DIR" ] || { [ -f /etc/mnt/plugins/configs/config.sh ] && . /etc/mnt/plugins/configs/config.sh; }
 PLUGIN_DIR=${PLUGIN_DIR:-$EXT_PLUGIN_INSTALL_DIR/ikuaimcp}
 CONFIG_DIR=${CONFIG_DIR:-$EXT_PLUGIN_CONFIG_DIR/ikuaimcp}
 LOG_DIR=${LOG_DIR:-$EXT_PLUGIN_LOG_DIR/ikuaimcp}

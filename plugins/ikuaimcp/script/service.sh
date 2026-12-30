@@ -1,6 +1,6 @@
 #!/bin/bash /etc/ikcommon
 PLUGIN_NAME="ikuaimcp"
-. /etc/mnt/plugins/configs/config.sh 2>/dev/null
+[ -f /etc/mnt/plugins/configs/config.sh ] && . /etc/mnt/plugins/configs/config.sh
 PLUGIN_DIR="$EXT_PLUGIN_INSTALL_DIR/$PLUGIN_NAME"
 CONFIG_DIR="$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME"
 LOG_DIR="$EXT_PLUGIN_LOG_DIR/$PLUGIN_NAME"
@@ -20,10 +20,53 @@ lan_ip() {
     done
     ip -4 addr show scope global 2>/dev/null | awk '/inet /{sub(/\/.*/,"",$2); print $2; exit}'
 }
+# Real socat pid by listen port. setsid may fork, so $! after setsid is
+# NOT reliably the socat pid; never trust it for kill/liveness.
+socat_pid() {
+    local p=${1:-$PORT} pid=""
+    if command -v pgrep >/dev/null 2>&1; then
+        pid=$(pgrep -f "TCP-LISTEN:$p," 2>/dev/null | head -n 1)
+        [ -n "$pid" ] || pid=$(pgrep -f "socat.*TCP-LISTEN:$p" 2>/dev/null | head -n 1)
+    fi
+    if [ -z "$pid" ]; then
+        pid=$(ps w 2>/dev/null | grep "[s]ocat.*TCP-LISTEN:$p" | awk '{print $1}' | head -n 1)
+    fi
+    case "$pid" in ''|*[!0-9]*) return 1;; esac
+    printf %s "$pid"
+}
+# Listening check via ss/netstat. Do NOT use /dev/tcp: that is a bash
+# feature, absent in ash, and made start() kill a healthy socat.
+port_listening() {
+    local p=${1:-$PORT}
+    if command -v ss >/dev/null 2>&1; then
+        ss -ltn 2>/dev/null | grep -Eq "[:.]$p[[:space:]]" && return 0
+        return 1
+    fi
+    if command -v netstat >/dev/null 2>&1; then
+        netstat -ltn 2>/dev/null | grep -Eq "[:.]$p[[:space:]]" && return 0
+        return 1
+    fi
+    # No ss/netstat: fall back to socat process presence.
+    socat_pid "$p" >/dev/null
+}
 is_running() {
+    local pid=""
+    pid=$(socat_pid 2>/dev/null)
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+        mkdir -p "$LOG_DIR" 2>/dev/null
+        printf %s "$pid" > "$PID_FILE" 2>/dev/null
+        return 0
+    fi
     [ -f "$PID_FILE" ] || return 1
-    local pid=$(cat "$PID_FILE" 2>/dev/null)
-    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+    pid=$(cat "$PID_FILE" 2>/dev/null)
+    case "$pid" in ''|*[!0-9]*) return 1;; esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    # Pidfile pid must actually be our socat/handler, not a recycled pid
+    # or the short-lived setsid parent.
+    if [ -r "/proc/$pid/cmdline" ]; then
+        tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "ikuaimcp\|TCP-LISTEN:$PORT" || return 1
+    fi
+    return 0
 }
 show() { Show __json_result__; }
 __show_data() {
@@ -66,34 +109,55 @@ start() {
     [ -n "$LAN_IP" ] || { echo "未找到 LAN 地址"; return 1; }
     local SOCAT=$(command -v socat 2>/dev/null || echo /usr/bin/socat)
     [ -x "$SOCAT" ] || { echo "未找到 socat"; return 1; }
+    [ -f "$PLUGIN_DIR/script/handler.sh" ] || { echo "handler.sh 不存在: $PLUGIN_DIR/script/handler.sh"; return 1; }
+    chmod +x "$PLUGIN_DIR/script/handler.sh" 2>/dev/null
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
+    if port_listening "$PORT"; then
+        local pid=$(socat_pid "$PORT" 2>/dev/null)
+        if [ -n "$pid" ]; then
+            printf %s "$pid" > "$PID_FILE"; return 0
+        fi
+        echo "bind 失败：端口 $PORT 已被其他进程占用（非 ikuaimcp socat），请换端口或先停占用进程" | tee -a "$LOG_FILE"
+        return 1
+    fi
     export PLUGIN_DIR CONFIG_DIR LOG_DIR PORT OPT WRITE LAN_IP EXT_PLUGIN_LOG_DIR EXT_PLUGIN_CONFIG_DIR EXT_PLUGIN_INSTALL_DIR
-    # setsid + 关闭继承 fd，避免 daemon 占住 Action/call 管道导致页面一直转圈
+    printf '%s start socat bind=%s:%s handler=%s\n' "$(date '+%F %T' 2>/dev/null)" "$LAN_IP" "$PORT" "$PLUGIN_DIR/script/handler.sh" >> "$LOG_FILE"
+    # setsid + 关闭继承 fd，避免 daemon 占住 Action/call 管道导致页面一直转圈。
+    # 注意 setsid 可能 fork，$! 不是 socat pid，下面用 pgrep 按端口找真 pid。
     if command -v setsid >/dev/null 2>&1; then
         setsid "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- &
     else
         nohup "$SOCAT" "TCP-LISTEN:$PORT,bind=$LAN_IP,reuseaddr,fork" "EXEC:$PLUGIN_DIR/script/handler.sh" </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- &
     fi
-    echo $! > "$PID_FILE"
-    i=0
+    local i=0 pid=""
     while [ $i -lt 5 ]; do
-        is_running || break
-        (exec 3<>"/dev/tcp/$LAN_IP/$PORT") 2>/dev/null && { exec 3>&- 3<&-; return 0; }
+        if port_listening "$PORT"; then
+            pid=$(socat_pid "$PORT" 2>/dev/null)
+            [ -n "$pid" ] && printf %s "$pid" > "$PID_FILE"
+            printf '%s listening %s:%s pid=%s\n' "$(date '+%F %T' 2>/dev/null)" "$LAN_IP" "$PORT" "${pid:-unknown}" >> "$LOG_FILE"
+            return 0
+        fi
         sleep 1; i=$((i+1))
     done
-    is_running && kill "$(cat "$PID_FILE")" 2>/dev/null
+    # Failure: only kill our own socat (found by port), never $!/pidfile guess.
+    pid=$(socat_pid "$PORT" 2>/dev/null)
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null
     rm -f "$PID_FILE"
-    echo "启动失败（端口 $PORT 未监听，可能被占用），见日志 $LOG_FILE"
+    echo "bind/启动失败：$LAN_IP:$PORT 5秒内未监听（端口被占用、LAN 地址不对或 socat 报错），日志尾部："
+    tail -n 10 "$LOG_FILE" 2>/dev/null
     return 1
-    return 0
 }
 stop() {
-    if is_running; then
-        local pid=$(cat "$PID_FILE")
+    load_config
+    local pid=""
+    pid=$(socat_pid "$PORT" 2>/dev/null)
+    [ -n "$pid" ] || pid=$(cat "$PID_FILE" 2>/dev/null)
+    case "$pid" in ''|*[!0-9]*) pid="";; esac
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
         command -v pkill >/dev/null 2>&1 && pkill -P "$pid" 2>/dev/null
         kill "$pid" 2>/dev/null
         sleep 1
-        is_running && kill -9 "$pid" 2>/dev/null
+        kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null
     fi
     rm -f "$PID_FILE"
     return 0

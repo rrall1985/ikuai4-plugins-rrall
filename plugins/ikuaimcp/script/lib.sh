@@ -1,12 +1,12 @@
-#!/bin/bash
+#!/bin/sh
 # ikuaimcp shared helpers + tool implementations (self-implemented).
 # Tool catalogue idea borrowed from gxxHuang/ikuai-mcp-server (MIT);
-# no upstream code is copied. Runs with bash + socat + coreutils only,
+# no upstream code is copied. Runs with POSIX sh (ash) + socat only,
 # no Python runtime needed on the router.
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.0.0"
+IKUAIMCP_VERSION="1.0.3"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -248,7 +248,8 @@ tool_plugin_control() { # ACTION(restart|stop) ARGS_JSON
         printf '{"error":"plugin not found: %s"}' "$(jesc "$name")"; return 1
     fi
     audit_log "EXEC plugin_$action name=$name"
-    out=$(set -o pipefail; "$script" "$action" </dev/null 2>&1 | tail -c 4096); rc=$?
+    out=$("$script" "$action" </dev/null 2>&1); rc=$?
+    out=$(printf %s "$out" | tail -c 4096)
     printf '{"plugin":%s,"action":%s,"exit_code":%s,"output":%s}' \
         "$(jstr "$name")" "$(jstr "$action")" "$rc" "$(jstr "$out")"
     [ $rc -eq 0 ]

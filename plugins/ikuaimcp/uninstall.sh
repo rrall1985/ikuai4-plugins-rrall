@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 PLUGIN_NAME="ikuaimcp"
 . /etc/mnt/plugins/configs/config.sh 2>/dev/null
 [ -x "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" ] && "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" stop </dev/null >/dev/null 2>&1

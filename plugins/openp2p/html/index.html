@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>OpenP2P</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>OpenP2P</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">OpenP2P（openp2p-cn 官方二进制 3.25.11）：P2P 内网穿透，无需公网 IP。在 console.openp2p.cn 注册拿 Token，填唯一节点名和 Token 后启动，应用映射在控制台配置。共享带宽默认 0（不共享、仅私有网络）；改大于 0 会加入共享网络提供转发带宽。</p>
+    <div class="line_edit"><span class="input_tit">节点名 (8-31字符)：</span>
+      <el-input v-model="node" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">Token (数字)：</span>
+      <el-input v-model="token" type="password" show-password style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">共享带宽 Mbps (0=不共享)：</span>
+      <el-input v-model="sharebandwidth" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',autostart:'no',ip:'',node:'',token:'',sharebandwidth:0},
+  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_openp2p',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip;
+      this.node=d.node;
+      this.token=d.token;
+      this.sharebandwidth=d.sharebandwidth;
+    });},
+    save(){
+      var p={autostart:this.autostart,node:this.node,token:this.token,sharebandwidth:this.sharebandwidth};
+
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
+  }
+});
+</script>
+</body>
+</html>

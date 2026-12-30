@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>VNTS 服务端</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>VNTS 服务端</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b> <a v-if="running=='yes'" :href="svcUrl" target="_blank">打开服务页面</a></p>
+    <p style="color:#888">VNTS 服务端 vnts2（vnt-dev 官方 musl 静态二进制 2.0.9）：VNT 组网中继/协调服务端，默认服务端口 29872（TCP/QUIC/WSS）、Web 管理 29871。配置为 TOML 文本，启动前务必改 Web 管理密码；服务端端口监听所有网卡，注意防火墙。</p>
+    <div class="line_edit"><span class="input_tit">Web 管理端口：</span>
+      <el-input v-model="port" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">配置文件 (TOML)：</span></div>
+    <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',autostart:'no',ip:'',port:29871,config_text:''},
+  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_vnts',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip;
+      this.port=d.port;
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+    });},
+    save(){
+      var p={autostart:this.autostart,port:this.port};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+    "url": "https://github.com/vnt-dev/vnt/releases/download/v2.0.13/vnt2-x86_64-unknown-linux-musl-v2.0.13.zip",
+    "sha256": "da8b7f05082f4aa6e7d56e27c45b14cbba602b1c2a9b115aa509c0141999389d",
+    "archive": "zip",
+    "members": [
+        {
+            "member": "vnt2_cli",
+            "dest": "bin/vnt2_cli"
+        }
+    ],
+    "version": "2.0.13",
+    "note": "Official vnt-dev/vnt v2 musl static zip, sha256 verified at build, vnt2_cli extracted, not committed."
+}

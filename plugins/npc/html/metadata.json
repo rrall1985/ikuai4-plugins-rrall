@@ -1,0 +1,17 @@
+{
+    "name": "npc",
+    "alias": "NPC 客户端",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "NPS 客户端 npc（ehang-io/nps 官方二进制 0.26.10）：连接 NPS 服务端做内网穿透，隧道规则在 NPS 服务端 Web 管理页配置。填服务端地址（IP:桥接端口，默认 8024）和客户端 vkey 后启动。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制 0.26.10，适配爱快 4.0.318。",
+    "build": "202612300130",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

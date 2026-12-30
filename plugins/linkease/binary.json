@@ -1,0 +1,12 @@
+{
+    "url": "https://fw.koolcenter.com/binary/LinkEase/LinuxStorage/linkease-binary-1.7.5.tar.gz",
+    "sha256": "f3ae319974d940f5741cd9fbd295a3a378164e7df82665defa99935608fe733a",
+    "members": [
+        {
+            "member": "linkease-binary-1.7.5/linkease.x86_64",
+            "dest": "bin/linkease"
+        }
+    ],
+    "version": "1.7.5",
+    "note": "Official KoolCenter LinkEase closed-source static binary tarball, sha256 verified at build, x86_64 binary extracted, not committed."
+}

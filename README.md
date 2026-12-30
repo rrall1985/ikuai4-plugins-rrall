@@ -18,6 +18,18 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | frpc | frp 客户端 0.73.0，TOML 配置文本编辑 |
 | frps | frp 服务端 0.73.0，默认 7000，TOML 配置文本编辑，务必改 token |
 | smartdns | SmartDNS Release48.5，默认 LAN 6053，配置文本编辑 |
+| clash | mihomo 1.19.36，7890/9090，YAML 配置文本编辑 |
+| openclash | mihomo 核心 + 可选 iptables TPROXY 透明代理（默认关） |
+| tailscale | Tailscale 1.106.6，Auth Key 登录组网 |
+| zerotier | ZeroTier 1.16.1（自带 glibc 库），Network ID 组网 |
+| easytier | EasyTier 2.7.2，TOML 配置文本编辑 |
+| ddnstod | DDNSTO 3.0.5（闭源官方二进制），令牌 Token 远程访问 |
+| linkease | 易有云 1.7.5（闭源官方二进制），管理页 8897 |
+| npc | NPS 客户端 0.26.10，服务端地址+vkey |
+| nps | NPS 服务端 0.26.10，Web 18080/桥接 8024，务必改密码 |
+| vnt | VNT 客户端 vnt2 2.0.13，服务器+网络编号组网 |
+| vnts | VNTS 服务端 vnts2 2.0.9，服务 29872/Web 29871，TOML 配置 |
+| openp2p | OpenP2P 3.25.11，节点名+Token，共享带宽默认 0 |
 
 ## 结构
 

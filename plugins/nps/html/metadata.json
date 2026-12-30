@@ -1,0 +1,17 @@
+{
+    "name": "nps",
+    "alias": "NPS 服务端",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "NPS 服务端（ehang-io/nps 官方二进制 0.26.10）：内网穿透服务端，Web 管理默认 18080、npc 桥接默认 8024。HTTP/HTTPS 域名代理端口默认关闭避免与爱快 80/443 冲突，需要时改配置文本。启动前务必设置 Web 管理密码和 public_vkey，服务端端口会监听所有网卡，注意防火墙放行范围。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制 0.26.10，适配爱快 4.0.318。",
+    "build": "202612300130",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

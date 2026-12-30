@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>NPC 客户端</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>NPC 客户端</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">NPS 客户端 npc（ehang-io/nps 官方二进制 0.26.10）：连接 NPS 服务端做内网穿透，隧道规则在 NPS 服务端 Web 管理页配置。填服务端地址（IP:桥接端口，默认 8024）和客户端 vkey 后启动。</p>
+    <div class="line_edit"><span class="input_tit">服务端地址 (IP:端口)：</span>
+      <el-input v-model="server" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">vkey：</span>
+      <el-input v-model="vkey" type="password" show-password style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">连接类型：</span>
+      <el-select v-model="conn_type" style="width:220px"><el-option label="tcp" value="tcp"></el-option><el-option label="kcp" value="kcp"></el-option></el-select></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',autostart:'no',ip:'',server:'',vkey:'',conn_type:'tcp'},
+  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_npc',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip;
+      this.server=d.server;
+      this.vkey=d.vkey;
+      this.conn_type=d.conn_type;
+    });},
+    save(){
+      var p={autostart:this.autostart,server:this.server,vkey:this.vkey,conn_type:this.conn_type};
+
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>NPS 服务端</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>NPS 服务端</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b> <a v-if="running=='yes'" :href="svcUrl" target="_blank">打开服务页面</a></p>
+    <p style="color:#888">NPS 服务端（ehang-io/nps 官方二进制 0.26.10）：内网穿透服务端，Web 管理默认 18080、npc 桥接默认 8024。HTTP/HTTPS 域名代理端口默认关闭避免与爱快 80/443 冲突，需要时改配置文本。启动前务必设置 Web 管理密码和 public_vkey，服务端端口会监听所有网卡，注意防火墙放行范围。</p>
+    <div class="line_edit"><span class="input_tit">Web 管理端口：</span>
+      <el-input v-model="port" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">桥接端口：</span>
+      <el-input v-model="bridge_port" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">Web 用户名：</span>
+      <el-input v-model="web_user" style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">Web 密码：</span>
+      <el-input v-model="web_pass" type="password" show-password style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">public_vkey：</span>
+      <el-input v-model="public_vkey" type="password" show-password style="width:320px"></el-input></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+    </div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',autostart:'no',ip:'',port:18080,bridge_port:8024,web_user:'admin',web_pass:'',public_vkey:''},
+  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_nps',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.autostart=d.autostart; this.ip=d.ip;
+      this.port=d.port;
+      this.bridge_port=d.bridge_port;
+      this.web_user=d.web_user;
+      this.web_pass=d.web_pass;
+      this.public_vkey=d.public_vkey;
+    });},
+    save(){
+      var p={autostart:this.autostart,port:this.port,bridge_port:this.bridge_port,web_user:this.web_user,web_pass:this.web_pass,public_vkey:this.public_vkey};
+
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
+  }
+});
+</script>
+</body>
+</html>

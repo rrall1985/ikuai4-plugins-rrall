@@ -1,0 +1,17 @@
+{
+    "name": "linkease",
+    "alias": "易有云",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "易有云 LinkEase 存储端（易有云/KoolCenter 闭源官方二进制 1.7.5）：私有云盘/相册备份/远程访问，管理页默认 8897。数据目录在插件配置目录（持久），大容量存储请在易有云里添加硬盘目录。首次打开管理页按提示绑定账号。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制 1.7.5，适配爱快 4.0.318。",
+    "build": "202612300130",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

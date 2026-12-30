@@ -1,0 +1,196 @@
+{
+    "url": "https://github.com/ehang-io/nps/releases/download/v0.26.10/linux_amd64_server.tar.gz",
+    "sha256": "1d68ea2c7d6916f63ddfac248582985ba54afd069893d5ba03949411d8e2cc5b",
+    "members": [
+        {
+            "member": "conf/nps.conf",
+            "dest": "bin/conf-default/nps.conf"
+        },
+        {
+            "member": "conf/tasks.json",
+            "dest": "bin/conf-default/tasks.json"
+        },
+        {
+            "member": "conf/clients.json",
+            "dest": "bin/conf-default/clients.json"
+        },
+        {
+            "member": "conf/hosts.json",
+            "dest": "bin/conf-default/hosts.json"
+        },
+        {
+            "member": "conf/server.key",
+            "dest": "bin/conf-default/server.key"
+        },
+        {
+            "member": "conf/server.pem",
+            "dest": "bin/conf-default/server.pem"
+        },
+        {
+            "member": "web/views/client/add.html",
+            "dest": "bin/web/views/client/add.html"
+        },
+        {
+            "member": "web/views/client/edit.html",
+            "dest": "bin/web/views/client/edit.html"
+        },
+        {
+            "member": "web/views/client/list.html",
+            "dest": "bin/web/views/client/list.html"
+        },
+        {
+            "member": "web/views/login/register.html",
+            "dest": "bin/web/views/login/register.html"
+        },
+        {
+            "member": "web/views/login/index.html",
+            "dest": "bin/web/views/login/index.html"
+        },
+        {
+            "member": "web/views/public/layout.html",
+            "dest": "bin/web/views/public/layout.html"
+        },
+        {
+            "member": "web/views/public/error.html",
+            "dest": "bin/web/views/public/error.html"
+        },
+        {
+            "member": "web/views/index/hadd.html",
+            "dest": "bin/web/views/index/hadd.html"
+        },
+        {
+            "member": "web/views/index/add.html",
+            "dest": "bin/web/views/index/add.html"
+        },
+        {
+            "member": "web/views/index/index.html",
+            "dest": "bin/web/views/index/index.html"
+        },
+        {
+            "member": "web/views/index/help.html",
+            "dest": "bin/web/views/index/help.html"
+        },
+        {
+            "member": "web/views/index/hedit.html",
+            "dest": "bin/web/views/index/hedit.html"
+        },
+        {
+            "member": "web/views/index/hlist.html",
+            "dest": "bin/web/views/index/hlist.html"
+        },
+        {
+            "member": "web/views/index/edit.html",
+            "dest": "bin/web/views/index/edit.html"
+        },
+        {
+            "member": "web/views/index/list.html",
+            "dest": "bin/web/views/index/list.html"
+        },
+        {
+            "member": "web/static/page/languages.xml",
+            "dest": "bin/web/static/page/languages.xml"
+        },
+        {
+            "member": "web/static/page/error.html",
+            "dest": "bin/web/static/page/error.html"
+        },
+        {
+            "member": "web/static/img/flag/zh-CN.png",
+            "dest": "bin/web/static/img/flag/zh-CN.png"
+        },
+        {
+            "member": "web/static/img/flag/en-US.png",
+            "dest": "bin/web/static/img/flag/en-US.png"
+        },
+        {
+            "member": "web/static/js/echarts.min.js",
+            "dest": "bin/web/static/js/echarts.min.js"
+        },
+        {
+            "member": "web/static/js/bootstrap-table.min.js",
+            "dest": "bin/web/static/js/bootstrap-table.min.js"
+        },
+        {
+            "member": "web/static/js/language.js",
+            "dest": "bin/web/static/js/language.js"
+        },
+        {
+            "member": "web/static/js/inspinia.js",
+            "dest": "bin/web/static/js/inspinia.js"
+        },
+        {
+            "member": "web/static/js/bootstrap.min.js",
+            "dest": "bin/web/static/js/bootstrap.min.js"
+        },
+        {
+            "member": "web/static/js/fontawesome.min.js",
+            "dest": "bin/web/static/js/fontawesome.min.js"
+        },
+        {
+            "member": "web/static/js/bootstrap-table-locale-all.min.js",
+            "dest": "bin/web/static/js/bootstrap-table-locale-all.min.js"
+        },
+        {
+            "member": "web/static/js/popper.min.js",
+            "dest": "bin/web/static/js/popper.min.js"
+        },
+        {
+            "member": "web/static/js/jquery-3.4.1.min.js",
+            "dest": "bin/web/static/js/jquery-3.4.1.min.js"
+        },
+        {
+            "member": "web/static/css/solid.min.css",
+            "dest": "bin/web/static/css/solid.min.css"
+        },
+        {
+            "member": "web/static/css/bootstrap-table.min.css",
+            "dest": "bin/web/static/css/bootstrap-table.min.css"
+        },
+        {
+            "member": "web/static/css/bootstrap.min.css",
+            "dest": "bin/web/static/css/bootstrap.min.css"
+        },
+        {
+            "member": "web/static/css/regular.min.css",
+            "dest": "bin/web/static/css/regular.min.css"
+        },
+        {
+            "member": "web/static/css/datatables.css",
+            "dest": "bin/web/static/css/datatables.css"
+        },
+        {
+            "member": "web/static/css/fontawesome.min.css",
+            "dest": "bin/web/static/css/fontawesome.min.css"
+        },
+        {
+            "member": "web/static/css/style.css",
+            "dest": "bin/web/static/css/style.css"
+        },
+        {
+            "member": "web/static/webfonts/fa-solid-900.ttf",
+            "dest": "bin/web/static/webfonts/fa-solid-900.ttf"
+        },
+        {
+            "member": "web/static/webfonts/fa-solid-900.woff",
+            "dest": "bin/web/static/webfonts/fa-solid-900.woff"
+        },
+        {
+            "member": "web/static/webfonts/fa-solid-900.eot",
+            "dest": "bin/web/static/webfonts/fa-solid-900.eot"
+        },
+        {
+            "member": "web/static/webfonts/fa-solid-900.woff2",
+            "dest": "bin/web/static/webfonts/fa-solid-900.woff2"
+        },
+        {
+            "member": "web/static/webfonts/fa-solid-900.svg",
+            "dest": "bin/web/static/webfonts/fa-solid-900.svg"
+        },
+        {
+            "member": "nps",
+            "dest": "bin/nps"
+        }
+    ],
+    "version": "0.26.10",
+    "note": "Official ehang-io/nps server tarball, sha256 verified at build, nps+web+conf defaults extracted, not committed."
+}

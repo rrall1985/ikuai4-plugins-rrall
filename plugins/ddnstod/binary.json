@@ -1,0 +1,7 @@
+{
+    "url": "https://fw.koolcenter.com/binary/ddnsto/linux/ddnsto.amd64",
+    "sha256": "68a9f3e7d91ed51a5f5bfcedc91a3fc3b5b8031665f130c81116d04113a9d7ee",
+    "dest": "bin/ddnstod",
+    "version": "3.0.5",
+    "note": "Official KoolCenter/DDNSTO closed-source static binary (ddnsto.amd64), sha256 verified at build, not committed."
+}

@@ -1,0 +1,12 @@
+{
+    "url": "https://github.com/openp2p-cn/openp2p/releases/download/v3.25.11/openp2p-3.25.11.linux-amd64.tar.gz",
+    "sha256": "cd53825feba1ee489f2046427178c76b1ba6fc71a7cc32f3700f2ddeeb4d9e36",
+    "members": [
+        {
+            "member": "openp2p",
+            "dest": "bin/openp2p"
+        }
+    ],
+    "version": "3.25.11",
+    "note": "Official openp2p-cn/openp2p linux-amd64 tarball, sha256 verified at build, not committed."
+}

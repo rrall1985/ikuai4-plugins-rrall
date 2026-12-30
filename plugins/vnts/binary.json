@@ -1,0 +1,7 @@
+{
+    "url": "https://github.com/vnt-dev/vnts/releases/download/v2.0.9/vnts2-x86_64-unknown-linux-musl-v2.0.9",
+    "sha256": "a62e00373e40044cc9f6ed63502962c0009a32ad3b29c48bd1df4b493bec7998",
+    "dest": "bin/vnts2",
+    "version": "2.0.9",
+    "note": "Official vnt-dev/vnts v2 musl static binary, sha256 verified at build, not committed."
+}

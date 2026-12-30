@@ -1,0 +1,17 @@
+{
+    "name": "vnts",
+    "alias": "VNTS 服务端",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "VNTS 服务端 vnts2（vnt-dev 官方 musl 静态二进制 2.0.9）：VNT 组网中继/协调服务端，默认服务端口 29872（TCP/QUIC/WSS）、Web 管理 29871。配置为 TOML 文本，启动前务必改 Web 管理密码；服务端端口监听所有网卡，注意防火墙。",
+    "releasenotes": "首版：rrall 自有插件源，官方上游二进制 2.0.9，适配爱快 4.0.318。",
+    "build": "202612300130",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

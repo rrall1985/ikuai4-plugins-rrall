@@ -1,0 +1,12 @@
+{
+    "url": "https://github.com/ehang-io/nps/releases/download/v0.26.10/linux_amd64_client.tar.gz",
+    "sha256": "be1676db7076cadb63ff68b5168f1f50f2f9ed714e1d4b945f937535baca34ea",
+    "members": [
+        {
+            "member": "npc",
+            "dest": "bin/npc"
+        }
+    ],
+    "version": "0.26.10",
+    "note": "Official ehang-io/nps client tarball, sha256 verified at build, npc extracted, not committed."
+}

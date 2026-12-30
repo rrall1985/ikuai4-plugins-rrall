@@ -20,7 +20,11 @@ def _write_dest(pdir, dest, data):
 
 def _fetch_one(pdir, spec):
     members = spec.get("members")
-    if not members:
+    if spec.get("extract_all"):
+        # whole archive -> dest dir (e.g. web UI static files), strip_prefix removed
+        if os.path.exists(os.path.join(pdir, spec["dest"], "index.html")):
+            return
+    elif not members:
         dest = os.path.join(pdir, spec["dest"])
         if os.path.exists(dest) and spec.get("gzip"):
             return
@@ -38,7 +42,7 @@ def _fetch_one(pdir, spec):
         sys.exit(f"sha256 mismatch for {spec['url']}: {digest} != {spec['sha256']}")
     if spec.get("gzip"):
         _write_dest(pdir, spec["dest"], gzip.decompress(data)); return
-    if not members:
+    if not members and not spec.get("extract_all"):
         _write_dest(pdir, spec["dest"], data); return
     kind = spec.get("archive", "tar.gz")
     files = {}
@@ -74,6 +78,19 @@ def _fetch_one(pdir, spec):
                     files[m.name.lstrip("./")] = tf.extractfile(m).read()
                 elif m.issym() or m.islnk():
                     files[m.name.lstrip("./")] = ("symlink", m.linkname)
+    if spec.get("extract_all"):
+        strip = spec.get("strip_prefix", "")
+        for key in sorted(files):
+            if strip and not key.startswith(strip):
+                continue
+            rel = key[len(strip):] if strip else key
+            if not rel or ".." in rel.split("/"):
+                continue
+            val = files[key]
+            if isinstance(val, tuple):
+                continue
+            _write_dest(pdir, os.path.join(spec["dest"], rel), val)
+        return
     for m in members:
         key = m["member"].lstrip("./")
         if key not in files:

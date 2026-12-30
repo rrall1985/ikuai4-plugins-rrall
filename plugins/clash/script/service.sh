@@ -39,7 +39,7 @@ __show_data() {
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART tproxy=${TPROXY:-no} extra=""
     local config_b64=$(base64 < "$CONFIG_DIR/config.yaml" 2>/dev/null | tr -d "\n")
-    extra="混合端口 $PORT，面板 API 9090（external-controller）"
+    extra="混合端口 $PORT，面板 http://$ip:9090/ui（zashboard）"
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
@@ -71,6 +71,7 @@ start() {
     is_running && return 0
     [ -x "$PLUGIN_DIR/bin/mihomo" ] || { echo "二进制不存在"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
+    ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
     "$PLUGIN_DIR/bin/mihomo" -d "$CONFIG_DIR" -f "$CONFIG_DIR/config.yaml" </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 2

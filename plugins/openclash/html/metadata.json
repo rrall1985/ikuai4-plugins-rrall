@@ -2,11 +2,11 @@
     "name": "openclash",
     "alias": "OpenClash",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
-    "description": "OpenClash 形态：mihomo 核心（官方静态 1.19.36）+ 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY（7893），默认关；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，请先在测试机验证。混合端口 7890，面板 API 9090。配置 YAML，保存自动校验。",
-    "releasenotes": "首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
-    "build": "202612300910",
+    "description": "OpenClash 形态：mihomo 核心（官方静态 1.19.36）+ 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY（7893），默认关；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，请先在测试机验证。混合端口 7890，面板 9090/ui 内置 zashboard。配置 YAML，保存自动校验。",
+    "releasenotes": "修复 9090 面板打不开：内置 zashboard，external-ui 指向插件 ui 目录，管理页加打开面板链接；已有配置自动补 external-ui。",
+    "build": "202612301050",
     "compatibility": [
         "x86_64"
     ],

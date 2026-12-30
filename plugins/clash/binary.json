@@ -1,8 +1,22 @@
 {
-    "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1-v1.19.36.gz",
-    "sha256": "5777e4707c64d3b49767509e052783345353d676df04652c50ac4795526f2f0d",
-    "gzip": true,
-    "dest": "bin/mihomo",
-    "version": "1.19.36",
-    "note": "Official MetaCubeX/mihomo v1.19.36 linux-amd64-v1 static Go binary (gz), sha256 verified at build."
+    "downloads": [
+        {
+            "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1-v1.19.36.gz",
+            "sha256": "5777e4707c64d3b49767509e052783345353d676df04652c50ac4795526f2f0d",
+            "gzip": true,
+            "dest": "bin/mihomo",
+            "version": "1.19.36",
+            "note": "Official MetaCubeX/mihomo v1.19.36 linux-amd64-v1 static Go binary (gz), sha256 verified at build."
+        },
+        {
+            "url": "https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist-no-fonts.zip",
+            "sha256": "ec794e7c4daf4c839ecbc0a1292fdaf7bc7a6e3e4a4ce284db2b32379145c278",
+            "archive": "zip",
+            "extract_all": true,
+            "strip_prefix": "dist/",
+            "dest": "ui",
+            "version": "zashboard v3.30.0",
+            "note": "Official Zephyruso/zashboard dist-no-fonts static UI, sha256 verified at build, extracted to ui/ not committed."
+        }
+    ]
 }

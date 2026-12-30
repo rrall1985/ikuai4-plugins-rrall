@@ -11,7 +11,7 @@
     <h3>Clash（mihomo）</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
-    <p style="color:#888">Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：混合端口默认 7890（HTTP/SOCKS5），面板 API 9090（external-controller，可接 metacubexd 等面板；建议在配置里设 secret 并勿转发公网）。配置为 YAML 文本，保存时自动校验。DNS 默认 1053 避免与爱快 DNS 冲突。</p>
+    <p style="color:#888">Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：混合端口默认 7890（HTTP/SOCKS5），面板 9090/ui（内置 zashboard；建议在配置里设 secret 并勿转发公网）。配置为 YAML 文本，保存时自动校验。DNS 默认 1053 避免与爱快 DNS 冲突。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">配置文件：</span></div>
@@ -23,6 +23,7 @@
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <a class="btn btn_green margin-l-10" :href="'http://'+ip+':9090/ui'" target="_blank" style="text-decoration:none">打开面板</a>
     </div>
   </div></div>
 </div>

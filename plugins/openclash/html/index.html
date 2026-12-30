@@ -11,7 +11,7 @@
     <h3>OpenClash</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
-    <p style="color:#888">OpenClash 形态：mihomo 核心（官方静态 1.19.36）+ 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY（7893），默认关；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，请先在测试机验证。混合端口 7890，面板 API 9090。配置 YAML，保存自动校验。</p>
+    <p style="color:#888">OpenClash 形态：mihomo 核心（官方静态 1.19.36）+ 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY（7893），默认关；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，请先在测试机验证。混合端口 7890，面板 9090/ui（内置 zashboard）。配置 YAML，保存自动校验。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">透明代理：</span>
@@ -26,6 +26,7 @@
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <a class="btn btn_green margin-l-10" :href="'http://'+ip+':9090/ui'" target="_blank" style="text-decoration:none">打开面板</a>
     </div>
   </div></div>
 </div>

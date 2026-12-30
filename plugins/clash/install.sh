@@ -27,6 +27,7 @@ bind-address: '*'
 mode: rule
 log-level: info
 external-controller: 0.0.0.0:9090
+external-ui: ui
 # secret: change-me
 dns:
   enable: true
@@ -44,6 +45,12 @@ rules:
 IKCFG_EOF
         chmod 600 "$CONFIG_DIR/config.yaml"
     fi
+    # migration: existing config missing external-ui -> append (keep user config)
+    if [ -f "$CONFIG_DIR/config.yaml" ] && ! grep -q '^external-ui:' "$CONFIG_DIR/config.yaml"; then
+        printf '\nexternal-ui: ui\n' >> "$CONFIG_DIR/config.yaml"
+    fi
+    # mihomo SAFE_PATHS: external-ui must be under config dir; symlink ui in
+    ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
 }
 case "$1" in
     boot)

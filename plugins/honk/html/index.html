@@ -18,8 +18,9 @@
     <p style="color:#888;line-height:1.7">honk 官方 v0.1.0-beta.8（musl 静态 full 版，含 doona 面板，启用方法见配置注释）。
     端口填 0 不用；附加参数可空。honk 无配置校验命令，配置错误会在启动日志里报。
     TUN 前提：/dev/net/tun 存在、rp_filter≠1（日志会提示，本插件不自动改 sysctl）。
-    geoip.dat/geosite.dat 已随插件打包，更新时把新版放到配置目录优先使用。
+    geoip.dat/geosite.dat 随核心一并在安装时下载；更新时把新版放到配置目录优先使用。
     改配置顺序建议：先默认配置试启动看日志 → 再填节点 → 最后 fallback 改 proxy。</p>
+    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 29MB（含 geoip/geosite），sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
 
     <div class="line_edit"><span class="input_tit">端口（填0不用）：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>

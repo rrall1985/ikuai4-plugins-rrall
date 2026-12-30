@@ -1,0 +1,76 @@
+#!/bin/bash
+PLUGIN_NAME="singbox"
+. /etc/mnt/plugins/configs/config.sh 2>/dev/null
+PLUGIN_DIR="$EXT_PLUGIN_INSTALL_DIR/$PLUGIN_NAME"
+CONFIG_DIR="$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME"
+LOG_DIR="$EXT_PLUGIN_LOG_DIR/$PLUGIN_NAME"
+register() {
+    mkdir -p "$CONFIG_DIR" "$LOG_DIR" /usr/ikuai/www/plugins /usr/ikuai/script /usr/ikuai/function
+    chmod +x "$PLUGIN_DIR/install.sh" "$PLUGIN_DIR/uninstall.sh" "$PLUGIN_DIR/script/service.sh" 2>/dev/null
+    chmod +x "$PLUGIN_DIR"/bin/* 2>/dev/null
+    rm -rf "/usr/ikuai/www/plugins/$PLUGIN_NAME"
+    ln -s "$PLUGIN_DIR/html" "/usr/ikuai/www/plugins/$PLUGIN_NAME"
+    cp -f "$PLUGIN_DIR/script/service.sh" "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh"
+    chmod +x "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh"
+    ln -sf "../script/plugin_$PLUGIN_NAME.sh" "/usr/ikuai/function/plugin_$PLUGIN_NAME"
+    if [ ! -f "$CONFIG_DIR/config.sh" ]; then
+        umask 077
+        printf "PORT=7891\nAUTOSTART=no\nOPT='%s'\n" "" > "$CONFIG_DIR/config.sh"
+        chmod 600 "$CONFIG_DIR/config.sh"
+    fi
+    if [ ! -f "$CONFIG_DIR/config.json" ]; then
+        umask 077
+        cat > "$CONFIG_DIR/config.json" <<'IKCFG_EOF'
+{
+  "log": { "level": "info", "timestamp": true },
+  "dns": {
+    "servers": [
+      { "type": "udp", "tag": "dns-direct", "server": "223.5.5.5" },
+      { "type": "udp", "tag": "dns-backup", "server": "119.29.29.29" }
+    ],
+    "final": "dns-direct",
+    "strategy": "ipv4_only"
+  },
+  "inbounds": [
+    { "type": "mixed", "tag": "mixed-in", "listen": "0.0.0.0", "listen_port": 7891 }
+  ],
+  "outbounds": [
+    { "type": "selector", "tag": "proxy", "outbounds": ["direct"], "default": "direct" },
+    { "type": "direct", "tag": "direct" }
+  ],
+  "route": {
+    "rules": [
+      { "action": "sniff" },
+      { "ip_is_private": true, "outbound": "direct" }
+    ],
+    "final": "proxy",
+    "auto_detect_interface": true,
+    "default_domain_resolver": "dns-direct"
+  },
+  "experimental": {
+    "cache_file": { "enabled": true, "path": "cache.db" },
+    "clash_api": {
+      "external_controller": "0.0.0.0:9091",
+      "external_ui": "ui",
+      "secret": "",
+      "default_mode": "rule"
+    }
+  }
+}
+IKCFG_EOF
+        chmod 600 "$CONFIG_DIR/config.json"
+    fi
+    # zashboard UI for clash_api external_ui (runtime config points here)
+    ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
+}
+case "$1" in
+    boot)
+        register
+        . "$CONFIG_DIR/config.sh" 2>/dev/null
+        if [ "$AUTOSTART" = "yes" ]; then
+            "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" start </dev/null >>"$LOG_DIR/boot.log" 2>&1 &
+        fi
+        ;;
+    *) register ;;
+esac
+exit 0

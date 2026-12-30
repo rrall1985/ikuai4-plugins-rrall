@@ -1,0 +1,26 @@
+{
+    "downloads": [
+        {
+            "members": [
+                {
+                    "dest": "bin/sing-box",
+                    "member": "sing-box-1.14.12-linux-amd64-musl/sing-box"
+                }
+            ],
+            "note": "Official SagerNet/sing-box v1.14.12 (latest stable 2026-12-28) linux-amd64-musl static binary, sha256 verified at build. musl static chosen because iKuai libc is uClibc (plain amd64 build is glibc-dynamic + libcronet). No libcronet bundled, so naive outbound may be unavailable.",
+            "sha256": "af599c3122826740e6bf7fd17f5bda17727d997a7c84e915715ca2c3602568ba",
+            "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box-1.14.12-linux-amd64-musl.tar.gz",
+            "version": "1.14.12"
+        },
+        {
+            "archive": "zip",
+            "dest": "ui",
+            "extract_all": true,
+            "note": "Official Zephyruso/zashboard dist-no-fonts static UI (same as clash plugin), sha256 verified at build, extracted to ui/ not committed.",
+            "sha256": "ec794e7c4daf4c839ecbc0a1292fdaf7bc7a6e3e4a4ce284db2b32379145c278",
+            "strip_prefix": "dist/",
+            "url": "https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist-no-fonts.zip",
+            "version": "zashboard v3.30.0"
+        }
+    ]
+}

@@ -12,6 +12,7 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
     <p style="color:#888">Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：混合端口默认 7890（HTTP/SOCKS5），面板 9090/ui（内置 zashboard；建议在配置里设 secret 并勿转发公网）。配置为 YAML 文本，保存时自动校验。DNS 默认 1053 避免与爱快 DNS 冲突。</p>
+    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 25MB，sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">配置文件：</span></div>

@@ -3,6 +3,7 @@
         {
             "url": "https://github.com/daeuniverse/honk/releases/download/v0.1.0-beta.8/honk-core-v0.1.0-beta.8-x86_64-unknown-linux-musl-full.tar.gz",
             "sha256": "20d785a786d5ddef52feed1b465cea7f0bc9cbbc5f5d650433e5078cbc1a979d",
+            "install_time": true,
             "members": [
                 {
                     "member": "honk-core-v0.1.0-beta.8-x86_64-unknown-linux-musl-full/honk-core",
@@ -13,11 +14,13 @@
         {
             "url": "https://github.com/v2fly/geoip/releases/download/202612050636/geoip.dat",
             "sha256": "abfb82e23d03573848fd58c2504813a95ad409abec6e2b234f287a69bae54579",
+            "install_time": true,
             "dest": "bin/geoip.dat"
         },
         {
             "url": "https://github.com/v2fly/domain-list-community/releases/download/20261230012222/dlc.dat",
             "sha256": "8013bf08212e9cef6ce714457f6cf8b3608a026f4b5b2bd16b0722ce091d2268",
+            "install_time": true,
             "dest": "bin/geosite.dat"
         }
     ],

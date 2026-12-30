@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>访客二维码</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>访客网络二维码</h3>
+    <p style="color:#888">填访客 WiFi 的名称和密码，下方即时生成二维码，客人扫码免输密码连接。无守护进程、不用启动，保存后配置持久。建议访客网络与主网络隔离（爱快访客/隔离设置），密码定期更换后重新打印。</p>
+    <div class="line_edit"><span class="input_tit">WiFi 名称 SSID：</span>
+      <input class="inptText textfield rounded" v-model="ssid" @input="refresh" style="width:280px"></div>
+    <div class="line_edit"><span class="input_tit">加密类型：</span>
+      <select v-model="opt" @change="refresh" style="height:30px">
+        <option value="WPA">WPA/WPA2/WPA3 个人版</option>
+        <option value="WEP">WEP（老设备）</option>
+        <option value="nopass">开放网络（无密码）</option>
+      </select></div>
+    <div class="line_edit" v-if="opt!=='nopass'"><span class="input_tit">WiFi 密码：</span>
+      <input class="inptText textfield rounded" :type="showpass?'text':'password'" v-model="pass" @input="refresh" style="width:280px">
+      <label style="margin-left:8px"><input type="checkbox" v-model="showpass"> 显示</label></div>
+    <div class="line_edit"><span class="input_tit">隐藏 SSID：</span>
+      <el-switch v-model="hidden" @change="refresh"></el-switch>
+      <span style="margin-left:24px">打印页显示密码：</span>
+      <el-switch v-model="showpwd"></el-switch></div>
+    <p v-if="qrmsg" style="color:#c00">{{ qrmsg }}</p>
+    <div id="printarea" style="text-align:center;margin-top:16px">
+      <h2 style="margin:8px 0">{{ ssid || 'WiFi' }}</h2>
+      <canvas id="qrcanvas" width="360" height="360" style="border:1px solid #ddd"></canvas>
+      <p style="margin:8px 0">扫码连接 WiFi<span v-if="showpwd && opt!=='nopass' && pass">，密码：<b>{{ pass }}</b></span></p>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="saveAll">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="printQr">打印</button>
+      <button class="btn margin-l-10" @click="downloadPng">下载 PNG</button>
+    </div>
+    <p style="color:#aaa;font-size:12px;word-break:break-all" v-if="payload">二维码内容：{{ payload }}</p>
+    <style>@media print{body *{visibility:hidden}#printarea,#printarea *{visibility:visible}#printarea{position:absolute;left:0;top:0;width:100%}}</style>
+  </div></div>
+</div>
+<script>
+//QR-BEGIN
+// Minimal QR encoder written for this plugin: byte mode, EC level M, versions 1-10.
+// Fixed EC level M is enough for WiFi payloads; mask chosen by penalty score.
+var QR_M_TABLE=[null,
+ {ec:10,blocks:[[1,16]]},{ec:16,blocks:[[1,28]]},{ec:26,blocks:[[1,44]]},
+ {ec:18,blocks:[[2,32]]},{ec:24,blocks:[[2,43]]},{ec:16,blocks:[[4,27]]},
+ {ec:18,blocks:[[4,31]]},{ec:22,blocks:[[2,38],[2,39]]},
+ {ec:22,blocks:[[3,36],[2,37]]},{ec:26,blocks:[[4,43],[1,44]]}];
+var QR_ALIGN=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+var QR_REMAINDER=[0,0,7,7,7,7,7,0,0,0,0];
+var QR_GF_EXP=[],QR_GF_LOG=[];
+(function(){var x=1;for(var i=0;i<255;i++){QR_GF_EXP[i]=x;QR_GF_LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d;}for(var i=255;i<512;i++)QR_GF_EXP[i]=QR_GF_EXP[i-255];})();
+function qrGfMul(a,b){return (a&&b)?QR_GF_EXP[QR_GF_LOG[a]+QR_GF_LOG[b]]:0;}
+function qrRsDivisor(deg){
+  var result=[],i,j,root=1;
+  for(i=0;i<deg-1;i++)result.push(0);
+  result.push(1);
+  for(i=0;i<deg;i++){
+    for(j=0;j<result.length;j++){
+      result[j]=qrGfMul(result[j],root);
+      if(j+1<result.length)result[j]^=result[j+1];
+    }
+    root=qrGfMul(root,0x02);
+  }
+  return result;
+}
+function qrRsRemainder(data,div){
+  var result=[],i,b,factor;
+  for(i=0;i<div.length;i++)result.push(0);
+  for(var k=0;k<data.length;k++){
+    b=data[k];factor=b^result.shift();result.push(0);
+    for(i=0;i<div.length;i++)result[i]^=qrGfMul(div[i],factor);
+  }
+  return result;
+}
+function qrUtf8(str){
+  var out=[];
+  for(var i=0;i<str.length;i++){
+    var c=str.charCodeAt(i);
+    if(c<0x80)out.push(c);
+    else if(c<0x800){out.push(0xc0|(c>>6),0x80|(c&0x3f));}
+    else if(c>=0xd800&&c<=0xdbff&&i+1<str.length){
+      var c2=str.charCodeAt(++i);
+      var cp=0x10000+((c-0xd800)<<10)+(c2-0xdc00);
+      out.push(0xf0|(cp>>18),0x80|((cp>>12)&0x3f),0x80|((cp>>6)&0x3f),0x80|(cp&0x3f));
+    }else out.push(0xe0|(c>>12),0x80|((c>>6)&0x3f),0x80|(c&0x3f));
+  }
+  return out;
+}
+function qrWifiPayload(ssid,pass,auth,hidden){
+  function esc(s){return String(s).replace(/([\\;,:"])/g,'\\$1');}
+  var p='WIFI:T:'+auth+';S:'+esc(ssid)+';';
+  if(auth!=='nopass')p+='P:'+esc(pass)+';';
+  if(hidden)p+='H:true;';
+  return p+';';
+}
+function qrEncodeBytes(bytes){
+  var version=0,dataCw=0,v,i,j;
+  for(v=1;v<=10;v++){
+    var t=QR_M_TABLE[v],dc=0;
+    for(i=0;i<t.blocks.length;i++)dc+=t.blocks[i][0]*t.blocks[i][1];
+    if(4+(v<=9?8:16)+bytes.length*8<=dc*8){version=v;dataCw=dc;break;}
+  }
+  if(!version)throw new Error('payload too long');
+  var bits=[];
+  function pushBits(val,len){for(var k=len-1;k>=0;k--)bits.push((val>>>k)&1);}
+  pushBits(0x4,4);
+  pushBits(bytes.length,version<=9?8:16);
+  for(i=0;i<bytes.length;i++)pushBits(bytes[i],8);
+  var cap=dataCw*8;
+  pushBits(0,Math.min(4,cap-bits.length));
+  while(bits.length%8)bits.push(0);
+  for(i=0;bits.length<cap;i++)pushBits(i%2?0x11:0xec,8);
+  var data=[];
+  for(i=0;i<bits.length;i+=8){
+    var b=0;for(j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b);
+  }
+  var table=QR_M_TABLE[version],div=qrRsDivisor(table.ec),blocks=[],pos=0;
+  for(i=0;i<table.blocks.length;i++){
+    for(j=0;j<table.blocks[i][0];j++){
+      var blk=data.slice(pos,pos+table.blocks[i][1]);pos+=table.blocks[i][1];
+      blocks.push({data:blk,ec:qrRsRemainder(blk,div)});
+    }
+  }
+  var result=[];
+  var maxLen=0;for(i=0;i<blocks.length;i++)maxLen=Math.max(maxLen,blocks[i].data.length);
+  for(i=0;i<maxLen;i++)for(j=0;j<blocks.length;j++)if(i<blocks[j].data.length)result.push(blocks[j].data[i]);
+  for(i=0;i<table.ec;i++)for(j=0;j<blocks.length;j++)result.push(blocks[j].ec[i]);
+  var finalBits=[];
+  for(i=0;i<result.length;i++)for(j=7;j>=0;j--)finalBits.push((result[i]>>>j)&1);
+  for(i=0;i<QR_REMAINDER[version];i++)finalBits.push(0);
+  var best=null,bestPenalty=Infinity;
+  for(var mask=0;mask<8;mask++){
+    var m=qrBuildMatrix(version,finalBits,mask);
+    var pen=qrPenalty(m);
+    if(pen<bestPenalty){bestPenalty=pen;best=m;}
+  }
+  return {version:version,size:best.length,modules:best};
+}
+function qrMaskBit(mask,x,y){
+  switch(mask){
+    case 0:return (x+y)%2===0;
+    case 1:return y%2===0;
+    case 2:return x%3===0;
+    case 3:return (x+y)%3===0;
+    case 4:return (Math.floor(y/2)+Math.floor(x/3))%2===0;
+    case 5:return (x*y)%2+(x*y)%3===0;
+    case 6:return ((x*y)%2+(x*y)%3)%2===0;
+    case 7:return ((x+y)%2+(x*y)%3)%2===0;
+  }
+  return false;
+}
+function qrBuildMatrix(version,finalBits,mask){
+  var size=version*4+17,m=[],isFunc=[],x,y,i,j;
+  for(y=0;y<size;y++){m.push([]);isFunc.push([]);for(x=0;x<size;x++){m[y].push(0);isFunc[y].push(false);}}
+  function setF(x,y,val){if(x>=0&&x<size&&y>=0&&y<size){m[y][x]=val?1:0;isFunc[y][x]=true;}}
+  for(i=0;i<size;i++){setF(6,i,i%2===0);setF(i,6,i%2===0);}
+  function finder(cx,cy){
+    for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){
+      var dist=Math.max(Math.abs(dx),Math.abs(dy));
+      setF(cx+dx,cy+dy,dist!==2&&dist!==4);
+    }
+  }
+  finder(3,3);finder(size-4,3);finder(3,size-4);
+  var align=QR_ALIGN[version];
+  for(i=0;i<align.length;i++)for(j=0;j<align.length;j++){
+    var cx=align[j],cy=align[i];
+    // skip only the three finder corners; centers on timing lines are real patterns
+    if((i===0&&j===0)||(i===0&&j===align.length-1)||(i===align.length-1&&j===0))continue;
+    for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)
+      setF(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+  }
+  // reserve format info areas (dummy), real bits drawn after data
+  for(i=0;i<=5;i++)setF(8,i,0);
+  setF(8,7,0);setF(8,8,0);setF(7,8,0);
+  for(i=9;i<15;i++)setF(14-i,8,0);
+  for(i=0;i<8;i++)setF(size-1-i,8,0);
+  for(i=8;i<15;i++)setF(8,size-15+i,0);
+  setF(8,size-8,1);
+  if(version>=7){
+    var rem=version;
+    for(i=0;i<12;i++)rem=(rem<<1)^((rem>>>11)*0x1f25);
+    var vbits=(version<<12)|rem;
+    for(i=0;i<18;i++){
+      var bit=(vbits>>>i)&1;
+      setF(size-11+i%3,Math.floor(i/3),bit);
+      setF(Math.floor(i/3),size-11+i%3,bit);
+    }
+  }
+  // data placement, zigzag from bottom right
+  var idx=0;
+  for(var right=size-1;right>=1;right-=2){
+    if(right===6)right=5;
+    for(var vert=0;vert<size;vert++){
+      for(j=0;j<2;j++){
+        x=right-j;
+        var upward=((right+1)&2)===0;
+        y=upward?size-1-vert:vert;
+        if(!isFunc[y][x]){
+          var bit=idx<finalBits.length?finalBits[idx]:0;
+          if(qrMaskBit(mask,x,y))bit^=1;
+          m[y][x]=bit;idx++;
+        }
+      }
+    }
+  }
+  // format info: EC level M indicator bits are 00, so data = mask
+  var data=mask,rem2=data;
+  for(i=0;i<10;i++)rem2=(rem2<<1)^((rem2>>>9)*0x537);
+  var fbits=((data<<10)|rem2)^0x5412;
+  function fbit(k){return (fbits>>>k)&1;}
+  for(i=0;i<=5;i++)setF(8,i,fbit(i));
+  setF(8,7,fbit(6));setF(8,8,fbit(7));setF(7,8,fbit(8));
+  for(i=9;i<15;i++)setF(14-i,8,fbit(i));
+  for(i=0;i<8;i++)setF(size-1-i,8,fbit(i));
+  for(i=8;i<15;i++)setF(8,size-15+i,fbit(i));
+  setF(8,size-8,1);
+  return m;
+}
+function qrPenalty(m){
+  var size=m.length,pen=0,x,y,i;
+  function runPenalty(line){
+    var p=0,run=1;
+    for(var k=1;k<=line.length;k++){
+      if(k<line.length&&line[k]===line[k-1])run++;
+      else{if(run>=5)p+=3+(run-5);run=1;}
+    }
+    return p;
+  }
+  function patternPenalty(line){
+    var s='0000'+line.join('')+'0000',p=0;
+    for(var k=0;k+11<=s.length;k++){
+      var w=s.substr(k,11);
+      if(w==='00001011101'||w==='10111010000')p+=40;
+    }
+    return p;
+  }
+  for(y=0;y<size;y++){pen+=runPenalty(m[y]);pen+=patternPenalty(m[y]);}
+  for(x=0;x<size;x++){
+    var col=[];for(y=0;y<size;y++)col.push(m[y][x]);
+    pen+=runPenalty(col);pen+=patternPenalty(col);
+  }
+  for(y=0;y<size-1;y++)for(x=0;x<size-1;x++)
+    if(m[y][x]===m[y][x+1]&&m[y][x]===m[y+1][x]&&m[y][x]===m[y+1][x+1])pen+=3;
+  var dark=0;for(y=0;y<size;y++)for(x=0;x<size;x++)dark+=m[y][x];
+  var k=Math.ceil(Math.abs(dark*100/(size*size)-50)/5)-1;
+  if(k>0)pen+=k*10;
+  return pen;
+}
+//QR-END
+</script>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'WPA',log_text:'',ssid:'Guest',pass:'',showpass:false,hidden:false,showpwd:true,payload:'',qrmsg:'',matrix:null},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_guestqr',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'WPA';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.afterLoad&&this.afterLoad();
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+,
+    afterLoad(){
+      var kv={};
+      (this.config_text||'').split(/\r?\n/).forEach(function(line){
+        var i=line.indexOf('=');if(i>0)kv[line.substr(0,i).trim()]=line.substr(i+1);
+      });
+      if(kv.SSID!==undefined)this.ssid=kv.SSID;
+      if(kv.PASS!==undefined)this.pass=kv.PASS;
+      this.hidden=kv.HIDDEN==='yes';
+      this.showpwd=kv.SHOWPASS!=='no';
+      this.refresh();
+    },
+    saveAll(){
+      this.config_text='SSID='+this.ssid+'\nPASS='+this.pass+
+        '\nHIDDEN='+(this.hidden?'yes':'no')+
+        '\nSHOWPASS='+(this.showpwd?'yes':'no')+'\n';
+      this.save();
+    },
+    refresh(){
+      this.qrmsg='';this.payload='';this.matrix=null;
+      var cv=document.getElementById('qrcanvas');
+      if(!this.ssid){this.qrmsg='请填写 WiFi 名称';if(cv)cv.getContext('2d').clearRect(0,0,360,360);return;}
+      if(qrUtf8(this.ssid).length>32)this.qrmsg='注意：SSID 超过 32 字节，多数路由器不支持';
+      if(this.opt==='WPA'&&(this.pass.length<8||this.pass.length>63))
+        this.qrmsg='注意：WPA 密码应为 8-63 位，当前 '+this.pass.length+' 位';
+      this.payload=qrWifiPayload(this.ssid,this.pass,this.opt,this.hidden);
+      var bytes=qrUtf8(this.payload);
+      if(bytes.length>213){this.qrmsg='内容太长（'+bytes.length+' 字节，上限 213），请缩短 SSID/密码';return;}
+      try{this.matrix=qrEncodeBytes(bytes);}
+      catch(e){this.qrmsg='二维码生成失败：'+e.message;return;}
+      this.draw(cv,360);
+    },
+    draw(cv,px){
+      if(!cv||!this.matrix)return;
+      var n=this.matrix.size,cell=Math.floor(px/(n+8)),off=Math.floor((px-cell*n)/2);
+      cv.width=px;cv.height=px;
+      var ctx=cv.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,px,px);
+      ctx.fillStyle='#000';
+      for(var y=0;y<n;y++)for(var x=0;x<n;x++)
+        if(this.matrix.modules[y][x])ctx.fillRect(off+x*cell,off+y*cell,cell,cell);
+    },
+    printQr(){window.print();},
+    downloadPng(){
+      if(!this.matrix){this.$message.error('二维码未生成');return;}
+      var cv=document.createElement('canvas');
+      this.draw(cv,(this.matrix.size+8)*16);
+      var a=document.createElement('a');
+      a.href=cv.toDataURL('image/png');a.download='wifi-qr.png';a.click();
+    }
+  }
+});
+</script>
+</body>
+</html>

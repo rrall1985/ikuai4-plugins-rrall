@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>家庭上网管理</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>家庭上网管理</h3>
+    <p>状态：<b>{{ running=='yes' ? '守护运行中' : '未运行' }}</b></p>
+    <p style="color:#c00;font-weight:bold">警告：本插件直接操作 iptables FORWARD 链与 tc 限速，可能与爱快自带流控/行为管理冲突，导致限速失效或规则被覆盖。默认不启动；启用前建议先用爱快自带的终端限速/上网时段功能，能满足就不要用本插件。停止插件或点「清除规则」会移除本插件的全部规则。</p>
+    <p style="color:#888">守护每 30 秒按时段评估：到封禁时段按 MAC/IP 丢弃转发流量（IPv6 按 MAC 同步封禁），限速为 tc HTB 下载限速（仅 IPv4、需要 IP）。检测到接口已有 htb/cake 流控时拒绝接管限速、只做封禁。设备请绑静态 IP 并关随机 MAC，否则失效。</p>
+    <div class="line_edit"><span class="input_tit">LAN 接口名（限速用）：</span>
+      <input class="inptText textfield rounded" v-model="opt" style="width:140px"></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">设备列表（每行：名称 MAC IP 时段 限速Kbps）：</span></div>
+    <textarea v-model="config_text" rows="12" style="width:96%;font-family:monospace"></textarea>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动守护</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止并清除</button>
+      <button class="btn margin-l-10" @click="act('apply_now')">立即应用</button>
+      <button class="btn margin-l-10" @click="act('clear_rules')">清除规则</button>
+    </div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">当前规则与最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'lan1',log_text:''},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_family',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'lan1';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.afterLoad&&this.afterLoad();
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+
+  }
+});
+</script>
+</body>
+</html>

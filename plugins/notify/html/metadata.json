@@ -1,0 +1,17 @@
+{
+    "name": "notify",
+    "alias": "通知中心",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "通知中心（自实现）：Bark/企业微信 webhook/Telegram bot 推送。守护循环检测 WAN 连通（默认网关+外网 ping）与关注插件进程（pid 文件），状态变化时推送，首次检测只建基线不推送。守护默认不启动：填好渠道、点「测试发送」确认能收到后再启动。配置含密钥，持久保存权限600，面板不回显密钥。只绑 LAN 18085，必须设令牌。",
+    "releasenotes": "首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。",
+    "build": "202612301300",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

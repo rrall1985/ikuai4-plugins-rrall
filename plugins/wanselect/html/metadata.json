@@ -1,0 +1,17 @@
+{
+    "name": "wanselect",
+    "alias": "多WAN选线",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "多WAN测速选线（自实现）：逐线 ping + 下载测速，结果写 CSV（持久目录 wanselect.csv）并显示最优线。自动切换默认路由默认关——开启后测速完成会 ip route replace 改默认路由，可能与爱快策略路由冲突甚至断网，开启前务必确认接口名与网关，面板/管理页可恢复切换前路由。测速消耗流量。只绑 LAN 18087，必须设令牌。",
+    "releasenotes": "首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。",
+    "build": "202612301300",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

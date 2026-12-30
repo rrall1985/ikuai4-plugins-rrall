@@ -1,0 +1,22 @@
+{
+    "downloads": [
+        {
+            "dest": "bin/mihomo",
+            "gzip": true,
+            "note": "Official MetaCubeX/mihomo v1.19.36 linux-amd64-v1 static Go binary (same as clash plugin), sha256 verified at build.",
+            "sha256": "5777e4707c64d3b49767509e052783345353d676df04652c50ac4795526f2f0d",
+            "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1-v1.19.36.gz",
+            "version": "1.19.36"
+        },
+        {
+            "archive": "zip",
+            "dest": "ui",
+            "extract_all": true,
+            "note": "Official Zephyruso/zashboard dist-no-fonts static UI (same as clash plugin), sha256 verified at build, extracted to ui/ not committed.",
+            "sha256": "ec794e7c4daf4c839ecbc0a1292fdaf7bc7a6e3e4a4ce284db2b32379145c278",
+            "strip_prefix": "dist/",
+            "url": "https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist-no-fonts.zip",
+            "version": "zashboard v3.30.0"
+        }
+    ]
+}

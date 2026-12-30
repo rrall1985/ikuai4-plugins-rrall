@@ -1,0 +1,17 @@
+{
+    "name": "singbox",
+    "alias": "sing-box",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "sing-box 核心（SagerNet 官方静态二进制 1.14.12 musl 版，适配爱快 uClibc）：混合入站默认 7891（避开 clash 7890），Clash API 9091/ui 内置 zashboard。config.json 文本编辑，保存时 sing-box check 校验；默认配置仅 direct 出站可直接启动。启动时把配置中 0.0.0.0 监听替换为 LAN 地址（只绑 LAN），务必设 Clash API secret 且勿把端口转发到公网。",
+    "releasenotes": "首版：rrall 自有插件源新增。默认不自动启动，配置持久保存（600）。",
+    "build": "202612301300",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>AdGuard规则源</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>AdGuard 规则源</h3>
+    <p>状态：<b>{{ running=='yes' ? '守护运行中' : '未运行' }}</b>（不启动守护也能点「立即更新」）</p>
+    <p style="color:#888">定时/手动下载下方规则源，合并去重生成 hosts 规则文件 <b>hosts.txt</b> 与 AdGuard 语法 <b>adguard.txt</b> 到本插件配置目录（日志里有完整路径和条数）。支持 ||域名^、0.0.0.0 域名、纯域名三种格式；元素隐藏、例外(@@)、通配符规则会跳过。可在 AdGuard Home 里把 hosts.txt 路径添加为自定义过滤器，或按文本里的 @agh 格式填地址账号自动推送（密码明文存配置目录、权限 600，介意就别填、手动添加）。</p>
+    <div class="line_edit"><span class="input_tit">更新间隔（小时）：</span>
+      <input class="inptText textfield rounded" v-model="opt" style="width:100px"></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">规则源（每行一个 URL，# 开头为注释）：</span></div>
+    <textarea v-model="config_text" rows="14" style="width:96%;font-family:monospace"></textarea>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动守护</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <button class="btn margin-l-10" @click="act('update_now')">立即更新</button>
+    </div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">状态与最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:''},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_adguard_rules',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'24';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.afterLoad&&this.afterLoad();
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+
+  }
+});
+</script>
+</body>
+</html>

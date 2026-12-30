@@ -12,6 +12,7 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     <span v-if="extra">　{{extra}}</span></p>
     <p style="color:#888">Tailscale（官方静态二进制 1.106.6）：WireGuard 组网，TUN 接口 tailscale0，UDP 端口默认 41641。填 Auth Key 保存后启动自动登录（状态持久保存，之后可清空 Auth Key）；不填则需 SSH 进去手动 tailscale up。默认不接受路由、不做出口节点，避免与爱快路由冲突。</p>
+    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 40MB，sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">Auth Key：</span>

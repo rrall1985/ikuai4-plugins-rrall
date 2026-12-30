@@ -1,0 +1,43 @@
+# 更新日志
+
+本源插件与文档的变更记录。插件版本以各插件 `metadata.json` 的 version/build 为准。
+
+## 2026-12-30
+
+### 文档
+
+- 新增使用文档（`docs/`）：安装源（GitHub Pages / jsDelivr / 飞牛镜像及公网转发、Lucky 反代说明）、41 个插件清单（按批次/类别、端口与注意事项）、固件 A 全关版（nocloud）/ B 开关版（cloudtoggle）区别、FAQ。
+- README 增加文档链接。
+
+### clash / openclash UI 修复（1.0.1）
+
+- 修复 9090 面板打不开：内置 zashboard，`external-ui` 指向插件 ui 目录，管理页加打开面板链接；已有配置自动补 `external-ui`。面板地址 `http://LAN地址:9090/ui`。
+
+### 图标
+
+- 插件图标统一：adguard、clash/openclash（openclash 加橙色角标区分）、easytier、lucky、smartdns、socks5、tailscale、zerotier 取上游官方头像；其余插件为本源自绘同风格图标。图标包 `img.tar.gz` 随构建发布，显示旧图标时强制刷新页面（见 FAQ）。
+
+### 第 5 批插件（首版 1.0.0）
+
+- ddnsgo（DDNS-GO 7.0.2，19876 只绑 LAN）、mosdns（5.3.4，DNS 6054）、subconverter（0.9.0，25500 只绑 LAN）、alist（3.70.0，5244 只绑 LAN，包体约 45MB）、acme（lego 5.10.3，DNS-01/HTTP-01 一次性签发）。
+- 自实现：wol（18081 需令牌）、speedtest（定时测速记 CSV）、traffic（接口流量统计记 CSV）、dockerpanel（18082 需令牌）、backup（定时打包插件/爱快配置）。
+- 实验性：dae（2.1.3，官方需内核 5.17+，爱快 5.10 大概率跑不了）、honk（v0.1.0-beta.8，TC 需内核 6.12+，默认 TUN 示例）。均默认关、未真机验证。
+
+### 第 4 批插件（首版 1.0.0）
+
+- socks5（go-gost 3.3.3，LAN 1080 必须设账密）、upsnap（5.7.7，LAN 8090）、msd_lite（系统 udpxy 组播转 HTTP，LAN 4022）、fakesip（0.9.1，NFQUEUE 伪装，内核支持未真机验证）、socat（系统 socat TCP 转发，目标支持 IPv6）、tailcat（0.8.0，暴露本地端口，地址即凭证）、vlmcsd（KMS svn1113，1688）。
+- 自实现：extapi（只读状态接口，LAN 18099 需令牌）、syslog（日志 UDP 推送）、pppoe_scan（系统 pppoe-discovery 扫描）、vidblock（iptables 视频域名拦截）。
+
+### 第 3 批插件（首版 1.0.0）
+
+- tailscale（1.106.6，Auth Key 登录组网）、zerotier（1.16.1 自带 glibc 库，Network ID 组网）、easytier（2.7.2，TOML 配置）。
+- openclash（mihomo 核心 + 可选 iptables TPROXY 透明代理，默认关）。
+
+### 第 2 批插件（首版 1.0.0）
+
+- ddnstod（DDNSTO 3.0.5 闭源官方二进制，令牌远程访问）、linkease（易有云 1.7.5 闭源官方二进制，管理页 8897）、npc / nps（NPS 0.26.10，服务端 Web 18080/桥接 8024）、openp2p（3.25.11，共享带宽默认 0）、vnt / vnts（vnt2 2.0.13 / vnts2 2.0.9，服务 29872/Web 29871）。
+
+### 第 1 批插件（首版 1.0.0）
+
+- ttyd（网页终端 1.7.7，只绑 LAN 必须设密码，默认 7681）为本源第一个插件。
+- lucky（万吉 3.5.0，管理 16601）、adguard（AdGuard Home v1.0.3，管理页 3000 只绑 LAN，DNS 避开 53 冲突）、frpc / frps（frp 0.73.0，服务端默认 7000 务必改 token）、smartdns（Release48.5，默认 LAN 6053）、clash（mihomo 1.19.36，7890/9090）。

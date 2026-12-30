@@ -8,6 +8,14 @@ rrall 自有爱快 4（iKuaiPatch 插件框架）插件源。
 https://rrall1985.github.io/ikuai4-plugins-rrall
 ```
 
+## 文档
+
+- [使用文档](docs/README.md)：安装源（GitHub Pages / jsDelivr / 飞牛镜像）、镜像与公网转发/Lucky 反代说明
+- [插件清单](docs/plugins.md)：41 个插件按批次/类别、默认端口与注意事项
+- [固件两版本区别](docs/firmware.md)：A 全关版（nocloud）/ B 开关版（cloudtoggle）
+- [FAQ](docs/faq.md)：图标不显示、更新按钮、9090 面板、53 冲突、dae/honk 内核限制、国内访问慢
+- [更新日志](CHANGELOG.md)
+
 ## 插件
 
 | 插件 | 说明 |
@@ -53,6 +61,16 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | dockerpanel | Docker 简易面板（自实现），18082 需 token |
 | backup | 定时备份配置（自实现） |
 | dae | dae 2.1.3 实验性，官方需内核 5.17+，爱快 5.10 大概率跑不了 |
+| upslink | UPS 联动（自实现），18083 需 token，断电停插件/通知默认关 |
+| fnoslink | 飞牛联动（自实现，只探测连通性），18084 需 token |
+| notify | 通知中心（自实现，Bark/企业微信/Telegram），18085 需 token，守护默认不启动 |
+| logcenter | 日志中心（自实现，只读），18086 需 token |
+| wanselect | 多WAN测速选线（自实现），18087 需 token，自动切路由默认关 |
+| singbox | sing-box 1.14.12 官方，7891/9091 zashboard |
+| homeproxy | HomeProxy 分流面板（自实现 mihomo），7892/9092 |
+| adguard_rules | AdGuard 规则源管理（自实现），合并去重+可选推送 AGH |
+| family | 家庭上网管理（自实现 iptables/tc），默认不启动 |
+| guestqr | 访客 WiFi 二维码（自实现，管理页生成） |
 | honk | honk v0.1.0-beta.8 实验性，TC 需 6.12+，默认 TUN 示例 |
 
 ## 结构
@@ -61,7 +79,8 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 - `plugins/<name>/html/index.html` 管理页，`logo.png` 图标
 - `plugins/<name>/install.sh` 框架以 `new|upgrade|boot` 调用；`uninstall.sh` 删除时调用
 - `plugins/<name>/script/service.sh` 后端，install 时注册为 `plugin_<name>`（Action/call）
-- `plugins/<name>/binary.json` 可选：构建时下载并校验 sha256 的上游二进制（不入库）
+- `plugins/<name>/binary.json` 可选：下载并校验 sha256 的上游二进制（不入库）；条目加 `"install_time": true` 表示大二进制不打包、安装时下载（见下节）
+- `shared/fetch-binary.sh` 安装时下载器（build.py 复制进大包插件的 ipk，并按 binary.json 生成 `script/download-manifest.sh`）
 - `build.py` 纯标准库打包：生成 `ipk/*.ipk`、`plugins.json`、`img.tar.gz`
 
 ipk 命名与框架 `plugin_pgstore.sh` 约定一致：
@@ -81,6 +100,49 @@ ipk 命名与框架 `plugin_pgstore.sh` 约定一致：
    `python3 build.py --out /tmp/ghpages`，在该目录 `git init -b gh-pages` 后强推。
 
 注意：插件 install.sh 以 root 执行，本源只放自己审计过的插件，不放敏感信息。
+
+## 大包拆分（安装时下载）
+
+ipk 超过约 20MB 时 jsDelivr CDN 镜像无法分发。实测超限的 5 个插件
+（alist、tailscale、honk、clash、openclash）已拆分：核心二进制不进 ipk
+（ipk 本体降到 3MB 以下），安装/升级时由 `script/fetch-binary.sh` 按
+binary.json 里钉死的版本下载并校验 sha256，全部校验+解压成功后才落盘；
+任一步失败安装报错回滚、不留残文件、不注册插件。开机（boot）不下载：
+二进制缺失时只记日志、不自启，联网后重新安装/升级即可。
+
+下载顺序：
+
+1. **局域网镜像缓存**：`http://192.168.2.3:18080/mirror/<sha256>/<上游文件名>`
+   （192.168.2.3 是 rrall 的飞牛镜像机；路径以文件 sha256 分目录，内容寻址、
+   不怕同名不同版，clash/openclash 共用同一份 mihomo 缓存）。
+   别的环境可用环境变量 `IKUAI_PLUGIN_MIRROR` 指向自己的镜像根
+   （如 `IKUAI_PLUGIN_MIRROR=http://你的镜像机:18080/mirror`），
+   设为空字符串则跳过镜像、直连上游。
+2. **上游官方 URL**（binary.json 的 `url`）兜底。国内直连 GitHub 等上游
+   可能较慢甚至超时，失败后检查网络重新安装即可；镜像文件 sha256
+   对不上时会自动改走上游，不会用坏文件。
+
+给镜像机填充缓存（在能访问上游的机器上构建时加 `--mirror`，产物里会多出
+`mirror/<sha256>/<文件名>`，把整个产物目录同步到镜像机即可，镜像根与软件源
+根同目录、互不冲突）：
+
+```bash
+python3 build.py --out build --mirror
+```
+
+### 离线完整包
+
+没有网络、或不想安装时下载时，本地构建完整包（大二进制打包进 ipk，
+安装时凭包内戳记自动跳过下载；包体回到 20MB 以上，只能走主源/镜像/本地
+安装，不能靠 jsDelivr）：
+
+```bash
+python3 build.py --out build-offline --offline            # 全部插件
+python3 build.py --out build-offline --offline --only alist,clash   # 只打指定插件
+```
+
+`--only` 只用于本地验证/离线打包，生成的 plugins.json 只含所选插件，
+不要拿去发布软件源。下载器逻辑的本地模拟测试：`bash tests/fetch-binary-test.sh`。
 
 ## 图标来源
 

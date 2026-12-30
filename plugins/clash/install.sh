@@ -52,14 +52,30 @@ IKCFG_EOF
     # mihomo SAFE_PATHS: external-ui must be under config dir; symlink ui in
     ln -sfn "$PLUGIN_DIR/ui" "$CONFIG_DIR/ui"
 }
+fetch_binaries() {
+    # 大二进制安装时下载（binary.json install_time，build.py 生成清单）：
+    # 优先局域网镜像缓存、上游官方兜底，sha256 校验，失败回滚不留残。
+    # 离线完整包（build.py --offline）已含二进制+戳记，此处自动跳过。
+    LOG_DIR="$LOG_DIR" bash "$PLUGIN_DIR/script/fetch-binary.sh" \
+        "$PLUGIN_DIR" "$PLUGIN_DIR/script/download-manifest.sh"
+}
+
 case "$1" in
     boot)
         register
         . "$CONFIG_DIR/config.sh" 2>/dev/null
-        if [ "$AUTOSTART" = "yes" ]; then
+        if [ ! -x "$PLUGIN_DIR/bin/mihomo" ]; then
+            echo "$(date '+%F %T') 核心二进制缺失（安装时下载未完成），开机不下载、不自启；请联网后重新安装/升级本插件" >>"$LOG_DIR/boot.log"
+        elif [ "$AUTOSTART" = "yes" ]; then
             "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" start </dev/null >>"$LOG_DIR/boot.log" 2>&1 &
         fi
         ;;
-    *) register ;;
+    *)
+        if ! fetch_binaries; then
+            echo "错误：核心二进制下载/校验失败，已回滚（未注册、未留残文件）。国内直连上游可能较慢，请检查网络或局域网镜像后重新安装。" >&2
+            exit 1
+        fi
+        register
+        ;;
 esac
 exit 0

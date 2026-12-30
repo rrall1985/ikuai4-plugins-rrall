@@ -15,7 +15,8 @@
     <h3>AList</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
     </p>
-    <p style="color:#888">AList 网盘聚合（官方 musl 静态二进制 3.70.0）：只绑 LAN，默认 5244，数据目录持久保存。首次启动管理员 admin 初始密码打印在下方日志，登录后立即修改；不要把端口转发到公网。包体约 45MB。</p>
+    <p style="color:#888">AList 网盘聚合（官方 musl 静态二进制 3.70.0）：只绑 LAN，默认 5244，数据目录持久保存。首次启动管理员 admin 初始密码打印在下方日志，登录后立即修改；不要把端口转发到公网。</p>
+    <p style="color:#b26a00">【安装需联网】核心二进制不在插件包内，安装/升级时自动下载（约 45MB，sha256 校验）：优先局域网镜像缓存，没有则直连上游官方源，国内直连可能较慢甚至超时；下载失败安装会报错且不留残文件，检查网络后重新安装即可。下载进度见插件日志 install-download.log。</p>
     <p style="color:#888">只绑 LAN。首次启动的 admin 初始密码在下方日志里（initial password），登录后立即改密；数据持久保存。启动时强制关闭 config.json 里的 S3/FTP/SFTP/MCP 与 HTTPS，只提供 LAN HTTP。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>

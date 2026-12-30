@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>多WAN选线</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>多WAN选线</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p style="color:#888">多WAN测速选线（自实现）：逐线 ping + 下载测速，结果写 CSV（持久目录 wanselect.csv）并显示最优线。自动切换默认路由默认关——开启后测速完成会 ip route replace 改默认路由，可能与爱快策略路由冲突甚至断网，开启前务必确认接口名与网关，面板/管理页可恢复切换前路由。测速消耗流量。只绑 LAN 18087，必须设令牌。</p>
+    <div class="line_edit"><span class="input_tit">面板端口（只绑 LAN）：</span>
+      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">访问令牌 Token（必填，至少8位）：</span>
+      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+
+    <div class="line_edit"><span class="input_tit">选线配置（KEY=VALUE，持久保存权限600）：</span></div>
+    <div class="line_edit"><textarea class="inptText textfield rounded" v-model="config_text" rows="12" style="width:680px;font-family:monospace"></textarea></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <button class="btn margin-l-10" @click="act('run')">开始测速</button>
+      <button class="btn margin-l-10" @click="act('restore')">恢复原路由</button>
+
+      <a v-if="running=='yes'" class="btn margin-l-10" :href="svcUrl" target="_blank">打开面板</a>
+    </div>
+    <div v-if="status_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">当前状态：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#333;background:#f5f5f5;padding:8px">{{ status_text }}</pre></div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:18087,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
+  computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_wanselect',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    dec(s){try{return decodeURIComponent(escape(atob(s||'')));}catch(e){return '';}},
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
+      this.log_text=this.dec(d.log_b64); this.status_text=this.dec(d.status_b64);
+      if(d.config_b64!==undefined) this.config_text=this.dec(d.config_b64);
+
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+  }
+});
+</script>
+</body>
+</html>

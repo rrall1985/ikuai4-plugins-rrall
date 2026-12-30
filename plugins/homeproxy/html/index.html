@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<title>HomeProxy（分流面板）</title></head><body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>HomeProxy（分流面板）</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
+    <span v-if="extra">　{{extra}}</span></p>
+    <p style="color:#888">HomeProxy 风格分流面板（自实现，mihomo 1.19.36 核心）：填订阅链接和/或手动节点，选规则模式与国内直连开关，保存时自动生成 mihomo 配置（config.yaml）并校验，启动后在 zashboard 里选节点（PROXY 组，AUTO 为自动测速）。混合端口默认 7892，面板 9092/ui，只绑 LAN；DNS 1054。订阅须为 Clash/mihomo YAML 格式，base64 节点链接请先用 subconverter 插件转换。首次启动需联网下载订阅与国内规则（jsDelivr）。务必设面板 secret，不要把 7892/9092 转发到公网。</p>
+    <p style="color:#888">与完整 HomeProxy 的差异：无 LuCI/UCI、无 nftables TPROXY/TUN 透明代理（客户端需手动把代理指向 LAN:7892，或在爱快里做策略路由指向本机）、无 sing-box 核心、无订阅节点解析/流量统计/按设备分流；规则只有内网直连 + 可选国内直连（MetaCubeX cn 规则集），其余走 PROXY。</p>
+    <div class="line_edit"><span class="input_tit">混合端口：</span>
+      <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
+    <div class="line_edit"><span class="input_tit">面板 secret（至少 8 位，强烈建议填）：</span>
+      <input class="inptText textfield rounded" v-model="opt" style="width:320px"></div>
+    <div class="line_edit"><span class="input_tit">订阅链接（Clash/mihomo YAML，可留空）：</span>
+      <input class="inptText textfield rounded" v-model="sub_url" style="width:560px"></div>
+    <div class="line_edit"><span class="input_tit">规则模式：</span>
+      <el-radio-group v-model="mode">
+        <el-radio label="global">全局</el-radio>
+        <el-radio label="rule">规则</el-radio>
+        <el-radio label="direct">直连</el-radio>
+      </el-radio-group></div>
+    <div class="line_edit"><span class="input_tit">国内直连（cn 域名/IP 规则集）：</span>
+      <el-switch v-model="cn_direct" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">手动节点（mihomo proxies 片段，可留空）：</span></div>
+    <textarea v-model="config_text" rows="10" style="width:100%;font-family:monospace"></textarea>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <a class="btn btn_green margin-l-10" :href="'http://'+ip+':9092/ui'" target="_blank" style="text-decoration:none">打开面板</a>
+    </div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{loading:false,running:'no',port:7892,autostart:'no',ip:'',extra:'',config_text:'',opt:'',mode:'rule',cn_direct:'yes',sub_url:'',log_text:''},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_homeproxy',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.extra=d.extra||''; this.opt=d.opt||''; this.mode=d.mode||'rule';
+      this.cn_direct=d.cn_direct||'yes'; this.sub_url=d.sub_url||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+    });},
+    save(){
+      var p={port:this.port,autostart:this.autostart,opt:this.opt,mode:this.mode,
+        cn_direct:this.cn_direct,sub_url:this.sub_url,
+        config_b64:btoa(unescape(encodeURIComponent(this.config_text)))};
+      this.call('set_config',p,()=>{this.$message({message:'已保存并生成配置，重启插件后生效',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+  }
+});
+</script></body></html>

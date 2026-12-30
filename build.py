@@ -72,6 +72,8 @@ def _fetch_one(pdir, spec):
             for m in tf.getmembers():
                 if m.isfile():
                     files[m.name.lstrip("./")] = tf.extractfile(m).read()
+                elif m.issym() or m.islnk():
+                    files[m.name.lstrip("./")] = ("symlink", m.linkname)
     for m in members:
         key = m["member"].lstrip("./")
         if key not in files:

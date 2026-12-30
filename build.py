@@ -8,7 +8,7 @@ ipk naming (framework plugin_pgstore.sh): compatibility contains "all" ->
   ipk/plugin-<name>-v<version>-Build<build>.ipk
 else per arch -> ipk/plugin-<name>-<arch>-v<version>-Build<build>.ipk
 """
-import argparse, gzip, hashlib, io, json, os, re, sys, tarfile, urllib.request
+import argparse, base64, gzip, hashlib, io, json, os, re, sys, tarfile, urllib.request
 
 def fetch_binary(pdir):
     spec_path = os.path.join(pdir, "binary.json")
@@ -78,6 +78,10 @@ def main():
             sys.exit(f"{name}: build must be 12 digits YYYYMMDDHHMM")
         fetch_binary(pdir)
         logo = os.path.join(pdir, "html", "logo.png")
+        if not os.path.exists(logo) and os.path.exists(logo + ".b64"):
+            # icons are stored base64 in git (binary not pushed), restore at build
+            data = base64.b64decode(open(logo + ".b64", encoding="utf-8").read())
+            open(logo, "wb").write(data)
         if os.path.exists(logo):
             icons[name + ".png"] = open(logo, "rb").read()
         compat = meta["compatibility"]

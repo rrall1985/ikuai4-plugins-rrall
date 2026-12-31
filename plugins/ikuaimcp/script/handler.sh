@@ -44,6 +44,7 @@ tools_list_json() {
 {"name":"qos_status","description":"QoS / traffic control (流控): tc qdisc list and classes on the default-route device (read-only)","inputSchema":{"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":500,"default":100}}},"annotations":{"readOnlyHint":true}},
 {"name":"conntrack_status","description":"Connection tracking count/max and protocol mix from nf_conntrack (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"listening_ports","description":"Listening TCP/UDP ports via ss/netstat (read-only)","inputSchema":{"type":"object","properties":{"protocol":{"type":"string","enum":["tcp","udp","all"],"default":"all"},"limit":{"type":"integer","minimum":1,"maximum":500,"default":200}}},"annotations":{"readOnlyHint":true}},
+{"name":"systool_get","description":"Control-panel system-tool settings effective values from systool.conf via iksystool get: fix_version, cloud/fwupdate toggles, plugin_autoupdate, web_whitelist, plugins_disabled, SSH enabled/block-WAN/banned IPs/running/listen, audit, auto_check_updates (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"plugin_restart","description":"Restart a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"plugin_stop","description":"Stop a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"clear_arp_cache","description":"Flush neighbour/ARP cache of one interface (entries relearn automatically). Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1"},"confirm":{"type":"boolean"}},"required":["device","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
@@ -74,6 +75,7 @@ call_tool() { # NAME ARGS_JSON -> prints tool JSON, rc!=0 means tool error
         qos_status)       tool_qos_status "$2" ;;
         conntrack_status) tool_conntrack_status ;;
         listening_ports)  tool_listening_ports "$2" ;;
+        systool_get)      tool_systool_get ;;
         plugin_restart)   tool_plugin_control restart "$2" ;;
         plugin_stop)      tool_plugin_control stop "$2" ;;
         clear_arp_cache)  tool_clear_arp_cache "$2" ;;

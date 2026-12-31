@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.4.0"
+IKUAIMCP_VERSION="1.4.2"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -393,6 +393,7 @@ tool_firewall_rules() { # ARGS_JSON: table?, family?(v4|v6|both), limit?
 tool_dhcp_status() { # DHCP service: daemon, udp/67 listener, pools, leases
     local pid listeners ranges range_count files f oldifs
     pid=$(pgrep -x dnsmasq 2>/dev/null | head -n 1)
+    [ -n "$pid" ] || pid=$(pgrep -x ik_dhcpd 2>/dev/null | head -n 1)
     case "$pid" in ''|*[!0-9]*) pid="";; esac
     if command -v ss >/dev/null 2>&1; then
         listeners=$(ss -lunp 2>/dev/null | grep -E '[:.]67[[:space:]]' | lines_json 20)
@@ -419,7 +420,7 @@ $found"
     ranges_json=$(printf %s "$ranges" | grep . | lines_json 50)
     [ -n "$ranges_json" ] || ranges_json="[]"
     parse_dhcp_leases 5
-    printf '{"dnsmasq_pid":%s,"udp67_listeners":%s,"dhcp_config_lines":%s,"dhcp_config_total":%s,"lease_source":%s,"lease_total":%s}' \
+    printf '{"dhcp_daemon_pid":%s,"udp67_listeners":%s,"dhcp_config_lines":%s,"dhcp_config_total":%s,"lease_source":%s,"lease_total":%s}' \
         "$(jnum "${pid:-0}")" "$listeners" "$ranges_json" \
         "$(jnum "$range_count")" "$(jstr "$LEASE_SOURCE")" \
         "$(jnum "$LEASE_TOTAL")"
@@ -473,7 +474,7 @@ tool_conntrack_status() { # connection tracking count/max + protocol mix
     src=${IKUAIMCP_CONNTRACK_FILE:-/proc/net/nf_conntrack}
     protos="[]"
     if [ -r "$src" ]; then
-        protos=$(head -n 20000 "$src" 2>/dev/null | awk '{c[$3]++} END{
+        protos=$(head -n 20000 "$src" 2>/dev/null | awk '{p="other"; for(i=1;i<=NF;i++) if($i ~ /^(tcp|udp|icmp|icmpv6|sctp|gre|esp)$/){p=$i; break} c[p]++} END{
             n=0; for (p in c) { printf "%s{\"protocol\":\"%s\",\"count\":%d}", (n++?",":""), p, c[p] } }')
         protos="[$protos]"
     fi
@@ -987,3 +988,22 @@ tool_system_reboot() {
     fi
     printf '{"ok":true,"reboot_in_seconds":5}'
 }
+
+tool_systool_get() { # control-panel systool.conf effective values (read-only)
+    local out="" conf=/etc/mnt/ikuai/systool.conf exists=false
+    [ -f "$conf" ] && exists=true
+    if [ -x /usr/sbin/iksystool ]; then out=$(/usr/sbin/iksystool get 2>/dev/null); fi
+    printf %s "$out" | awk -v exists="$exists" -v conf="$conf" '
+      BEGIN{ split("fix_version disable_remote disable_fwupdate plugin_autoupdate web_whitelist plugins_disabled ssh_block_wan audit_enabled auto_check_updates ssh_enabled ssh_running", nums, " ")
+             for(i in nums) isnum[nums[i]]=1
+             split("fix_version disable_remote disable_fwupdate plugin_autoupdate web_whitelist plugins_disabled ssh_block_wan ssh_banned_ips ssh_ports audit_enabled auto_check_updates ssh_enabled ssh_running ssh_listen", keys, " ") }
+      { i=index($0,"="); if(i>0){ k=substr($0,1,i-1); v=substr($0,i+1); val[k]=v } }
+      END{ printf "{\"conf_path\":\"%s\",\"conf_exists\":%s", conf, exists
+           for(j=1;j<=length(keys);j++){ k=keys[j]; printf ",\"%s\":", k
+             if(!(k in val)) printf "null"
+             else { v=val[k]
+               if(k in isnum){ if(v ~ /^-?[0-9]+$/) printf "%s", v; else printf "null" }
+               else { gsub(/\\/,"\\\\",v); gsub(/"/,"\\\"",v); printf "\"%s\"", v } } }
+           printf "}" }'
+}
+

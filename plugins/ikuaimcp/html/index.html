@@ -118,7 +118,7 @@
     </p>
     <p style="color:#888">只绑 LAN，请求须带令牌 <code>Authorization: Bearer &lt;token&gt;</code>。<b>不要把端口转发到公网。</b></p>
     <details style="color:#888;margin:8px 0"><summary style="cursor:pointer">工具列表</summary>
-    <p>只读：system_status、online_devices、log_tail、wan_status、plugin_list、route_table、dhcp_leases、arp_table、iface_traffic（可采样测速）、dns_status、firewall_rules、dhcp_status（DHCP 服务/地址池）、stream_rules（分流/策略路由）、qos_status（流控/tc）、conntrack_status、listening_ports。<br>
+    <p>只读：system_status、online_devices、log_tail、wan_status、plugin_list、route_table、dhcp_leases、arp_table、iface_traffic（可采样测速）、dns_status、firewall_rules、dhcp_status（DHCP 服务/地址池）、stream_rules（分流/策略路由）、qos_status（流控/tc）、conntrack_status、listening_ports、systool_get。<br>
     写（默认关，须 confirm=true）：plugin_restart、plugin_stop、clear_arp_cache、plugin_install、plugin_update（可自更新）、plugin_uninstall（可保留配置）、firmware_upgrade（镜像下载 BIN 校验 MD5 后官方升级并重启）。</p></details>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px">

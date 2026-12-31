@@ -2,11 +2,11 @@
     "name": "wireguard",
     "alias": "WireGuard",
     "manufacturer": "rrall",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "external",
     "description": "WireGuard 服务端+客户端（官方企业版功能的自研替代）：表单配置、密钥自动生成、peer 管理、客户端配置二维码扫码导入、NAT 转发可选。优先内核模块，无模块自动用 wireguard-go 用户态。默认关闭、不自启；服务端需在主路由放行/转发 UDP 端口（默认 51820）。",
-    "releasenotes": "首版：服务端/客户端双模式、peer 增删、二维码、密钥重生成。",
-    "build": "202612312210",
+    "releasenotes": "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。首版：服务端/客户端双模式、peer 增删、二维码、密钥重生成。",
+    "build": "202612312302",
     "compatibility": [
         "x86_64"
     ],

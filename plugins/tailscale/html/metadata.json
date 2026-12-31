@@ -2,11 +2,11 @@
     "name": "tailscale",
     "alias": "Tailscale",
     "manufacturer": "rrall",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "type": "external",
     "description": "Tailscale（官方静态二进制 1.106.6）：WireGuard 组网，TUN 接口 tailscale0，UDP 端口默认 41641。填 Auth Key 保存后启动自动登录（状态持久保存，之后可清空 Auth Key）；不填则需 SSH 进去手动 tailscale up。默认不接受路由、不做出口节点，避免与爱快路由冲突。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 40MB并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
-    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：UDP 端口、Auth Key（可清空）、设备名、接受路由/DNS 开关，高级文本双向同步；开关在每次启动时 tailscale up 应用。",
-    "build": "202612310636",
+    "releasenotes": "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：UDP 端口、Auth Key（可清空）、设备名、接受路由/DNS 开关，高级文本双向同步；开关在每次启动时 tailscale up 应用。",
+    "build": "202612312302",
     "compatibility": [
         "x86_64"
     ],

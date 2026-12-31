@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.3.2"
+IKUAIMCP_VERSION="1.4.0"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -388,6 +388,127 @@ tool_firewall_rules() { # ARGS_JSON: table?, family?(v4|v6|both), limit?
         out="$out{\"family\":\"$fam\",\"table\":$(jstr "$table"),\"available\":$avail,\"note\":$(jstr "$note"),\"total_rules\":$(jnum "$total"),\"shown\":$(jnum "$shown"),\"truncated\":$trunc,\"rules\":$rules}"
     done
     printf '{"tables":[%s]}' "$out"
+}
+
+tool_dhcp_status() { # DHCP service: daemon, udp/67 listener, pools, leases
+    local pid listeners ranges range_count files f oldifs
+    pid=$(pgrep -x dnsmasq 2>/dev/null | head -n 1)
+    case "$pid" in ''|*[!0-9]*) pid="";; esac
+    if command -v ss >/dev/null 2>&1; then
+        listeners=$(ss -lunp 2>/dev/null | grep -E '[:.]67[[:space:]]' | lines_json 20)
+    elif command -v netstat >/dev/null 2>&1; then
+        listeners=$(netstat -lunp 2>/dev/null | grep -E '[:.]67[[:space:]]' | lines_json 20)
+    else
+        listeners="[]"
+    fi
+    [ -n "$listeners" ] || listeners="[]"
+    files=${IKUAIMCP_DHCP_CONF_FILES:-"/etc/dnsmasq.conf:/etc/dnsmasq.d/*.conf:/etc/mnt/ikuai/dnsmasq.conf:/tmp/dnsmasq.conf"}
+    ranges=""; range_count=0
+    oldifs=$IFS; IFS=:
+    for f in $files; do
+        [ -f "$f" ] || continue
+        local found
+        found=$(grep -hE '^[[:space:]]*dhcp-(range|host|option)=' "$f" 2>/dev/null)
+        [ -n "$found" ] || continue
+        range_count=$((range_count + $(printf %s "$found" | grep -c .)))
+        ranges="$ranges
+$found"
+    done
+    IFS=$oldifs
+    local ranges_json
+    ranges_json=$(printf %s "$ranges" | grep . | lines_json 50)
+    [ -n "$ranges_json" ] || ranges_json="[]"
+    parse_dhcp_leases 5
+    printf '{"dnsmasq_pid":%s,"udp67_listeners":%s,"dhcp_config_lines":%s,"dhcp_config_total":%s,"lease_source":%s,"lease_total":%s}' \
+        "$(jnum "${pid:-0}")" "$listeners" "$ranges_json" \
+        "$(jnum "$range_count")" "$(jstr "$LEASE_SOURCE")" \
+        "$(jnum "$LEASE_TOTAL")"
+}
+
+tool_stream_rules() { # 分流: policy routing rules + per-table routes + mangle marks
+    local limit rules4 rules6 routes mark_lines mark_total
+    limit=$(jget_raw "$1" limit)
+    case "$limit" in ''|*[!0-9]*) limit=100;; esac
+    [ "$limit" -ge 1 ] || limit=1; [ "$limit" -le 500 ] || limit=500
+    rules4=$(ip rule show 2>/dev/null | lines_json "$limit")
+    rules6=$(ip -6 rule show 2>/dev/null | lines_json "$limit")
+    routes=$(ip route show table all 2>/dev/null | grep -vE '^(local|broadcast) ' | lines_json "$limit")
+    mark_total=0; mark_lines="[]"
+    if command -v iptables >/dev/null 2>&1; then
+        local raw
+        raw=$(iptables -t mangle -S 2>/dev/null | grep -E 'MARK|CONNMARK')
+        mark_total=$(printf %s "$raw" | grep -c .)
+        [ -n "$raw" ] || mark_total=0
+        mark_lines=$(printf %s "$raw" | lines_json "$limit")
+        [ -n "$mark_lines" ] || mark_lines="[]"
+    fi
+    printf '{"ip_rules_v4":%s,"ip_rules_v6":%s,"routes_all_tables":%s,"mangle_mark_total":%s,"mangle_mark_rules":%s}' \
+        "${rules4:-[]}" "${rules6:-[]}" "${routes:-[]}" \
+        "$(jnum "$mark_total")" "$mark_lines"
+}
+
+tool_qos_status() { # 流控: tc qdisc/class (HTB etc.) per interface, capped
+    local limit qdisc classes avail=false note=""
+    limit=$(jget_raw "$1" limit)
+    case "$limit" in ''|*[!0-9]*) limit=100;; esac
+    [ "$limit" -ge 1 ] || limit=1; [ "$limit" -le 500 ] || limit=500
+    qdisc="[]"; classes="[]"
+    if ! command -v tc >/dev/null 2>&1; then
+        note="tc not found"
+    else
+        avail=true
+        qdisc=$(tc qdisc show 2>/dev/null | lines_json "$limit")
+        classes=$(tc class show dev "$(ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1); exit}')" 2>/dev/null | lines_json "$limit")
+        [ -n "$qdisc" ] || qdisc="[]"
+        [ -n "$classes" ] || classes="[]"
+    fi
+    printf '{"available":%s,"note":%s,"qdiscs":%s,"default_dev_classes":%s}' \
+        "$avail" "$(jstr "$note")" "$qdisc" "$classes"
+}
+
+tool_conntrack_status() { # connection tracking count/max + protocol mix
+    local count max protos src
+    count=$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null)
+    max=$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)
+    src=${IKUAIMCP_CONNTRACK_FILE:-/proc/net/nf_conntrack}
+    protos="[]"
+    if [ -r "$src" ]; then
+        protos=$(head -n 20000 "$src" 2>/dev/null | awk '{c[$3]++} END{
+            n=0; for (p in c) { printf "%s{\"protocol\":\"%s\",\"count\":%d}", (n++?",":""), p, c[p] } }')
+        protos="[$protos]"
+    fi
+    printf '{"count":%s,"max":%s,"protocols_sampled":%s}' \
+        "$(jnum "${count:-0}")" "$(jnum "${max:-0}")" "$protos"
+}
+
+tool_listening_ports() { # ARGS_JSON: protocol?(tcp|udp|all) limit?
+    local proto limit lines total
+    proto=$(jget_str "$1" protocol); [ -n "$proto" ] || proto=all
+    case "$proto" in tcp|udp|all) ;; *)
+        printf '{"error":"protocol must be tcp|udp|all"}'; return 1;; esac
+    limit=$(jget_raw "$1" limit)
+    case "$limit" in ''|*[!0-9]*) limit=200;; esac
+    [ "$limit" -ge 1 ] || limit=1; [ "$limit" -le 500 ] || limit=500
+    local raw=""
+    if command -v ss >/dev/null 2>&1; then
+        case "$proto" in
+            tcp) raw=$(ss -lntp 2>/dev/null);;
+            udp) raw=$(ss -lnup 2>/dev/null);;
+            all) raw=$(ss -lntup 2>/dev/null);;
+        esac
+    elif command -v netstat >/dev/null 2>&1; then
+        case "$proto" in
+            tcp) raw=$(netstat -lntp 2>/dev/null);;
+            udp) raw=$(netstat -lnup 2>/dev/null);;
+            all) raw=$(netstat -lntup 2>/dev/null);;
+        esac
+    fi
+    total=$(printf %s "$raw" | grep -c .)
+    [ -n "$raw" ] || total=0
+    lines=$(printf %s "$raw" | lines_json "$limit")
+    [ -n "$lines" ] || lines="[]"
+    printf '{"protocol":%s,"total_lines":%s,"listeners":%s}' \
+        "$(jstr "$proto")" "$(jnum "$total")" "$lines"
 }
 
 # ---------- write tools (gated: WRITE=yes in config AND confirm=true) ----------
@@ -779,6 +900,79 @@ tool_plugin_install() { # MODE(install|update) ARGS_JSON
         "$(jstr "$name")" "$(jstr "$action")" "$(jstr "$curver")" \
         "$(jstr "$version")" "$(jstr "$build")" "$(jstr "$url")" "$size" \
         "$was_running" "$restarted" "$(jstr "$out")"
+    return 0
+}
+
+tool_plugin_uninstall() { # ARGS_JSON: name confirm keep_config? dry_run?
+    local name confirm keep dry
+    name=$(jget_str "$1" name); confirm=$(jget_raw "$1" confirm)
+    keep=$(jget_raw "$1" keep_config); dry=$(jget_raw "$1" dry_run)
+    require_write "plugin_uninstall" "$confirm" || return 1
+    case "$name" in ''|*[!A-Za-z0-9_-]*)
+        printf '{"error":"invalid plugin name"}'; return 1;; esac
+    if [ "$name" = "ikuaimcp" ]; then
+        printf '{"error":"refusing to uninstall ikuaimcp itself; use the plugin page"}'
+        return 1
+    fi
+    local install_dir=${EXT_PLUGIN_INSTALL_DIR:-/etc/log/plugins/installed}
+    if [ ! -d "$install_dir/$name" ]; then
+        printf '{"error":"plugin not installed: %s"}' "$(jesc "$name")"; return 1
+    fi
+    local curver=""
+    [ -f "$install_dir/$name/html/metadata.json" ] && \
+        curver=$(pkg_field "$install_dir/$name/html/metadata.json" version)
+    if [ "$dry" = "true" ]; then
+        printf '{"ok":true,"dry_run":true,"plugin":%s,"version":%s,"keep_config":%s}' \
+            "$(jstr "$name")" "$(jstr "$curver")" \
+            "$([ "$keep" = "true" ] && echo true || echo false)"
+        return 0
+    fi
+    local tmpdir=${IKUAIMCP_FW_TMPDIR:-/tmp}
+    local lockdir="$tmpdir/ikuaimcp-pkg.lock"
+    if ! mkdir "$lockdir" 2>/dev/null; then
+        printf '{"error":"another plugin_install/update/uninstall is already running"}'
+        return 1
+    fi
+    audit_log "EXEC plugin_uninstall name=$name version=${curver:-unknown} keep_config=${keep:-false}"
+    # preserve config across uninstall.sh when asked
+    local cfg_backup=""
+    if [ "$keep" = "true" ] && [ -d "$EXT_PLUGIN_CONFIG_DIR/$name" ]; then
+        cfg_backup="$tmpdir/ikuaimcp-cfg-$name-$$"
+        rm -rf "$cfg_backup"
+        cp -a "$EXT_PLUGIN_CONFIG_DIR/$name" "$cfg_backup" 2>/dev/null || cfg_backup=""
+    fi
+    # stop first, then the plugin's own uninstall.sh, then verify/clean
+    # any leftovers with the same paths uninstall.sh is expected to remove
+    local script="/usr/ikuai/script/plugin_$name.sh"
+    [ -x "$script" ] && "$script" stop </dev/null >/dev/null 2>&1
+    local out="" rc=0
+    if [ -x "$install_dir/$name/uninstall.sh" ]; then
+        out=$(cd "$install_dir/$name" && ./uninstall.sh </dev/null 2>&1); rc=$?
+        out=$(printf %s "$out" | tail -c 4096)
+    fi
+    rm -rf "/usr/ikuai/www/plugins/$name" \
+        "$EXT_PLUGIN_LOG_DIR/$name" "$install_dir/$name"
+    rm -f "/usr/ikuai/function/plugin_$name" \
+        "/usr/ikuai/script/plugin_$name.sh" "$EXT_PLUGIN_IPK_DIR/$name.ipk"
+    if [ "$keep" = "true" ]; then
+        if [ -n "$cfg_backup" ] && [ -d "$cfg_backup" ]; then
+            mkdir -p "$EXT_PLUGIN_CONFIG_DIR"
+            rm -rf "$EXT_PLUGIN_CONFIG_DIR/$name"
+            mv "$cfg_backup" "$EXT_PLUGIN_CONFIG_DIR/$name"
+        fi
+    else
+        rm -rf "$EXT_PLUGIN_CONFIG_DIR/$name"
+    fi
+    rmdir "$lockdir" 2>/dev/null
+    if [ -d "$install_dir/$name" ]; then
+        audit_log "FAIL plugin_uninstall name=$name still present"
+        printf '{"error":"uninstall incomplete: install dir still present","plugin":%s}' \
+            "$(jstr "$name")"; return 1
+    fi
+    audit_log "OK plugin_uninstall name=$name version=${curver:-unknown}"
+    printf '{"ok":true,"plugin":%s,"version":%s,"keep_config":%s,"uninstall_exit_code":%s,"output":%s}' \
+        "$(jstr "$name")" "$(jstr "$curver")" \
+        "$([ "$keep" = "true" ] && echo true || echo false)" "$rc" "$(jstr "$out")"
     return 0
 }
 

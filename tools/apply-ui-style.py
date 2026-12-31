@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 START = "<!-- rrall-ui-v1:start -->"
 END = "<!-- rrall-ui-v1:end -->"
-NOTE = "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。"
+NOTE = "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。"
 
 CSS = """<style>/* rrall-ui-v1: unified plugin page polish; scoped overrides, no logic change */
 #app{font-size:14px;line-height:1.6;color:#2b3440}
@@ -71,9 +71,25 @@ CSS = """<style>/* rrall-ui-v1: unified plugin page polish; scoped overrides, no
 #app img,#app canvas{max-width:100%;height:auto}
 #qrcanvas{background:#fff}/* QR must stay on white to scan, also in dark mode */
 @media (max-width:640px){
-  #app .box_block{padding:16px 14px 18px}
+  #app .box_block{padding:16px 14px 18px;border-radius:8px}
+  #app h3{font-size:16px}
+  #app .line_edit{margin:10px 0}
   #app .input_tit{display:block;width:auto!important;text-align:left;margin-bottom:4px;padding-right:0}
-  #app .btn{padding:7px 12px}
+  /* 16px inputs stop iOS Safari focus auto-zoom; full-width fields stack */
+  #app input,#app select,#app textarea,#app .el-input__inner{font-size:16px}
+  #app textarea{width:100%!important}
+  #app .el-input,#app .el-select{display:block;width:100%!important;margin:4px 0}
+  #app .el-radio-group{display:flex;flex-wrap:wrap;gap:6px 14px}
+  #app .el-radio,#app .el-checkbox{margin-right:0;padding:4px 0}
+  /* wide data tables scroll sideways instead of crushing/overflowing */
+  #app table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #app th,#app td{white-space:nowrap}
+  /* touch targets */
+  #app .btn{min-height:40px;padding:9px 12px}
+  #app div[style="margin-top:16px"]:has(> .btn)>.btn{flex:1 1 40%}
+  #app summary{min-height:32px}
+  #app pre{font-size:12px;max-height:320px;padding:10px!important}
+  #app img{max-width:80vw}
 }
 @media (prefers-color-scheme:dark){
   :root{color-scheme:dark}
@@ -145,10 +161,13 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--bump", action="store_true")
     ap.add_argument("--build", default=None, help="YYYYMMDDHHMM, default now (UTC+8)")
+    ap.add_argument("--exclude", default="", help="comma-separated plugin names to skip")
     args = ap.parse_args()
     build = args.build or datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d%H%M")
     assert re.fullmatch(r"\d{12}", build), build
-    plugins = sorted(os.listdir(os.path.join(REPO, "plugins")))
+    exclude = {x for x in args.exclude.split(",") if x}
+    plugins = [n for n in sorted(os.listdir(os.path.join(REPO, "plugins")))
+               if n not in exclude]
     changed, stale = [], []
     for name in plugins:
         page = os.path.join(REPO, "plugins", name, "html", "index.html")

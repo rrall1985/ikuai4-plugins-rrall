@@ -23,6 +23,13 @@ echo "demo $1 ok"
 EOF
 chmod +x "$TMP/install/demo/script/service.sh"
 printf 'AUTOSTART=yes\n' > "$TMP/config/demo/config.sh"
+mkdir -p "$TMP/ipk"
+cat > "$TMP/install/demo/uninstall.sh" <<'EOF'
+#!/bin/sh
+echo "demo uninstall ok"
+EOF
+chmod +x "$TMP/install/demo/uninstall.sh"
+printf 'dhcp-range=192.168.2.100,192.168.2.200,12h\ndhcp-host=aa:bb:cc:dd:ee:ff,192.168.2.50\n' > "$TMP/dnsmasq.conf"
 sleep 30 & DEMO_PID=$!
 echo $DEMO_PID > "$TMP/log/demo/demo.pid"
 printf 'line1\nline2 "quoted" \\ backslash\nline3\n' > "$TMP/log/demo/demo.log"
@@ -38,7 +45,8 @@ export PLUGIN_DIR="$REPO/plugins/ikuaimcp" CONFIG_DIR="$TMP/config/ikuaimcp" \
        EXT_PLUGIN_INSTALL_DIR="$TMP/install" EXT_PLUGIN_CONFIG_DIR="$TMP/config" \
        EXT_PLUGIN_LOG_DIR="$TMP/log" IKUAIMCP_LEASE_FILES="$TMP/leases" \
        IKUAIMCP_RESOLV_CONF="$TMP/resolv.conf" IKUAIMCP_HOSTS_FILE="$TMP/hosts" \
-       IKUAIMCP_ARP_FILE="$TMP/arp"
+       IKUAIMCP_ARP_FILE="$TMP/arp" EXT_PLUGIN_IPK_DIR="$TMP/ipk" \
+       IKUAIMCP_DHCP_CONF_FILES="$TMP/dnsmasq.conf"
 socat "TCP-LISTEN:$PORT,bind=127.0.0.1,reuseaddr,fork" \
       "EXEC:$REPO/plugins/ikuaimcp/script/handler.sh" >"$TMP/socat.log" 2>&1 &
 SOCAT_PID=$!
@@ -76,7 +84,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/mcp" -H "Authorizat
         -d '{"jsonrpc":"2.0","method":"notifications/initialized"}')
 [ "$code" = 202 ] && echo "ok   notification -> 202" || { echo "FAIL notification -> $code"; fail=1; }
 rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | \
-  check "tools/list 15 tools" "len(d['result']['tools'])==15 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','dhcp_leases','arp_table','iface_traffic','dns_status','firewall_rules','plugin_restart','firmware_upgrade'}"
+  check "tools/list 24 tools" "len(d['result']['tools'])==24 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','dhcp_leases','arp_table','iface_traffic','dns_status','firewall_rules','plugin_restart','firmware_upgrade'}"
 
 echo "-- read-only tools/call"
 call system_status 3 '{}' | check "system_status" "not d['result']['isError'] and d['result']['structuredContent']['uptime_s']>0"
@@ -94,6 +102,12 @@ call iface_traffic 25 '{"device":"no_such_iface0"}' | check "iface_traffic bad d
 call dns_status 26 '{}' | check "dns_status mock resolv" "d['result']['structuredContent']['nameservers']==['223.5.5.5','119.29.29.29'] and d['result']['structuredContent']['hosts_entries']==2 and 'port53_listeners' in d['result']['structuredContent']"
 call firewall_rules 27 '{"table":"filter","family":"v4","limit":5}' | check "firewall_rules structure" "d['result']['structuredContent']['tables'][0]['family']=='v4' and isinstance(d['result']['structuredContent']['tables'][0]['available'],bool) and isinstance(d['result']['structuredContent']['tables'][0]['rules'],list)"
 call firewall_rules 28 '{"table":"bogus"}' | check "firewall_rules bad table" "d['result']['isError']"
+call dhcp_status 40 '{}' | check "dhcp_status pools+leases" "d['result']['structuredContent']['dhcp_config_total']==2 and d['result']['structuredContent']['lease_total']==2 and any('dhcp-range' in x for x in d['result']['structuredContent']['dhcp_config_lines'])"
+call stream_rules 41 '{"limit":5}' | check "stream_rules structure" "'ip_rules_v4' in d['result']['structuredContent'] and 'mangle_mark_rules' in d['result']['structuredContent']"
+call qos_status 42 '{}' | check "qos_status structure" "isinstance(d['result']['structuredContent']['available'],bool) and isinstance(d['result']['structuredContent']['qdiscs'],list)"
+call conntrack_status 43 '{}' | check "conntrack_status structure" "'count' in d['result']['structuredContent'] and isinstance(d['result']['structuredContent']['protocols_sampled'],list)"
+call listening_ports 44 '{"protocol":"tcp","limit":5}' | check "listening_ports tcp" "d['result']['structuredContent']['protocol']=='tcp' and isinstance(d['result']['structuredContent']['listeners'],list)"
+call listening_ports 45 '{"protocol":"bogus"}' | check "listening_ports bad protocol" "d['result']['isError']"
 call no_such_tool 9 '{}' | check "unknown tool isError" "d['result']['isError']"
 rpc '{"jsonrpc":"2.0","id":10,"method":"bogus/method"}' | check "unknown method -32601" "d['error']['code']==-32601"
 
@@ -111,6 +125,16 @@ call plugin_restart 14 '{"name":"ikuaimcp","confirm":true}' | \
   check "self restart refused" "d['result']['isError']"
 call clear_arp_cache 15 '{"device":"no_such_iface0","confirm":true}' | \
   check "clear_arp_cache bad device" "d['result']['isError']"
+call plugin_uninstall 46 '{"name":"demo","confirm":true,"dry_run":true}' | \
+  check "plugin_uninstall dry_run" "not d['result']['isError'] and d['result']['structuredContent']['dry_run'] and d['result']['structuredContent']['version']=='9.9.9'"
+call plugin_uninstall 47 '{"name":"ikuaimcp","confirm":true}' | \
+  check "plugin_uninstall self refused" "d['result']['isError']"
+call plugin_uninstall 48 '{"name":"demo","confirm":true,"keep_config":true}' | \
+  check "plugin_uninstall demo ok" "not d['result']['isError'] and d['result']['structuredContent']['ok'] and 'demo uninstall ok' in d['result']['structuredContent']['output']"
+[ ! -d "$TMP/install/demo" ] && echo "ok   demo install dir removed" || { echo "FAIL demo install dir remains"; fail=1; }
+[ -f "$TMP/config/demo/config.sh" ] && echo "ok   demo config kept" || { echo "FAIL demo config not kept"; fail=1; }
+call plugin_uninstall 49 '{"name":"demo","confirm":true}' | \
+  check "plugin_uninstall not installed" "d['result']['isError']"
 grep -q 'EXEC plugin_restart name=demo' "$TMP/log/ikuaimcp/audit.log" \
   && echo "ok   audit log written" || { echo "FAIL audit log"; fail=1; }
 

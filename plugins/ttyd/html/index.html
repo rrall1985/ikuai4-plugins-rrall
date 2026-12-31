@@ -54,11 +54,25 @@
 #app img,#app canvas{max-width:100%;height:auto}
 #qrcanvas{background:#fff}/* QR must stay on white to scan, also in dark mode */
 @media (max-width:640px){
-  #app .box_block{padding:16px 14px 18px}
-  #app .btn{min-height:44px;font-size:16px}
-  #app .inptText{min-height:44px;font-size:16px;width:100%!important}
+  #app .box_block{padding:16px 14px 18px;border-radius:8px}
+  #app h3{font-size:16px}
+  #app .line_edit{margin:10px 0}
   #app .input_tit{display:block;width:auto!important;text-align:left;margin-bottom:4px;padding-right:0}
-  #app .btn{padding:7px 12px}
+  /* 16px inputs stop iOS Safari focus auto-zoom; full-width fields stack */
+  #app input,#app select,#app textarea,#app .el-input__inner{font-size:16px}
+  #app textarea{width:100%!important}
+  #app .el-input,#app .el-select{display:block;width:100%!important;margin:4px 0}
+  #app .el-radio-group{display:flex;flex-wrap:wrap;gap:6px 14px}
+  #app .el-radio,#app .el-checkbox{margin-right:0;padding:4px 0}
+  /* wide data tables scroll sideways instead of crushing/overflowing */
+  #app table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #app th,#app td{white-space:nowrap}
+  /* touch targets */
+  #app .btn{min-height:40px;padding:9px 12px}
+  #app div[style="margin-top:16px"]:has(> .btn)>.btn{flex:1 1 40%}
+  #app summary{min-height:32px}
+  #app pre{font-size:12px;max-height:320px;padding:10px!important}
+  #app img{max-width:80vw}
 }
 @media (prefers-color-scheme:dark){
   :root{color-scheme:dark}

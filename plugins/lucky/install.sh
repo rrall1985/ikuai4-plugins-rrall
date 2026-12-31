@@ -67,9 +67,11 @@ fetch_latest() {
     local bin="$tmp/x/lucky"
     [ -f "$bin" ] || bin="$(find "$tmp/x" -type f -name lucky 2>/dev/null | head -n1)"
     # sanity: >10MB and ELF magic, never execute it here
-    if [ -z "$bin" ] || [ ! -s "$bin" ] || [ "$(wc -c <"$bin" 2>/dev/null)" -lt 10485760 ] \
-       || [ "$(head -c4 "$bin" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \n')" != "7f454c46" ]; then
-        log_latest "binary sanity check failed, fallback pinned"; rm -rf "$tmp"; return 1
+    local bsize=0 bmagic=""
+    [ -n "$bin" ] && [ -f "$bin" ] && bsize="$(wc -c <"$bin" 2>/dev/null | tr -d ' ')"
+    [ -n "$bin" ] && [ -f "$bin" ] && bmagic="$(head -c4 "$bin" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \n')"
+    if [ -z "$bin" ] || [ ! -s "$bin" ] || [ "${bsize:-0}" -lt 10485760 ] || [ "$bmagic" != "7f454c46" ]; then
+        log_latest "binary sanity failed (bin=$bin size=$bsize magic=$bmagic), fallback pinned"; rm -rf "$tmp"; return 1
     fi
     mkdir -p "$PLUGIN_DIR/bin" "$PLUGIN_DIR/.downloaded"
     cp -f "$bin" "$PLUGIN_DIR/bin/lucky.fetch-new" || { rm -rf "$tmp"; return 1; }

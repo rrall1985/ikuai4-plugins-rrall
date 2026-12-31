@@ -54,10 +54,27 @@ own_dhcp6c_pid() {
     [ -f "$pf" ] && pid=$(cat "$pf" 2>/dev/null)
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then echo "$pid"; fi
 }
+cleanup_orphan_pd() {
+    # kill own odhcp6c left by older versions/upgrades (not in pidfiles)
+    local keep=" " pf c pid
+    for pf in "$LOG_DIR"/odhcp6c-*.pid; do
+        [ -f "$pf" ] && keep="$keep$(cat "$pf" 2>/dev/null) "
+    done
+    for c in /proc/[0-9]*/cmdline; do
+        pid=$(echo "$c" | cut -d/ -f3)
+        case "$keep" in *" $pid "*) continue;; esac
+        if tr '\0' ' ' < "$c" 2>/dev/null | grep -q "ipv6multi/script/dhcp6c-cb.sh"; then
+            kill "$pid" 2>/dev/null
+            echo "$(date) 清理孤儿 odhcp6c pid=$pid" >> "$LOG_DIR/dhcp6c.log"
+        fi
+    done
+}
+
 start_pd() {
     local pd=$(cfg PD); pd=${pd:-on}
     [ "$pd" = "on" ] || return 0
     mkdir -p "$PD_DIR" "$LOG_DIR"
+    cleanup_orphan_pd
     local iface
     for iface in $(detect_wans); do
         ip link show dev "$iface" >/dev/null 2>&1 || continue

@@ -2,11 +2,11 @@
     "name": "ipv6multi",
     "alias": "IPv6多线",
     "manufacturer": "rrall",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "type": "external",
     "description": "IPv6 多线自实现（不用企业版标记）：内置 odhcp6c 逐条 WAN/多拨接口请求 DHCPv6-PD 前缀（爱快官方只拿一条也能全线拿），LAN(lan1) 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。表单选择配置，默认关；停止即清除全部规则、停自带 odhcp6c 并恢复 accept_ra。",
-    "releasenotes": "1.1.1：修自带 odhcp6c 回调被 LD_LIBRARY_PATH 污染 busybox 导致进程退出（改 musl loader --library-path，回调 unset）；官方 odhcp6c 检测改读 /proc cmdline 防 ps 截断误判。1.1.0：内置 odhcp6c+libubox 逐条 adsl_wan/adsl2_wan 请求 DHCPv6-PD（官方已占用的线跳过），回调保存前缀/RA网关，PD /56 取首个 /64 广播；LAN eth0 自动迁移 lan1 并清理旧地址；accept_ra=2 管理与恢复；守护监测 PD/配置变化自动重应用。",
-    "build": "202612312220",
+    "releasenotes": "1.1.2：启动时清理旧版升级遗留的孤儿 odhcp6c 进程。1.1.1：修自带 odhcp6c 回调被 LD_LIBRARY_PATH 污染 busybox 导致进程退出（改 musl loader --library-path，回调 unset）；官方 odhcp6c 检测改读 /proc cmdline 防 ps 截断误判。1.1.0：内置 odhcp6c+libubox 逐条 adsl_wan/adsl2_wan 请求 DHCPv6-PD（官方已占用的线跳过），回调保存前缀/RA网关，PD /56 取首个 /64 广播；LAN eth0 自动迁移 lan1 并清理旧地址；accept_ra=2 管理与恢复；守护监测 PD/配置变化自动重应用。",
+    "build": "202612312230",
     "compatibility": [
         "x86_64"
     ],

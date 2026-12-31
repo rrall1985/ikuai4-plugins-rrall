@@ -34,6 +34,7 @@ __show_data() {
     local port=$PORT autostart=$AUTOSTART opt=$OPT
     local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
+    local status_b64=$(cat "$CONFIG_DIR/status.txt" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
@@ -41,19 +42,33 @@ __show_data() {
     json_append __json_result__ ip:str
     json_append __json_result__ config_b64:str
     json_append __json_result__ log_b64:str
+    json_append __json_result__ status_b64:str
     return 0
 }
 
 validate_list() { # $1=file; 校验失败 echo 原因并 return 1（不落盘）
-    local n=0 target="" keep="" line
+    local n=0 target="" keep="" line nfs="" mountp="" verify=""
     while IFS= read -r line || [ -n "$line" ]; do
         line=$(printf %s "$line" | sed 's/\r$//;s/^[[:space:]]*//;s/[[:space:]]*$//')
         case "$line" in ''|'#'*) continue;; esac
+        case "$line" in
+            NFS_SRC=*) nfs=${line#NFS_SRC=}; continue;;
+            MOUNT_POINT=*) mountp=${line#MOUNT_POINT=}; continue;;
+            VERIFY=*) verify=${line#VERIFY=}; continue;;
+            [A-Z_]*=*) echo "未知配置项: ${line%%=*}（只支持 NFS_SRC/MOUNT_POINT/VERIFY）"; return 1;;
+        esac
         n=$((n+1))
         if [ $n -eq 1 ]; then target=$line
         elif [ $n -eq 2 ]; then keep=$line
-        else echo "配置只应有目标目录、保留份数两行"; return 1; fi
+        else echo "配置只应有目标目录、保留份数两行加可选 KEY=VALUE"; return 1; fi
     done < "$1"
+    case "$verify" in ''|yes|no) ;; *) echo "VERIFY 须为 yes/no"; return 1;; esac
+    if [ -n "$nfs" ]; then
+        printf %s "$nfs" | grep -Eq '^[A-Za-z0-9._-]+:/[^[:space:]'\''";$`\\]*$' || { echo "NFS_SRC 格式须为 主机:/导出路径（如 192.168.2.3:/fs/1000/nfs/data1/ikuai-backup）"; return 1; }
+        [ -n "$mountp" ] || mountp=/mnt/ikuai-backup
+        case "$mountp" in /*) ;; *) echo "MOUNT_POINT 须为绝对路径"; return 1;; esac
+        case "$target" in "$mountp"|"$mountp"/*) ;; *) echo "配了 NFS 时目标目录须在挂载点 $mountp 之下"; return 1;; esac
+    fi
     [ -n "$target" ] || { echo "请填写备份目标目录"; return 1; }
     case "$target" in *[!0-9]*) ;; *) echo "请填写备份目标目录（当前只有保留份数一行）"; return 1;; esac
     case "$target" in /*) ;; *) echo "目标目录须为绝对路径"; return 1;; esac
@@ -96,10 +111,12 @@ backup_now() {
 start() {
     load_config
     is_running && return 0
-    local TARGET=$(grep -v '^[[:space:]]*#' "$CONFIG_DIR/list.txt" 2>/dev/null | grep -v '^[[:space:]]*$' | head -n1 | awk '{print $1}')
+    local TARGET=$(grep -v '^[[:space:]]*#' "$CONFIG_DIR/list.txt" 2>/dev/null | grep -v '^[[:space:]]*$' | grep -v '^[A-Z_]*=' | head -n1 | awk '{print $1}')
     [ -n "$TARGET" ] || { echo "请先在配置文本第一行填写备份目标目录并保存"; return 1; }
     case "$TARGET" in /*) ;; *) echo "目标目录须为绝对路径"; return 1;; esac
-    mkdir -p "$TARGET" 2>/dev/null || { echo "目标目录不可写: $TARGET"; return 1; }
+    if ! grep -q '^NFS_SRC=.' "$CONFIG_DIR/list.txt" 2>/dev/null; then
+        mkdir -p "$TARGET" 2>/dev/null || { echo "目标目录不可写: $TARGET"; return 1; }
+    fi
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
     export PLUGIN_DIR CONFIG_DIR LOG_DIR PORT OPT
     ( /bin/bash "$PLUGIN_DIR/script/daemon.sh" ) </dev/null >>"$LOG_FILE" 2>&1 &

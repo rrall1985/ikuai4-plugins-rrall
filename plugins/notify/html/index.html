@@ -98,7 +98,7 @@
   <div class="box clearfix"><div class="box_block">
     <h3>通知中心</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
-    <p style="color:#888">通知中心（自实现）：Bark/企业微信 webhook/Telegram bot 推送（可多选同时推）。守护检测 WAN 连通与关注插件进程，状态变化时推送，首次只建基线。守护默认不启动：填好渠道、保存、点「测试发送」确认能收到后再启动。只绑 LAN 18085，必须设令牌。表单与高级文本双向同步。</p>
+    <p style="color:#888">通知中心（自实现）：Bark/企业微信 webhook/Telegram bot 推送（可多选同时推）。守护检测 WAN 连通（双外网目标任一通即通）、关注插件进程与可选流量阈值，状态连续确认后推送（防抖），首次只建基线。守护默认不启动：填好渠道、保存、点「测试发送」确认能收到后再启动。只绑 LAN 18085，必须设令牌。表单与高级文本双向同步。</p>
     <div class="line_edit"><span class="input_tit">面板端口（只绑 LAN）*：</span>
       <el-input v-model.number="port" style="width:140px"></el-input>
       <span style="color:#888">1024-65535</span></div>
@@ -133,6 +133,16 @@
         <el-switch v-model="form.pingGw" @change="formToText"></el-switch>
         <span style="margin-left:20px">外网探测 IP：</span>
         <el-input v-model="form.pingExt" placeholder="223.5.5.5，留空不测" style="width:180px" @input="formToText"></el-input></div>
+      <div class="line_edit"><span class="input_tit">外网探测 IP2：</span>
+        <el-input v-model="form.pingExt2" placeholder="备用目标，如 114.114.114.114，留空不用" style="width:260px" @input="formToText"></el-input>
+        <span style="margin-left:20px">连续确认次数：</span>
+        <el-input v-model.number="form.failCount" style="width:80px" @input="formToText"></el-input>
+        <span style="color:#888">1-10，默认 2 防抖</span></div>
+      <div class="line_edit"><span class="input_tit">流量告警接口：</span>
+        <el-input v-model="form.trafficIface" placeholder="如 eth0/wan1，留空关流量告警" style="width:220px" @input="formToText"></el-input>
+        <span style="margin-left:20px">阈值 Mbps：</span>
+        <el-input v-model.number="form.trafficMbps" style="width:100px" @input="formToText"></el-input>
+        <span style="color:#888">上下行合计，0=关</span></div>
       <div class="line_edit"><span class="input_tit">关注插件：</span>
         <el-input v-model="form.watchPlugins" placeholder="逗号分隔插件名，如 lucky,frpc（只填应常驻的）" style="width:400px" @input="formToText"></el-input></div>
     </div>
@@ -161,7 +171,7 @@
 new Vue({
   el:'#app',
   data:{loading:false,running:'no',port:18085,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:'',mode:'form',
-    form:{channels:[],barkUrl:'',wecomWebhook:'',tgToken:'',tgChatId:'',checkSec:60,pingGw:true,pingExt:'223.5.5.5',watchPlugins:''}},
+    form:{channels:[],barkUrl:'',wecomWebhook:'',tgToken:'',tgChatId:'',checkSec:60,pingGw:true,pingExt:'223.5.5.5',pingExt2:'',failCount:2,trafficIface:'',trafficMbps:0,watchPlugins:''}},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{
@@ -198,6 +208,10 @@ new Vue({
       var cs=parseInt(this.getKV(t,'CHECK_SEC'),10); f.checkSec=isNaN(cs)?60:cs;
       f.pingGw=(this.getKV(t,'PING_GW')!=='no');
       f.pingExt=this.getKV(t,'PING_EXT');
+      f.pingExt2=this.getKV(t,'PING_EXT2');
+      var fc=parseInt(this.getKV(t,'FAIL_COUNT'),10); f.failCount=isNaN(fc)?2:fc;
+      f.trafficIface=this.getKV(t,'TRAFFIC_IFACE');
+      var tm=parseInt(this.getKV(t,'TRAFFIC_MBPS'),10); f.trafficMbps=isNaN(tm)?0:tm;
       f.watchPlugins=this.getKV(t,'WATCH_PLUGINS');
     },
     formToText(){
@@ -209,6 +223,10 @@ new Vue({
       t=this.setKV(t,'CHECK_SEC',parseInt(f.checkSec,10)||60);
       t=this.setKV(t,'PING_GW',f.pingGw?'yes':'no');
       t=this.setKV(t,'PING_EXT',f.pingExt.trim());
+      t=this.setKV(t,'PING_EXT2',f.pingExt2.trim());
+      t=this.setKV(t,'FAIL_COUNT',parseInt(f.failCount,10)||2);
+      t=this.setKV(t,'TRAFFIC_IFACE',f.trafficIface.trim());
+      t=this.setKV(t,'TRAFFIC_MBPS',parseInt(f.trafficMbps,10)||0);
       t=this.setKV(t,'WATCH_PLUGINS',f.watchPlugins.replace(/\s+/g,''));
       this.config_text=t;
     },
@@ -230,6 +248,11 @@ new Vue({
       }
       if(!/^\d+$/.test(String(f.checkSec))||f.checkSec<10||f.checkSec>3600) return '检测间隔须为 10-3600 秒';
       if(f.pingExt.trim()&&!/^[A-Za-z0-9._-]+$/.test(f.pingExt.trim())) return '外网探测地址格式不对';
+      if(f.pingExt2.trim()&&!/^[A-Za-z0-9._-]+$/.test(f.pingExt2.trim())) return '外网探测 IP2 格式不对';
+      if(!/^\d+$/.test(String(f.failCount))||f.failCount<1||f.failCount>10) return '连续确认次数须为 1-10';
+      if(f.trafficIface.trim()&&!/^[A-Za-z0-9._-]+$/.test(f.trafficIface.trim())) return '流量接口名格式不对';
+      if(!/^\d+$/.test(String(f.trafficMbps))) return '流量阈值须为整数 Mbps（0=关）';
+      if(+f.trafficMbps>0&&!f.trafficIface.trim()) return '设流量阈值须填接口名';
       if(f.watchPlugins&&!/^[a-z0-9_]+(,[a-z0-9_]+)*$/.test(f.watchPlugins.replace(/\s+/g,'')))
         return '关注插件须为逗号分隔的插件名（小写字母数字下划线）';
       return '';

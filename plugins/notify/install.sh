@@ -30,6 +30,13 @@ TG_CHAT_ID=
 CHECK_SEC=60
 PING_GW=yes
 PING_EXT=223.5.5.5
+# 备用外网目标(任一通即外网通, 防单 IP 误报)
+PING_EXT2=114.114.114.114
+# 状态连续确认次数(防抖, 1=立即)
+FAIL_COUNT=2
+# 流量告警: 接口名+上下行合计 Mbps 阈值(空/0=关, 接口名在系统信息/流量统计里看)
+TRAFFIC_IFACE=
+TRAFFIC_MBPS=0
 # 关注的插件名(逗号分隔, 按 pid 文件判断进程是否存活; 插件没启动也会报异常, 只填应常驻的)
 WATCH_PLUGINS=
 LISTEOF

@@ -98,7 +98,7 @@
   <div class="box clearfix"><div class="box_block">
     <h3>定时备份</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
-    <p style="color:#888">定时备份（自实现）：按间隔把插件配置目录（/etc/mnt/plugins/configs）与探测到的爱快配置目录 tar 打包到目标目录（建议 NFS 挂载路径），带时间戳，保留最近 N 份。启动立即备份一次。恢复需手动解包，备份前请确认目标目录可写且空间足够。</p>
+    <p style="color:#888">定时备份（自实现）：按间隔把插件配置与爱快配置 tar 打包到目标目录，保留最近 N 份，启动立即备份一次。填 NFS 源（如飞牛 192.168.2.3:/fs/1000/nfs/data1/ikuai-backup）即异地备份：自动挂载、挂不上拒绝写本地、原子落盘、tar 校验+sha256 旁文件。恢复需手动解包。</p>
 
     <div class="line_edit"><span class="input_tit">备份间隔：</span>
       <el-select v-model="opt" style="width:220px">
@@ -118,10 +118,18 @@
       <div class="line_edit"><span class="input_tit">常用位置：</span>
         <el-select v-model="form.preset" style="width:320px" @change="onPreset">
           <el-option label="自定义（在上方填写）" value=""></el-option>
-          <el-option label="NFS 挂载示例 /mnt/nfs/ikuai-backup" value="/mnt/nfs/ikuai-backup"></el-option>
+          <el-option label="飞牛 NFS /mnt/ikuai-backup" value="/mnt/ikuai-backup"></el-option>
           <el-option label="临时目录 /tmp/ikuai-backup（重启丢失）" value="/tmp/ikuai-backup"></el-option>
         </el-select>
         <span style="color:#888">建议填 NFS/SMB 挂载路径；不要填到被备份的配置目录里面</span></div>
+      <div class="line_edit"><span class="input_tit">NFS 源（异地，可选）：</span>
+        <input class="inptText textfield rounded" v-model="form.nfsSrc" placeholder="192.168.2.3:/fs/1000/nfs/data1/ikuai-backup（留空=本地目录）" style="width:460px"></div>
+      <div class="line_edit"><span class="input_tit">NFS 挂载点：</span>
+        <input class="inptText textfield rounded" v-model="form.mountPoint" placeholder="/mnt/ikuai-backup" style="width:260px">
+        <span style="color:#888">配 NFS 时目标目录须在此挂载点之下（可就填挂载点本身）</span></div>
+      <div class="line_edit"><span class="input_tit">备份后校验：</span>
+        <el-switch v-model="form.verify"></el-switch>
+        <span style="color:#888">tar 可读校验 + sha256 旁文件</span></div>
       <div class="line_edit"><span class="input_tit">保留份数：</span>
         <el-select v-model="form.keep" style="width:220px">
           <el-option v-for="o in keep_options" :key="o.v" :label="o.l" :value="o.v"></el-option>
@@ -129,7 +137,7 @@
     </div>
 
     <div v-if="edit_mode=='text'">
-      <div class="line_edit"><span class="input_tit">配置文本（第一行目标目录，第二行保留份数）：</span></div>
+      <div class="line_edit"><span class="input_tit">配置文本（目标目录/保留份数 + NFS_SRC/MOUNT_POINT/VERIFY）：</span></div>
       <textarea v-model="config_text" rows="6" spellcheck="false" style="width:96%;font-family:monospace"></textarea>
     </div>
 
@@ -140,6 +148,8 @@
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
       <button class="btn margin-l-10" @click="act('backup_now')">立即备份</button>
     </div>
+    <div v-if="status_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">上次备份：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#333;background:#f5f5f5;padding:8px">{{ status_text }}</pre></div>
     <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
     <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
   </div></div>
@@ -148,7 +158,7 @@
 new Vue({
   el:'#app',
   data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:'',
-        edit_mode:'form',form:{target:'',keep:'7',preset:''}},
+        edit_mode:'form',status_text:'',form:{target:'',keep:'7',preset:'',nfsSrc:'',mountPoint:'/mnt/ikuai-backup',verify:true}},
   computed:{
     interval_options(){
       var base=[['1','每 1 小时'],['3','每 3 小时'],['6','每 6 小时'],['12','每 12 小时'],
@@ -180,15 +190,19 @@ new Vue({
     b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
-      this.opt=String(d.opt||'24'); this.log_text=this.b64d(d.log_b64);
+      this.opt=String(d.opt||'24'); this.log_text=this.b64d(d.log_b64); this.status_text=this.b64d(d.status_b64);
       if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
       this.parseText();
     });},
     onPreset(v){ if(v) this.form.target=v; },
     // text -> form; false = unparseable, stay in text mode
     parseText(){
-      var lines=this.config_text.split('\n').map(s=>s.trim())
-        .filter(s=>s&&s[0]!='#');
+      var all=this.config_text.split('\n').map(s=>s.trim()).filter(s=>s&&s[0]!='#');
+      var kv={}; var lines=[];
+      for(var i=0;i<all.length;i++){ var m=all[i].match(/^(NFS_SRC|MOUNT_POINT|VERIFY)=(.*)$/);
+        if(m) kv[m[1]]=m[2]; else if(/^[A-Z_]+=/.test(all[i])) return false; else lines.push(all[i]); }
+      this.form.nfsSrc=kv.NFS_SRC||''; this.form.mountPoint=kv.MOUNT_POINT||'/mnt/ikuai-backup';
+      this.form.verify=(kv.VERIFY!=='no');
       if(lines.length>2) return false;
       // 默认种子只有保留份数一行（目标目录被注释掉），别把数字认成目录
       if(lines.length==1&&/^\d+$/.test(lines[0])){
@@ -197,7 +211,7 @@ new Vue({
         this.form.target=lines[0]||'';
         this.form.keep=lines[1]||'7';
       }
-      this.form.preset=['/mnt/nfs/ikuai-backup','/tmp/ikuai-backup'].indexOf(this.form.target)>=0
+      this.form.preset=['/mnt/ikuai-backup','/tmp/ikuai-backup'].indexOf(this.form.target)>=0
         ? this.form.target : '';
       return true;
     },
@@ -215,14 +229,21 @@ new Vue({
       if(e) return e;
       var keep=String(this.form.keep||'').trim();
       if(!/^\d+$/.test(keep)||+keep<1||+keep>365) return '保留份数须为 1-365 的整数';
-      this.config_text='# 第一行：目标目录绝对路径（如 NFS 挂载 /mnt/nfs/ikuai-backup）\n'+
-        '# 第二行：保留最近几份（数字，默认 7）\n'+t+'\n'+keep+'\n';
+      var nfs=(this.form.nfsSrc||'').trim(), mp=(this.form.mountPoint||'').trim()||'/mnt/ikuai-backup';
+      if(nfs){
+        if(!/^[A-Za-z0-9._-]+:\/\S+$/.test(nfs)) return 'NFS 源格式须为 主机:/导出路径';
+        if(mp[0]!='/') return '挂载点须为绝对路径';
+        if(t!==mp&&t.indexOf(mp+'/')!==0) return '配 NFS 时目标目录须在挂载点 '+mp+' 之下';
+      }
+      this.config_text='# 第一行：目标目录绝对路径\n# 第二行：保留最近几份\n'+t+'\n'+keep+'\n'+
+        (nfs?'NFS_SRC='+nfs+'\nMOUNT_POINT='+mp+'\n':'')+
+        'VERIFY='+(this.form.verify?'yes':'no')+'\n';
       return '';
     },
     switchMode(m){
       if(m=='text'){ var e=this.genText(); if(e) this.$message.error(e+'（文本未更新）'); }
       else if(!this.parseText()){
-        this.$message.error('文本配置无法解析为表单（只应有目标目录、保留份数两行）');
+        this.$message.error('文本配置无法解析为表单（目标目录/保留份数 + NFS_SRC/MOUNT_POINT/VERIFY）');
         this.$nextTick(()=>{this.edit_mode='text';});
       }
     },

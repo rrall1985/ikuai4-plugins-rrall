@@ -44,17 +44,40 @@ $body" "https://api.telegram.org/bot$tgt/sendMessage" && ok=0
 }
 notify_check() { # echoes state string, writes status.txt
     local gw=$(ip route show default 2>/dev/null | awk '{print $3; exit}')
-    local ext=$(cfg_get PING_EXT 223.5.5.5) watch=$(cfg_get WATCH_PLUGINS "")
+    local ext=$(cfg_get PING_EXT 223.5.5.5) ext2=$(cfg_get PING_EXT2 "") watch=$(cfg_get WATCH_PLUGINS "")
     local gw_st=skip ext_st=skip lines=""
     if [ "$(cfg_get PING_GW yes)" = "yes" ]; then
         if [ -n "$gw" ] && ping -c 1 -W 2 "$gw" >/dev/null 2>&1; then gw_st=ok; else gw_st=down; fi
         lines="$lines
 网关 ${gw:-无默认路由}: $gw_st"
     fi
-    if [ -n "$ext" ]; then
-        if ping -c 1 -W 2 "$ext" >/dev/null 2>&1; then ext_st=ok; else ext_st=down; fi
+    if [ -n "$ext" ] || [ -n "$ext2" ]; then
+        ext_st=down
+        [ -n "$ext" ] && ping -c 1 -W 2 "$ext" >/dev/null 2>&1 && ext_st=ok
+        [ "$ext_st" = down ] && [ -n "$ext2" ] && ping -c 1 -W 2 "$ext2" >/dev/null 2>&1 && ext_st=ok
         lines="$lines
-外网 $ext: $ext_st"
+外网 ${ext:-无}${ext2:+ / $ext2}: $ext_st"
+    fi
+    local tif=$(cfg_get TRAFFIC_IFACE "") tmbps=$(cfg_get TRAFFIC_MBPS 0) traf_st=skip
+    case "$tmbps" in ''|*[!0-9]*) tmbps=0;; esac
+    if [ -n "$tif" ] && [ "$tmbps" -gt 0 ]; then
+        local cur=$(awk -v i="$tif:" '$1==i{print $2, $10}' /proc/net/dev 2>/dev/null)
+        local now=$(date +%s) prev=$(cat "$CONFIG_DIR/.traffic_prev" 2>/dev/null)
+        if [ -n "$cur" ]; then
+            printf '%s %s\n' "$now" "$cur" > "$CONFIG_DIR/.traffic_prev"
+            if [ -n "$prev" ]; then
+                local rate=$(printf '%s %s %s\n' "$prev" "$now" "$cur" | awk '{dt=$4-$1; if(dt<=0) exit; d=($5-$2)+($6-$3); if(d<0) exit; printf "%.1f", d*8/dt/1000000}')
+                if [ -n "$rate" ]; then
+                    traf_st=ok
+                    awk -v r="$rate" -v t="$tmbps" 'BEGIN{exit !(r>=t)}' && traf_st=high
+                    lines="$lines
+流量 $tif: ${rate} Mbps (阈值 ${tmbps}) $traf_st"
+                else lines="$lines
+流量 $tif: 计数器重置, 本轮跳过"; fi
+            else lines="$lines
+流量 $tif: 首次采样建基线"; fi
+        else lines="$lines
+流量 $tif: 接口不存在"; traf_st=down; fi
     fi
     local plug_st="" p pidf pid pst
     for p in $(printf %s "$watch" | tr ',' ' '); do
@@ -70,5 +93,5 @@ notify_check() { # echoes state string, writes status.txt
     [ -n "$(cfg_get TG_BOT_TOKEN "")" ] && [ -n "$(cfg_get TG_CHAT_ID "")" ] && tg=yes
     { echo "时间: $(date '+%F %T')"; echo "渠道: Bark=$bark 企业微信=$wecom Telegram=$tg (密钥不回显)"
       echo "检测:$lines"; } | write_status
-    echo "gw=$gw_st ext=$ext_st$plug_st"
+    echo "gw=$gw_st ext=$ext_st traffic=$traf_st$plug_st"
 }

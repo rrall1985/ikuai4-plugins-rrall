@@ -75,6 +75,17 @@ set_config() {
             printf %s "$_tgt" | grep -Eq '^[0-9]+:[A-Za-z0-9_-]+$' || { echo "TG Bot Token 格式不对，未保存"; rm -f "$_tmp"; return 1; }
             printf %s "$_tgc" | grep -Eq '^(-?[0-9]+|@[A-Za-z0-9_]+)$' || { echo "TG Chat ID 须为数字或 @频道名，未保存"; rm -f "$_tmp"; return 1; }
         fi
+        for _k in PING_EXT PING_EXT2; do _v=$(_get $_k)
+            case "$_v" in *[!A-Za-z0-9._-]*) echo "$_k 格式不对，未保存"; rm -f "$_tmp"; return 1;; esac; done
+        _fc=$(_get FAIL_COUNT)
+        case "$_fc" in ''|*[!0-9]*) [ -z "$_fc" ] || { echo "FAIL_COUNT 须为 1-10，未保存"; rm -f "$_tmp"; return 1; };; esac
+        [ -z "$_fc" ] || { [ "$_fc" -ge 1 ] && [ "$_fc" -le 10 ]; } || { echo "FAIL_COUNT 须为 1-10，未保存"; rm -f "$_tmp"; return 1; }
+        _tif=$(_get TRAFFIC_IFACE); _tmb=$(_get TRAFFIC_MBPS)
+        case "$_tif" in *[!A-Za-z0-9._-]*) echo "TRAFFIC_IFACE 格式不对，未保存"; rm -f "$_tmp"; return 1;; esac
+        case "$_tmb" in ''|*[!0-9]*) [ -z "$_tmb" ] || { echo "TRAFFIC_MBPS 须为整数(0=关)，未保存"; rm -f "$_tmp"; return 1; };; esac
+        if [ -n "$_tmb" ] && [ "$_tmb" -gt 0 ] && [ -z "$_tif" ]; then echo "设流量阈值须填 TRAFFIC_IFACE，未保存"; rm -f "$_tmp"; return 1; fi
+        _wp=$(_get WATCH_PLUGINS)
+        case "$_wp" in *[!a-z0-9_,]*) echo "WATCH_PLUGINS 格式不对，未保存"; rm -f "$_tmp"; return 1;; esac
         _cs=$(_get CHECK_SEC)
         case "$_cs" in ''|*[!0-9]*) [ -z "$_cs" ] || { echo "CHECK_SEC 须为数字，未保存"; rm -f "$_tmp"; return 1; };; esac
         if [ -n "$_cs" ] && { [ "$_cs" -lt 10 ] || [ "$_cs" -gt 3600 ]; }; then

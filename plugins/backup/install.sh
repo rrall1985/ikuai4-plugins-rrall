@@ -19,10 +19,13 @@ register() {
     fi
     if [ ! -f "$CONFIG_DIR/list.txt" ]; then
         cat > "$CONFIG_DIR/list.txt" <<'LISTEOF'
-# 第一行：目标目录绝对路径（如 NFS 挂载 /mnt/nfs/ikuai-backup）
-# 第二行：保留最近几份（数字，默认 7）
-# /mnt/nfs/ikuai-backup
+# 第一行：目标目录绝对路径；第二行：保留最近几份
+# 异地 NFS 示例(飞牛): 目标填挂载点, 再填 NFS_SRC, 插件自动挂载
+# /mnt/ikuai-backup
 7
+# NFS_SRC=192.168.2.3:/fs/1000/nfs/data1/ikuai-backup
+# MOUNT_POINT=/mnt/ikuai-backup
+VERIFY=yes
 LISTEOF
     fi
 }

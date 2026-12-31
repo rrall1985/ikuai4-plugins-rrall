@@ -4,6 +4,13 @@
 
 ## 2026-12-31
 
+### 监控告警+异地备份+B云文档+安全审计（notify 1.2.0 / backup 1.1.0，build 202612312315）
+
+- notify 1.2.0：双外网探测目标 PING_EXT2（任一通即通，防单 IP 误报断线）、FAIL_COUNT 连续确认防抖（默认 2）、流量阈值告警 TRAFFIC_IFACE/TRAFFIC_MBPS（/proc/net/dev 差值，默认关）、告警/恢复标题区分；表单与后端校验同步，旧配置兼容。
+- backup 1.1.0：NFS 异地备份——填 NFS_SRC 自动挂载到 MOUNT_POINT（飞牛实测路径 `192.168.2.3:/fs/1000/nfs/data1/ikuai-backup`，导出根只读、data1 可写，目录已建并写读探针通过），挂不上/目标不在挂载点下拒绝写本地，原子落盘+写探针+tar 校验+sha256 旁文件+上次结果状态；旧两行配置兼容。
+- 文档：新增《监控告警与备份》《B云绑定》（cloudtoggle 绑定准备，账号操作留 rrall）《使用手册》《安全审计-20261231》（只读：生产仅 80/443/2222/7681/16601/18088 开放；nps 固定 auth_crypt_key+共享证书、clash/openclash 9090 全网卡、NFS 导出范围过宽列为待办）。
+- 本地验证：bash tests/notify-backup-test.sh ALL PASS（流量基线/阈值、双目标、NFS 目标守卫、不可达 fail-closed）；真机装 notify/backup 并点立即备份落飞牛待 rrall/生产验证，未动固件。
+
 ### WireGuard 插件（第 54 个，1.0.0，build 202612312210）
 
 - 新增 wireguard：服务端+客户端双模式表单、密钥自动生成/重生成、peer 增删（自动分配隧道 IP）、客户端配置二维码扫码导入（qrcode-generator MIT 内嵌）、NAT 转发可选、默认关闭不自启。优先内核 wireguard 模块，无模块自动 wireguard-go 用户态；wg/wireguard-go/musl loader 取 Alpine 官方 apk，sha256 构建校验，包体约 1.9MB。

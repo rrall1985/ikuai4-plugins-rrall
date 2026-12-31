@@ -11,15 +11,32 @@ while :; do
     kill -0 "$SOCAT_PID" 2>/dev/null || { echo "$(date '+%F %T') 面板 socat 已退出, 守护结束"; exit 1; }
     ST=$(notify_check)
     PREV=$(cat "$CONFIG_DIR/.last_state" 2>/dev/null)
+    # 防抖: 新状态连续 FAIL_COUNT 次(默认2, 1=立即)才推送, 网络抖动不刷屏
+    FC=$(cfg_get FAIL_COUNT 2); case "$FC" in ''|*[!0-9]*) FC=2;; esac
+    [ "$FC" -ge 1 ] || FC=1; [ "$FC" -le 10 ] || FC=10
     if [ -z "$PREV" ]; then
         echo "$(date '+%F %T') 建立基线: $ST"
-    elif [ "$ST" != "$PREV" ]; then
-        echo "$(date '+%F %T') 状态变化: $PREV -> $ST"
-        send_notify "爱快状态变化" "旧: $PREV
+        printf %s "$ST" > "$CONFIG_DIR/.last_state"; rm -f "$CONFIG_DIR/.pending_state"
+    elif [ "$ST" = "$PREV" ]; then
+        rm -f "$CONFIG_DIR/.pending_state"
+    else
+        PEND=$(cat "$CONFIG_DIR/.pending_state" 2>/dev/null)
+        PCNT=${PEND##* }; PSTATE=${PEND% *}
+        [ "$PSTATE" = "$ST" ] || PCNT=0
+        case "$PCNT" in ''|*[!0-9]*) PCNT=0;; esac
+        PCNT=$((PCNT+1))
+        if [ "$PCNT" -ge "$FC" ]; then
+            echo "$(date '+%F %T') 状态变化(连续${PCNT}次确认): $PREV -> $ST"
+            case "$ST" in *down*|*high*) TITLE="爱快告警";; *) TITLE="爱快已恢复";; esac
+            send_notify "$TITLE" "旧: $PREV
 新: $ST
 时间: $(date '+%F %T')" >>"$LOG_DIR/notify.log" 2>&1
+            printf %s "$ST" > "$CONFIG_DIR/.last_state"; rm -f "$CONFIG_DIR/.pending_state"
+        else
+            echo "$(date '+%F %T') 状态待确认 $PCNT/$FC: $PREV -> $ST"
+            printf '%s %s' "$ST" "$PCNT" > "$CONFIG_DIR/.pending_state"
+        fi
     fi
-    printf %s "$ST" > "$CONFIG_DIR/.last_state"
     SEC=$(cfg_get CHECK_SEC 60); case "$SEC" in ''|*[!0-9]*) SEC=60;; esac
     [ "$SEC" -ge 10 ] || SEC=10; [ "$SEC" -le 3600 ] || SEC=3600
     n=$SEC; while [ "$n" -gt 0 ]; do sleep 5 & wait $!; n=$((n-5)); done

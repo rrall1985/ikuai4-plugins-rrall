@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.3.0"
+IKUAIMCP_VERSION="1.3.1"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -138,7 +138,11 @@ tool_log_tail() { # ARGS_JSON
     if [ -n "$plugin" ]; then
         case "$plugin" in *[!A-Za-z0-9_-]*) printf '{"error":"invalid plugin name"}'; return 1;; esac
         src="plugin:$plugin"
-        text=$(cat "$EXT_PLUGIN_LOG_DIR/$plugin"/*.log 2>/dev/null | tail -n "$lines" | tail -c 65536)
+        if [ "$plugin" = "iksshd" ]; then
+            text=$(cat /tmp/iksshd.log /etc/log/ikdropbear.log 2>/dev/null | tail -n "$lines" | tail -c 65536)
+        else
+            text=$(cat "$EXT_PLUGIN_LOG_DIR/$plugin"/*.log 2>/dev/null | tail -n "$lines" | tail -c 65536)
+        fi
         [ -n "$text" ] || text="(no log files for plugin $plugin)"
     elif [ -f /var/log/messages ]; then
         src="/var/log/messages"

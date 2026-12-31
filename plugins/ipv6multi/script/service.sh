@@ -34,14 +34,14 @@ valid_iface_name() {
 }
 # validate list.txt content; echo error and return 1 on bad input (no落盘)
 validate_list() {
-    local f="$1" line key val mode="" ra="" lan="" wans="" primary="" seen=" "
+    local f="$1" line key val mode="" ra="" pd="" lan="" wans="" primary="" seen=" "
     while IFS= read -r line || [ -n "$line" ]; do
         line=$(printf %s "$line" | tr -d '\r')
         case "$line" in ''|'#'*) continue;; esac
         case "$line" in *=*) ;; *) echo "配置行格式错误（缺少=）: $line"; return 1;; esac
         key=${line%%=*}; val=${line#*=}
         case "$key" in
-            LAN_IFACE|WAN_IFACES|MODE|PRIMARY|RA)
+            LAN_IFACE|WAN_IFACES|MODE|PRIMARY|RA|PD)
                 case "$seen" in *" $key "*) echo "配置项重复: $key"; return 1;; esac
                 seen="$seen$key "
                 ;;
@@ -54,6 +54,7 @@ validate_list() {
             MODE) mode=$val;;
             PRIMARY) primary=$val;;
             RA) ra=$val;;
+            PD) pd=$val;;
             DEVICE)
                 local mac wiface extra
                 set -- $val; mac=$1; wiface=$2; extra=$3
@@ -66,6 +67,7 @@ validate_list() {
     done < "$f"
     case "${mode:-balance}" in balance|primary|device) ;; *) echo "模式不合法（balance/primary/device）: $mode"; return 1;; esac
     case "${ra:-on}" in on|off) ;; *) echo "RA 应为 on/off: $ra"; return 1;; esac
+    case "${pd:-on}" in on|off) ;; *) echo "PD 应为 on/off: $pd"; return 1;; esac
     [ -n "$lan" ] || lan=lan1
     valid_iface_name "$lan" || { echo "LAN 接口名不合法: $lan"; return 1; }
     iface_exists "$lan" || { echo "LAN 接口不存在: $lan（请从下拉选择）"; return 1; }
@@ -98,7 +100,7 @@ list_ifaces() {
     ip -o link show 2>/dev/null | awk -F': ' '{print $2}' | cut -d@ -f1 | while read -r dev; do
         [ -n "$dev" ] && [ "$dev" != "lo" ] || continue
         case "$dev" in
-            pppoe*|wan*) kind=wan;;
+            pppoe*|wan*|adsl*) kind=wan;;
             lan*|br-*|eth*) kind=lan;;
             *) kind=other;;
         esac

@@ -3,14 +3,56 @@
         {
             "url": "https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/radvd-2.19-r4.apk",
             "sha256": "e7f0f35aef2232b9482486b9357908c8dcfac6b77f9d14dd735ffbe42b69f25e",
-            "members": [{"member": "usr/sbin/radvd", "dest": "bin/radvd"}]
+            "members": [
+                {
+                    "member": "usr/sbin/radvd",
+                    "dest": "bin/radvd"
+                }
+            ]
         },
         {
             "url": "https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/musl-1.2.5-r4.apk",
             "sha256": "b255cdcf4f64eb301f4dbd40d1fbdc0fcb021613b3f0d124a41eeff62e2bc7d8",
-            "members": [{"member": "lib/ld-musl-x86_64.so.1", "dest": "bin/lib/ld-musl-x86_64.so.1"}]
+            "members": [
+                {
+                    "member": "lib/ld-musl-x86_64.so.1",
+                    "dest": "bin/lib/ld-musl-x86_64.so.1"
+                }
+            ]
+        },
+        {
+            "url": "https://downloads.openwrt.org/releases/24.10.2/packages/x86_64/base/odhcp6c_2024.09.25~b6ae9ffa-r2_x86_64.ipk",
+            "sha256": "a06680ece65bb0844e8ce172be40455f0752ec566848d3b2b2c72fc2e6327b0a",
+            "archive": "ipk",
+            "members": [
+                {
+                    "member": "usr/sbin/odhcp6c",
+                    "dest": "bin/odhcp6c"
+                }
+            ]
+        },
+        {
+            "url": "https://downloads.openwrt.org/releases/24.10.2/packages/x86_64/base/libubox20240329_2025.07.23~49056d17-r1_x86_64.ipk",
+            "sha256": "2129f92e30b38ae6d74618fbf5fddd0ea910d4c5b9d38f07004765dcd8019162",
+            "archive": "ipk",
+            "members": [
+                {
+                    "member": "lib/libubox.so.20240329",
+                    "dest": "bin/lib/libubox.so.20240329"
+                }
+            ]
+        },
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/libgcc-13.2.1_git20240309-r1.apk",
+            "sha256": "f348d99e10b5267566afe6f80861661b08cb5aa43a6d4d1c8f1792b5001d0995",
+            "members": [
+                {
+                    "member": "usr/lib/libgcc_s.so.1",
+                    "dest": "bin/lib/libgcc_s.so.1"
+                }
+            ]
         }
     ],
-    "version": "radvd 2.19 (Alpine musl)",
-    "note": "radvd from Alpine official repo, sha256 verified at build, run via bundled musl loader; not committed."
+    "version": "radvd 2.19 + odhcp6c 2024.09.25 (OpenWrt x86_64 musl)",
+    "note": "radvd Alpine; odhcp6c+libubox OpenWrt official ipk, libgcc Alpine; sha256 verified at build, run via bundled musl loader; not committed."
 }

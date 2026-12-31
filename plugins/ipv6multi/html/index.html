@@ -131,6 +131,9 @@
           <el-option v-for="w in form.wans" :key="w" :label="w" :value="w"></el-option>
         </el-select>
         <span style="color:#888">先在上面勾 WAN，再选主线</span></div>
+      <div class="line_edit"><span class="input_tit">自带 DHCPv6-PD：</span>
+        <el-switch v-model="form.pd" active-value="on" inactive-value="off"></el-switch>
+        <span style="color:#888">开=内置 odhcp6c 逐条 WAN 请求前缀（官方只拿一条也能全线拿）；关=只探测已有全局 IPv6</span></div>
       <div class="line_edit"><span class="input_tit">SLAAC 广播（RA）：</span>
         <el-switch v-model="form.ra" active-value="on" inactive-value="off"></el-switch>
         <span style="color:#888">开=内置 radvd 广播多前缀；关=只做策略路由</span></div>
@@ -173,7 +176,7 @@ new Vue({
   el:'#app',
   data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',
         edit_mode:'form', ifaces:[],
-        form:{mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',devices:[]}},
+        form:{mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',pd:'on',devices:[]}},
   computed:{
     wan_options(){ return this.ifaces.filter(i=>i.kind=='wan').concat(this.ifaces.filter(i=>i.kind=='other')); },
     lan_options(){ return this.ifaces.filter(i=>i.kind=='lan').concat(this.ifaces.filter(i=>i.kind=='other')); }
@@ -199,7 +202,7 @@ new Vue({
     });},
     // text -> form; returns false on unparseable content
     parseText(){
-      var f={mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',devices:[]};
+      var f={mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',pd:'on',devices:[]};
       var lines=this.config_text.split('\n');
       for(var i=0;i<lines.length;i++){
         var line=lines[i].trim();
@@ -212,6 +215,7 @@ new Vue({
         else if(k=='MODE') f.mode=v||'balance';
         else if(k=='PRIMARY') f.primary=v;
         else if(k=='RA') f.ra=v||'on';
+        else if(k=='PD') f.pd=v||'on';
         else if(k=='DEVICE'){
           var parts=v.split(/\s+/);
           if(parts.length!=2) return false;
@@ -244,6 +248,8 @@ new Vue({
         'PRIMARY='+(f.mode=='primary'?f.primary:''),
         '# SLAAC 多前缀广播 on/off(内置 radvd)',
         'RA='+f.ra,
+        '# 自带 odhcp6c 逐线 DHCPv6-PD on/off',
+        'PD='+f.pd,
         '# 按设备模式: DEVICE=MAC WAN接口名 (每行一条)'
       ];
       f.devices.forEach(d=>out.push('DEVICE='+d.mac.trim().toLowerCase()+' '+d.wan));

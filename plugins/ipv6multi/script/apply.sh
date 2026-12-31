@@ -10,6 +10,7 @@ RADVD_CONF="$CONFIG_DIR/radvd.conf"
 RADVD_PID="$LOG_DIR/radvd.pid"
 TABLE_BASE=6100
 CHAIN="IPV6MULTI_RRALL"
+PD_DIR="$CONFIG_DIR/pd"
 
 cfg() { grep -E "^$1=" "$LIST" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r'; }
 
@@ -37,21 +38,96 @@ prefix64() {
 wan_addr() { ip -6 addr show dev "$1" scope global 2>/dev/null | awk '/inet6 /{sub(/\/.*/,"",$2); print $2; exit}'; }
 wan_gw() { ip -6 route show default dev "$1" 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="via"){print $(i+1); exit}}'; }
 
+pd_env() { grep -E "^$2=" "$PD_DIR/$1.env" 2>/dev/null | head -1 | cut -d= -f2-; }
+official_dhcp6c() {
+    # official iKuai odhcp6c already serving this iface?
+    local pf="/var/run/odhcp6c.$1.pid"
+    if [ -f "$pf" ] && kill -0 "$(cat "$pf" 2>/dev/null)" 2>/dev/null; then return 0; fi
+    ps 2>/dev/null | grep -v grep | grep "odhcp6c-cb.sh" | grep -qw "$1"
+}
+own_dhcp6c_pid() {
+    local pf="$LOG_DIR/odhcp6c-$1.pid" pid=""
+    [ -f "$pf" ] && pid=$(cat "$pf" 2>/dev/null)
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then echo "$pid"; fi
+}
+start_pd() {
+    local pd=$(cfg PD); pd=${pd:-on}
+    [ "$pd" = "on" ] || return 0
+    mkdir -p "$PD_DIR" "$LOG_DIR"
+    local iface
+    for iface in $(detect_wans); do
+        ip link show dev "$iface" >/dev/null 2>&1 || continue
+        if official_dhcp6c "$iface"; then
+            echo "$iface 官方 odhcp6c 已在跑，跳过自带 PD" >> "$LOG_DIR/dhcp6c.log"
+            continue
+        fi
+        [ -n "$(own_dhcp6c_pid "$iface")" ] && continue
+        # accept RA default route while plugin runs (forwarding=1 needs 2)
+        local sys="/proc/sys/net/ipv6/conf/$iface/accept_ra"
+        if [ -w "$sys" ]; then
+            [ -f "$PD_DIR/$iface.accept_ra" ] || cat "$sys" > "$PD_DIR/$iface.accept_ra" 2>/dev/null
+            echo 2 > "$sys" 2>/dev/null
+        fi
+        export PLUGIN_DIR CONFIG_DIR LOG_DIR
+        if [ -x "$PLUGIN_DIR/bin/odhcp6c" ] && [ -x "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" ]; then
+            LD_LIBRARY_PATH="$PLUGIN_DIR/bin/lib" "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" \
+                "$PLUGIN_DIR/bin/odhcp6c" -s "$PLUGIN_DIR/script/dhcp6c-cb.sh" -N try -P 0 -t 120 \
+                -p "$LOG_DIR/odhcp6c-$iface.pid" "$iface" >>"$LOG_DIR/dhcp6c-$iface.log" 2>&1 &
+        elif command -v odhcp6c >/dev/null 2>&1; then
+            odhcp6c -s "$PLUGIN_DIR/script/dhcp6c-cb.sh" -N try -P 0 -t 120 \
+                -p "$LOG_DIR/odhcp6c-$iface.pid" "$iface" >>"$LOG_DIR/dhcp6c-$iface.log" 2>&1 &
+        else
+            echo "$iface 无 odhcp6c 可用" >> "$LOG_DIR/dhcp6c.log"; continue
+        fi
+        echo "$(date) $iface 自带 odhcp6c 已启动 pid=$!" >> "$LOG_DIR/dhcp6c.log"
+    done
+}
+stop_pd() {
+    local pf pid iface sys
+    for pf in "$LOG_DIR"/odhcp6c-*.pid; do
+        [ -f "$pf" ] || continue
+        pid=$(cat "$pf" 2>/dev/null)
+        [ -n "$pid" ] && kill "$pid" 2>/dev/null
+        rm -f "$pf"
+    done
+    for f in "$PD_DIR"/*.accept_ra; do
+        [ -f "$f" ] || continue
+        iface=$(basename "$f" .accept_ra)
+        sys="/proc/sys/net/ipv6/conf/$iface/accept_ra"
+        [ -w "$sys" ] && cat "$f" > "$sys" 2>/dev/null
+        rm -f "$f"
+    done
+    rm -f "$PD_DIR"/*.env 2>/dev/null
+}
+
 detect_wans() {
     local conf=$(cfg WAN_IFACES)
     if [ -n "$conf" ]; then echo "$conf" | tr ',' ' '; return; fi
     # auto: pppoe*/wan* interfaces with global IPv6
-    ip -6 addr show scope global 2>/dev/null | awk '/^[0-9]+:/{dev=$2; sub(/:/,"",dev)} /inet6 /{print dev}' | sort -u | grep -E '^(pppoe|wan)' | tr '\n' ' '
+    ip -6 addr show scope global 2>/dev/null | awk '/^[0-9]+:/{dev=$2; sub(/:/,"",dev)} /inet6 /{print dev}' | sort -u | grep -E '^(pppoe|wan|adsl)' | tr '\n' ' '
 }
 
 # collect lines: iface addr prefix gw
 collect() {
-    local i=0 iface addr pfx gw
+    local i=0 iface addr pfx gw prefixes first seen=" "
     for iface in $(detect_wans); do
-        addr=$(wan_addr "$iface")
-        [ -n "$addr" ] || continue
-        pfx=$(prefix64 "$addr")
-        gw=$(wan_gw "$iface")
+        addr=""; pfx=""; gw=""
+        prefixes=$(pd_env "$iface" PREFIXES)
+        if [ -n "$prefixes" ]; then
+            first=$(echo "$prefixes" | awk '{print $1}' | cut -d, -f1)
+            # PD may be /56 etc: use first /64 subnet for LAN SLAAC
+            pfx=$(prefix64 "$(echo "$first" | cut -d/ -f1)")
+            addr="$first"
+            gw=$(pd_env "$iface" RA_ROUTES | grep -oE 'fe80::[0-9a-fA-F:]+' | head -1)
+        fi
+        if [ -z "$pfx" ]; then
+            addr=$(wan_addr "$iface")
+            [ -n "$addr" ] || continue
+            pfx=$(prefix64 "$addr")
+        fi
+        case "$seen" in *" $pfx "*) continue;; esac
+        seen="$seen$pfx "
+        [ -n "$gw" ] || gw=$(wan_gw "$iface")
         i=$((i+1))
         echo "$i $iface $addr $pfx $gw"
     done
@@ -60,13 +136,17 @@ collect() {
 clear_rules() {
     # remove rules/tables/lan addrs recorded in state
     if [ -f "$STATE" ]; then
-        while read -r idx iface addr pfx gw lanaddr; do
+        while read -r idx iface addr pfx gw lanaddr slan; do
             [ -n "$idx" ] || continue
             local table=$((TABLE_BASE+idx)) pref=$((TABLE_BASE+idx))
             ip -6 rule del from "$pfx::/64" table "$table" pref "$pref" 2>/dev/null
             ip -6 rule del fwmark $((0x6100+idx)) table "$table" pref $((pref+100)) 2>/dev/null
             ip -6 route flush table "$table" 2>/dev/null
-            [ -n "$lanaddr" ] && [ "$lanaddr" != "-" ] && ip -6 addr del "$lanaddr" dev "$(cfg LAN_IFACE)" 2>/dev/null
+            if [ -n "$lanaddr" ] && [ "$lanaddr" != "-" ]; then
+                for d in "$slan" "$(cfg LAN_IFACE)" lan1 eth0; do
+                    [ -n "$d" ] && ip -6 addr del "$lanaddr" dev "$d" 2>/dev/null
+                done
+            fi
         done < "$STATE"
         rm -f "$STATE"
     fi
@@ -78,7 +158,10 @@ clear_rules() {
 }
 
 apply_rules() {
+    start_pd
     local lan=$(cfg LAN_IFACE); lan=${lan:-lan1}
+    # eth0 is the physical port under lan1; RA/NDP must be on lan1
+    if [ "$lan" = "eth0" ] && ip link show dev lan1 >/dev/null 2>&1; then lan=lan1; fi
     local mode=$(cfg MODE); mode=${mode:-balance}
     local primary=$(cfg PRIMARY)
     local ra=$(cfg RA); ra=${ra:-on}
@@ -113,7 +196,7 @@ apply_rules() {
         ip -6 rule add fwmark "$mark" table "$table" pref $((pref+100)) 2>/dev/null
         # LAN address from this prefix (first /64 of PD)
         ip -6 addr add "$lanaddr" dev "$lan" 2>/dev/null
-        echo "$idx $iface $addr $pfx ${gw:-none} $lanaddr" >> "$STATE"
+        echo "$idx $iface $addr $pfx ${gw:-none} $lanaddr $lan" >> "$STATE"
         echo "线$idx $iface 地址=$addr 前缀=$pfx::/64 网关=${gw:-直连} 表=$table" >> "$STATUS"
         # RA prefix: primary mode only primary (or first) advertised
         local adv=on
@@ -151,26 +234,28 @@ apply_rules() {
     return 0
 }
 
+snap() { { collect; cat "$LIST" 2>/dev/null; cat "$PD_DIR"/*.env 2>/dev/null; } | md5sum 2>/dev/null | cut -d' ' -f1; }
 daemon() {
     local last=""
     apply_rules
-    last=$(collect | md5sum 2>/dev/null | cut -d' ' -f1)
+    last=$(snap)
     while true; do
-        sleep 30
-        local cur=$(collect | md5sum 2>/dev/null | cut -d' ' -f1)
+        sleep 20
+        start_pd
+        local cur=$(snap)
         if [ "$cur" != "$last" ]; then
-            echo "$(date) 前缀变化，重新应用"
+            echo "$(date) 前缀/配置变化，重新应用"
             apply_rules
-            last="$cur"
+            last=$(snap)
         fi
     done
 }
 
 case "$1" in
     apply) apply_rules ;;
-    clear) clear_rules ;;
+    clear) clear_rules; stop_pd ;;
     daemon) daemon ;;
     collect) collect ;;
-    status) cat "$STATUS" 2>/dev/null; echo "--- 当前探测 ---"; collect; echo "--- 策略规则 ---"; ip -6 rule show 2>/dev/null | grep -E "610[0-9]" ;;
+    status) cat "$STATUS" 2>/dev/null; echo "--- 当前探测 ---"; collect; echo "--- PD 前缀 ---"; cat "$PD_DIR"/*.env 2>/dev/null; echo "--- 策略规则 ---"; ip -6 rule show 2>/dev/null | grep -E "610[0-9]" ;;
     *) echo "usage: $0 apply|clear|daemon|collect|status"; exit 1 ;;
 esac

@@ -31,6 +31,8 @@ MODE=balance
 PRIMARY=
 # SLAAC 多前缀广播 on/off(内置 radvd)
 RA=on
+# 自带 odhcp6c 逐线 DHCPv6-PD on/off
+PD=on
 # 按设备模式: DEVICE=MAC WAN接口名 (每行一条)
 #DEVICE=aa:bb:cc:dd:ee:ff pppoe-wan2
 LISTEOF

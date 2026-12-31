@@ -72,6 +72,20 @@ def _fetch_one(pdir, spec):
     if kind == "zip":
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
             files = {n.lstrip("./"): zf.read(n) for n in zf.namelist() if not n.endswith("/")}
+    elif kind == "ipk":
+        # OpenWrt ipk: outer tar.gz containing data.tar.gz
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+            inner = None
+            for m in tf.getmembers():
+                if os.path.basename(m.name) == "data.tar.gz" and m.isfile():
+                    inner = tf.extractfile(m).read()
+            assert inner, "ipk: data.tar.gz not found"
+        with tarfile.open(fileobj=io.BytesIO(inner), mode="r:gz") as tf:
+            for m in tf.getmembers():
+                if m.isfile():
+                    files[m.name.lstrip("./")] = tf.extractfile(m).read()
+                elif m.issym() or m.islnk():
+                    files[m.name.lstrip("./")] = ("symlink", m.linkname)
     elif kind == "deb":
         # ar archive containing data.tar.xz|gz|zst-less variants
         assert data[:8] == b"!<arch>\n", "not a deb"

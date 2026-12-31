@@ -80,7 +80,7 @@ start() {
     mkdir -p "$LOG_DIR"
     # daemon stdout/stderr/stdin fully detached from the Action/call pipe
     "$PLUGIN_DIR/bin/ttyd" -W -p "$PORT" -i "$ip" -c "$USERNAME:$PASSWORD" \
-        -t titleFixed="iKuai ttyd" /bin/ash -l </dev/null >>"$LOG_FILE" 2>&1 &
+        -t titleFixed="iKuai ttyd" -I "$PLUGIN_DIR/html/terminal.html" /bin/ash -l </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 1
     is_running || { echo "ttyd 启动失败，见日志 $LOG_FILE"; return 1; }

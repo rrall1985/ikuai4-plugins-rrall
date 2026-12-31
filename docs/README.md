@@ -3,7 +3,6 @@
 rrall 自有爱快 4（iKuaiPatch 插件框架）插件源使用说明。适用固件为基于爱快 4.0.318 的补丁固件（x86_64），插件共 41 个。
 
 - [插件清单](plugins.md)：41 个插件按批次/类别、默认端口与注意事项
-- [固件两版本区别](firmware.md)：A 全关版（nocloud）/ B 开关版（cloudtoggle）
 - [FAQ](faq.md)：图标不显示、更新按钮、9090 面板、53 冲突、dae/honk 内核限制、国内访问慢
 - [更新日志](../CHANGELOG.md)
 
@@ -46,4 +45,3 @@ rrall 自有爱快 4（iKuaiPatch 插件框架）插件源使用说明。适用�
 
 ## 固件
 
-插件需要跑在带 iKuaiPatch 插件框架的补丁固件上，固件分 A/B 两版，区别和默认密码、SSH、console 等见 [固件两版本区别](firmware.md)。

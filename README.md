@@ -12,7 +12,6 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 
 - [使用文档](docs/README.md)：安装源（GitHub Pages / jsDelivr / 飞牛镜像）、镜像与公网转发/Lucky 反代说明
 - [插件清单](docs/plugins.md)：41 个插件按批次/类别、默认端口与注意事项
-- [固件两版本区别](docs/firmware.md)：A 全关版（nocloud）/ B 开关版（cloudtoggle）
 - [FAQ](docs/faq.md)：图标不显示、更新按钮、9090 面板、53 冲突、dae/honk 内核限制、国内访问慢
 - [更新日志](CHANGELOG.md)
 

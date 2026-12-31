@@ -1,0 +1,36 @@
+{
+    "downloads": [
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86_64/wireguard-tools-wg-1.0.20250521-r0.apk",
+            "sha256": "709f4a9823862ddd57b7e1ab31ae247dabe4c448a11980fb4c86e5970edb05eb",
+            "members": [
+                {
+                    "member": "usr/bin/wg",
+                    "dest": "bin/wg"
+                }
+            ]
+        },
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/community/x86_64/wireguard-go-0.0.20250515-r5.apk",
+            "sha256": "c81b8235926130061015b2714a6b2d36510bfd2766a0f6ee6f3aff156460f2d4",
+            "members": [
+                {
+                    "member": "usr/bin/wireguard-go",
+                    "dest": "bin/wireguard-go"
+                }
+            ]
+        },
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86_64/musl-1.2.5-r14.apk",
+            "sha256": "627fa9e84b65c37fad2bfd705c36d095f49ffb9acd3eaa6d04f75524a7a03d92",
+            "members": [
+                {
+                    "member": "lib/ld-musl-x86_64.so.1",
+                    "dest": "bin/lib/ld-musl-x86_64.so.1"
+                }
+            ]
+        }
+    ],
+    "version": "wg 1.0.20250521 / wireguard-go 0.0.20250515 (Alpine musl)",
+    "note": "Alpine official repo apks, sha256 verified at build; wg run via bundled musl loader, wireguard-go userspace fallback if kernel module absent; not committed."
+}

@@ -1,0 +1,17 @@
+{
+    "name": "wireguard",
+    "alias": "WireGuard",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "WireGuard 服务端+客户端（官方企业版功能的自研替代）：表单配置、密钥自动生成、peer 管理、客户端配置二维码扫码导入、NAT 转发可选。优先内核模块，无模块自动用 wireguard-go 用户态。默认关闭、不自启；服务端需在主路由放行/转发 UDP 端口（默认 51820）。",
+    "releasenotes": "首版：服务端/客户端双模式、peer 增删、二维码、密钥重生成。",
+    "build": "202612312210",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

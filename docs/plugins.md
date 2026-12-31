@@ -32,6 +32,7 @@
 |---|---|---|---|
 | tailscale（Tailscale） | 组网 | UDP 41641 | WireGuard 组网 1.106.6，TUN 接口 tailscale0。填 Auth Key 启动自动登录（状态持久，之后可清空 Key）；不填需 SSH 手动 `tailscale up`。默认不接受路由、不做出口节点 |
 | zerotier（ZeroTier） | 组网 | UDP 9993 | 虚拟局域网 1.16.1（自带 glibc 库）。填 Network ID 自动加入，节点身份持久，需在 ZeroTier Central 授权 |
+| wireguard（WireGuard） | 组网 | UDP 51820 | 服务端+客户端双模式，密钥自动生成、peer 增删、客户端二维码、NAT 可选，默认关不自启；无内核模块自动 wireguard-go |
 | easytier（EasyTier） | 组网 | 11010（tcp/udp）、15888（RPC，仅本机） | 去中心化组网 2.7.2，TOML 配置；默认示例含公共节点，务必改 network_name/secret |
 | openclash（OpenClash） | 代理 | 7890（混合）、9090（面板）、7893（TPROXY） | mihomo 1.19.36 + 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY，**默认关**；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，先在测试机验证。面板 `http://LAN地址:9090/ui`（内置 zashboard/MetaCubeXD/yacd-meta 三选一） |
 

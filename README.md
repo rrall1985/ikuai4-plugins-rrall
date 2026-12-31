@@ -29,6 +29,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | openclash | mihomo 核心 + 可选 iptables TPROXY 透明代理（默认关），面板 UI 三选一 |
 | tailscale | Tailscale 1.106.6，Auth Key 登录组网 |
 | zerotier | ZeroTier 1.16.1（自带 glibc 库），Network ID 组网 |
+| wireguard | WireGuard 服务端+客户端，peer 管理+二维码，默认关 |
 | easytier | EasyTier 2.7.2，TOML 配置文本编辑 |
 | ddnstod | DDNSTO 3.0.5（闭源官方二进制），令牌 Token 远程访问 |
 | linkease | 易有云 1.7.5（闭源官方二进制），管理页 8897 |

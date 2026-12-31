@@ -4,6 +4,11 @@
 
 ## 2026-12-31
 
+### WireGuard 插件（第 54 个，1.0.0，build 202612312210）
+
+- 新增 wireguard：服务端+客户端双模式表单、密钥自动生成/重生成、peer 增删（自动分配隧道 IP）、客户端配置二维码扫码导入（qrcode-generator MIT 内嵌）、NAT 转发可选、默认关闭不自启。优先内核 wireguard 模块，无模块自动 wireguard-go 用户态；wg/wireguard-go/musl loader 取 Alpine 官方 apk，sha256 构建校验，包体约 1.9MB。
+- 本地验证：build.py 打包成功、dash 语法、wg genkey/pubkey 经 musl loader 可执行、二维码编码 269 字节配置成功。未装生产，等 rrall 选择后真机验证握手/NAT/二维码扫码。
+
 ### ikuaimcp firmware_upgrade 写工具（1.2.0，build 202612311212）
 
 - 新增写工具 firmware_upgrade（工具总数 15）：confirm=true + 写开关门控，审计日志、并发锁。从镜像下载固件 BIN（默认飞牛 http://192.168.2.3:18080/firmware/，variant 必填 nocloud/cloudtoggle，fix 缺省读镜像 version.json，也可给 url/mirror 覆盖），MD5 校验（参数或 <url>.md5 旁文件，缺失/不符拒绝）后走官方升级路径 /usr/ikuai/script/upgrade.sh autoupgrade（__parse_file 头/MD5/SHA256/firmwareid 校验 + sysupgrade 写盘），成功 5 秒后延迟重启（reboot=false 可只升级不重启，dry_run=true 只下载校验不升级）。

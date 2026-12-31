@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.2.0"
+IKUAIMCP_VERSION="1.3.0"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -580,5 +580,201 @@ tool_firmware_upgrade() { # ARGS_JSON
         "$(jstr "$variant")" "$(jnum "${fix:-0}")" "$(jstr "$url")" \
         "$(jstr "$base")" "$size" "$(jstr "$md5")" "$(jstr "$out")" \
         "$reboot_scheduled"
+    return 0
+}
+
+# ---------- plugin_install / plugin_update ----------
+# Download ipk from a plugin source (default fnOS mirror), verify tar +
+# metadata name/version, stage-extract, backup old, swap in, run
+# install.sh new|upgrade, restart if it was running. Self-update of
+# ikuaimcp works without restart: socat EXECs handler.sh per connection,
+# so the next request already runs the new code; a detached restart is
+# still scheduled to refresh the listener/service copy.
+pkg_field() { # FILE KEY -> first "KEY": "value"
+    sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" "$1" 2>/dev/null | head -n1
+}
+source_entry() { # PLUGINS_JSON NAME -> "version build compat_all(0/1)"
+    awk -v name="$2" '
+        /"name"[[:space:]]*:/ { cur=$0; sub(/.*"name"[[:space:]]*:[[:space:]]*"/,"",cur); sub(/".*/,"",cur);
+            if (cur==name) { found=1; ver=""; build=""; all=0 } else if (found && ver!="") exit }
+        found && /"version"[[:space:]]*:/ && ver=="" { v=$0; sub(/.*"version"[[:space:]]*:[[:space:]]*"/,"",v); sub(/".*/,"",v); ver=v }
+        found && /"build"[[:space:]]*:/ && build=="" { b=$0; sub(/.*"build"[[:space:]]*:[[:space:]]*"?/,"",b); sub(/[^0-9].*/,"",b); build=b }
+        found && /"compatibility"/ { incomp=1 }
+        found && incomp && /"all"/ { all=1 }
+        found && incomp && /\]/ { incomp=0; if (ver!="" && build!="") { print ver, build, all; exit } }
+        END { if (found && ver!="" && build!="") print ver, build, all }' "$1" 2>/dev/null | head -n1
+}
+tool_plugin_install() { # MODE(install|update) ARGS_JSON
+    local mode=$1 name confirm source version build dry
+    name=$(jget_str "$2" name); confirm=$(jget_raw "$2" confirm)
+    source=$(jget_str "$2" source); version=$(jget_str "$2" version)
+    build=$(jget_str "$2" build); dry=$(jget_raw "$2" dry_run)
+    [ -n "$name" ] || name=ikuaimcp
+    require_write "plugin_$mode" "$confirm" || return 1
+    case "$name" in ''|*[!A-Za-z0-9_-]*)
+        printf '{"error":"invalid plugin name"}'; return 1;; esac
+    [ -n "$source" ] || source=${IKUAIMCP_PLUGIN_SOURCE:-http://192.168.2.3:18080}
+    source=$(printf %s "$source" | sed 's:/*$::')
+    case "$source" in http://*|https://*) ;; *)
+        printf '{"error":"source must be http(s) URL"}'; return 1;; esac
+    case "$source" in *'"'*|*"'"*|*'`'*|*'\'*|*' '*|*'$('*)
+        printf '{"error":"illegal character in source"}'; return 1;; esac
+    case "$version" in *[!0-9.]*)
+        printf '{"error":"invalid version"}'; return 1;; esac
+    case "$build" in *[!0-9]*)
+        printf '{"error":"invalid build"}'; return 1;; esac
+    local install_dir=${EXT_PLUGIN_INSTALL_DIR:-/etc/log/plugins/installed}
+    local curver="" was_running=false
+    [ -f "$install_dir/$name/html/metadata.json" ] && \
+        curver=$(pkg_field "$install_dir/$name/html/metadata.json" version)
+    if [ "$mode" = update ] && [ -z "$curver" ]; then
+        printf '{"error":"plugin not installed: %s (use plugin_install)"}' "$(jesc "$name")"
+        return 1
+    fi
+    local tmpdir=${IKUAIMCP_FW_TMPDIR:-/tmp}
+    local lockdir="$tmpdir/ikuaimcp-pkg.lock"
+    if ! mkdir "$lockdir" 2>/dev/null; then
+        printf '{"error":"another plugin_install/update is already running"}'; return 1
+    fi
+    local compat_all=0
+    if [ -z "$version" ] || [ -z "$build" ]; then
+        local pjson="$tmpdir/ikuaimcp-plugins-$$.json" entry
+        if ! fw_fetch "$source/plugins.json?t=$(date +%s 2>/dev/null)" "$pjson" 60; then
+            rm -f "$pjson"; rmdir "$lockdir" 2>/dev/null
+            printf '{"error":"cannot fetch %s/plugins.json"}' "$(jesc "$source")"; return 1
+        fi
+        entry=$(source_entry "$pjson" "$name"); rm -f "$pjson"
+        [ -n "$version" ] || version=$(printf %s "$entry" | awk '{print $1}')
+        [ -n "$build" ] || build=$(printf %s "$entry" | awk '{print $2}')
+        compat_all=$(printf %s "$entry" | awk '{print $3}')
+        if [ -z "$version" ] || [ -z "$build" ]; then
+            rmdir "$lockdir" 2>/dev/null
+            printf '{"error":"plugin %s not found in source %s"}' \
+                "$(jesc "$name")" "$(jesc "$source")"; return 1
+        fi
+    fi
+    local arch fn url file
+    arch=$(uname -m 2>/dev/null); [ -n "$arch" ] || arch=x86_64
+    if [ "$compat_all" = 1 ]; then
+        fn="plugin-$name-v$version-Build$build.ipk"
+    else
+        fn="plugin-$name-$arch-v$version-Build$build.ipk"
+    fi
+    url="$source/ipk/$fn"; file="$tmpdir/$fn"
+    audit_log "EXEC plugin_$mode name=$name from=${curver:-none} to=$version build=$build source=$source dry_run=${dry:-false}"
+    if ! fw_fetch "$url" "$file" 300; then
+        # compat_all unknown when version/build were given: try no-arch name
+        if [ "$compat_all" != 1 ] && fw_fetch "$source/ipk/plugin-$name-v$version-Build$build.ipk" "$file" 300; then
+            fn="plugin-$name-v$version-Build$build.ipk"; url="$source/ipk/$fn"
+        else
+            rm -f "$file"; rmdir "$lockdir" 2>/dev/null
+            audit_log "FAIL plugin_$mode download url=$url"
+            printf '{"error":"download failed: %s"}' "$(jesc "$url")"; return 1
+        fi
+    fi
+    local size; size=$(wc -c < "$file" 2>/dev/null | tr -d ' ')
+    case "$size" in ''|*[!0-9]*) size=0;; esac
+    if [ "$size" -lt 1024 ] || [ "$size" -gt 104857600 ]; then
+        rm -f "$file"; rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"ipk size out of range: %s bytes"}' "$size"; return 1
+    fi
+    # tar safety: no absolute paths, no .. components; metadata must match
+    local listing="$tmpdir/ikuaimcp-list-$$.txt"
+    if ! tar -tzf "$file" > "$listing" 2>/dev/null; then
+        rm -f "$file" "$listing"; rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"ipk is not a valid tar.gz"}'; return 1
+    fi
+    if grep -Eq '^/|(^|/)\.\.(/|$)' "$listing"; then
+        rm -f "$file" "$listing"; rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"ipk contains unsafe paths"}'; return 1
+    fi
+    if ! grep -Eq '^\./html/metadata\.json$|^html/metadata\.json$' "$listing"; then
+        rm -f "$file" "$listing"; rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"ipk missing html/metadata.json"}'; return 1
+    fi
+    rm -f "$listing"
+    local stage="$tmpdir/ikuaimcp-stage-$name-$$"
+    rm -rf "$stage"; mkdir -p "$stage"
+    if ! tar -xzf "$file" -C "$stage" 2>/dev/null; then
+        rm -rf "$stage" "$file"; rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"ipk extract failed"}'; return 1
+    fi
+    rm -f "$file"
+    local mname mver
+    mname=$(pkg_field "$stage/html/metadata.json" name)
+    mver=$(pkg_field "$stage/html/metadata.json" version)
+    if [ "$mname" != "$name" ] || [ "$mver" != "$version" ]; then
+        rm -rf "$stage"; rmdir "$lockdir" 2>/dev/null
+        audit_log "FAIL plugin_$mode metadata mismatch name=$mname version=$mver"
+        printf '{"error":"metadata mismatch: got %s %s, want %s %s"}' \
+            "$(jesc "$mname")" "$(jesc "$mver")" "$(jesc "$name")" "$(jesc "$version")"
+        return 1
+    fi
+    if [ "$dry" = "true" ]; then
+        rm -rf "$stage"; rmdir "$lockdir" 2>/dev/null
+        audit_log "OK plugin_$mode dry_run name=$name to=$version"
+        printf '{"ok":true,"dry_run":true,"plugin":%s,"from_version":%s,"to_version":%s,"build":%s,"url":%s,"size":%s,"verified":true}' \
+            "$(jstr "$name")" "$(jstr "$curver")" "$(jstr "$version")" \
+            "$(jstr "$build")" "$(jstr "$url")" "$size"
+        return 0
+    fi
+    # was it running? (pidfile in log dir or our own socat for ikuaimcp)
+    if [ "$name" = ikuaimcp ]; then was_running=true
+    elif ls "$EXT_PLUGIN_LOG_DIR/$name"/*.pid >/dev/null 2>&1; then
+        local pf ppid
+        for pf in "$EXT_PLUGIN_LOG_DIR/$name"/*.pid; do
+            ppid=$(cat "$pf" 2>/dev/null)
+            case "$ppid" in ''|*[!0-9]*) continue;; esac
+            kill -0 "$ppid" 2>/dev/null && was_running=true
+        done
+    fi
+    mkdir -p "$install_dir"
+    local backup="$install_dir/.$name.bak-$$" action=new
+    rm -rf "$backup"
+    if [ -d "$install_dir/$name" ]; then
+        action=upgrade
+        mv "$install_dir/$name" "$backup" || {
+            rm -rf "$stage"; rmdir "$lockdir" 2>/dev/null
+            printf '{"error":"cannot backup current plugin dir"}'; return 1; }
+    fi
+    if ! mv "$stage" "$install_dir/$name"; then
+        [ -d "$backup" ] && mv "$backup" "$install_dir/$name"
+        rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"cannot move new plugin into place; rolled back"}'; return 1
+    fi
+    chmod +x "$install_dir/$name/install.sh" "$install_dir/$name/uninstall.sh" \
+        "$install_dir/$name"/script/*.sh 2>/dev/null
+    local out rc
+    out=$(cd "$install_dir/$name" && ./install.sh "$action" </dev/null 2>&1); rc=$?
+    out=$(printf %s "$out" | tail -c 4096)
+    if [ $rc -ne 0 ]; then
+        rm -rf "$install_dir/$name"
+        [ -d "$backup" ] && mv "$backup" "$install_dir/$name"
+        rmdir "$lockdir" 2>/dev/null
+        audit_log "FAIL plugin_$mode install.sh rc=$rc name=$name rolled_back"
+        printf '{"error":"install.sh failed; rolled back","exit_code":%s,"output":%s}' \
+            "$rc" "$(jstr "$out")"; return 1
+    fi
+    rm -rf "$backup"
+    rmdir "$lockdir" 2>/dev/null
+    local restarted=false
+    if [ "$name" = ikuaimcp ]; then
+        # Detached restart after this response is sent; new code is already
+        # live for new connections even if the restart fails.
+        restarted=true
+        ( trap '' HUP; sleep 3
+          /usr/ikuai/script/plugin_ikuaimcp.sh restart </dev/null >/dev/null 2>&1
+        ) </dev/null >/dev/null 2>&1 3>&- 4>&- 5>&- &
+    elif [ "$was_running" = true ]; then
+        restarted=true
+        local script="/usr/ikuai/script/plugin_$name.sh"
+        [ -x "$script" ] || script="$install_dir/$name/script/service.sh"
+        "$script" restart </dev/null >/dev/null 2>&1 &
+    fi
+    audit_log "OK plugin_$mode name=$name from=${curver:-none} to=$version restarted=$restarted"
+    printf '{"ok":true,"plugin":%s,"action":%s,"from_version":%s,"to_version":%s,"build":%s,"url":%s,"size":%s,"was_running":%s,"restart_scheduled":%s,"output":%s}' \
+        "$(jstr "$name")" "$(jstr "$action")" "$(jstr "$curver")" \
+        "$(jstr "$version")" "$(jstr "$build")" "$(jstr "$url")" "$size" \
+        "$was_running" "$restarted" "$(jstr "$out")"
     return 0
 }

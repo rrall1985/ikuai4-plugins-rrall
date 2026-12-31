@@ -1,6 +1,6 @@
 #!/bin/sh
 PLUGIN_NAME="ikuaimcp"
-. /etc/mnt/plugins/configs/config.sh 2>/dev/null
+[ -f /etc/mnt/plugins/configs/config.sh ] && . /etc/mnt/plugins/configs/config.sh
 [ -x "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" ] && "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" stop </dev/null >/dev/null 2>&1
 rm -rf "/usr/ikuai/www/plugins/$PLUGIN_NAME"
 rm -f "/usr/ikuai/function/plugin_$PLUGIN_NAME" "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh"

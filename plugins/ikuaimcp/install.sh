@@ -1,6 +1,6 @@
 #!/bin/sh
 PLUGIN_NAME="ikuaimcp"
-. /etc/mnt/plugins/configs/config.sh 2>/dev/null
+[ -f /etc/mnt/plugins/configs/config.sh ] && . /etc/mnt/plugins/configs/config.sh
 PLUGIN_DIR="$EXT_PLUGIN_INSTALL_DIR/$PLUGIN_NAME"
 CONFIG_DIR="$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME"
 LOG_DIR="$EXT_PLUGIN_LOG_DIR/$PLUGIN_NAME"

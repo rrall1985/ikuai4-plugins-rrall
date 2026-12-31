@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.3.1"
+IKUAIMCP_VERSION="1.3.2"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -571,9 +571,8 @@ tool_firmware_upgrade() { # ARGS_JSON
         reboot_scheduled=true
         if [ -n "$IKUAIMCP_REBOOT_CMD" ]; then
             $IKUAIMCP_REBOOT_CMD </dev/null >/dev/null 2>&1
-        elif command -v start-stop-daemon >/dev/null 2>&1; then
-            start-stop-daemon -b -S -x /bin/sh -- \
-                -c 'sleep 5; sync; /sbin/reboot' </dev/null >/dev/null 2>&1
+        elif command -v setsid >/dev/null 2>&1; then
+            setsid /bin/sh -c 'sleep 5; sync; /sbin/reboot' </dev/null >/dev/null 2>&1 3>&- 4>&- 5>&- &
         else
             ( trap '' HUP; sleep 5; sync; /sbin/reboot ) \
                 </dev/null >/dev/null 2>&1 3>&- 4>&- 5>&- &
@@ -781,4 +780,16 @@ tool_plugin_install() { # MODE(install|update) ARGS_JSON
         "$(jstr "$version")" "$(jstr "$build")" "$(jstr "$url")" "$size" \
         "$was_running" "$restarted" "$(jstr "$out")"
     return 0
+}
+
+tool_system_reboot() {
+    local confirm; confirm=$(jget_raw "$1" confirm)
+    require_write "system_reboot" "$confirm" || return 1
+    audit_log "OK system_reboot"
+    if command -v setsid >/dev/null 2>&1; then
+        setsid /bin/sh -c 'sleep 5; sync; /sbin/reboot' </dev/null >/dev/null 2>&1 3>&- 4>&- 5>&- &
+    else
+        ( trap '' HUP; sleep 5; sync; /sbin/reboot ) </dev/null >/dev/null 2>&1 3>&- 4>&- 5>&- &
+    fi
+    printf '{"ok":true,"reboot_in_seconds":5}'
 }

@@ -43,7 +43,11 @@ official_dhcp6c() {
     # official iKuai odhcp6c already serving this iface?
     local pf="/var/run/odhcp6c.$1.pid"
     if [ -f "$pf" ] && kill -0 "$(cat "$pf" 2>/dev/null)" 2>/dev/null; then return 0; fi
-    ps 2>/dev/null | grep -v grep | grep "odhcp6c-cb.sh" | grep -qw "$1"
+    local c
+    for c in /proc/[0-9]*/cmdline; do
+        if tr '\0' ' ' < "$c" 2>/dev/null | grep -q "odhcp6c-cb.sh.* $1 "; then return 0; fi
+    done
+    return 1
 }
 own_dhcp6c_pid() {
     local pf="$LOG_DIR/odhcp6c-$1.pid" pid=""
@@ -70,7 +74,7 @@ start_pd() {
         fi
         export PLUGIN_DIR CONFIG_DIR LOG_DIR
         if [ -x "$PLUGIN_DIR/bin/odhcp6c" ] && [ -x "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" ]; then
-            LD_LIBRARY_PATH="$PLUGIN_DIR/bin/lib" "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" \
+            "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" --library-path "$PLUGIN_DIR/bin/lib" \
                 "$PLUGIN_DIR/bin/odhcp6c" -s "$PLUGIN_DIR/script/dhcp6c-cb.sh" -N try -P 0 -t 120 \
                 -p "$LOG_DIR/odhcp6c-$iface.pid" "$iface" >>"$LOG_DIR/dhcp6c-$iface.log" 2>&1 &
         elif command -v odhcp6c >/dev/null 2>&1; then

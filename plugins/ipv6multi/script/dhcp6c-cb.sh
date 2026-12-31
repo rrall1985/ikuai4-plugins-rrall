@@ -1,6 +1,7 @@
 #!/bin/sh
 # odhcp6c callback for ipv6multi: save PD prefix / RA info per WAN iface.
 # Args: $1=iface $2=state; env: PREFIXES ADDRESSES RA_ROUTES RA_ADDRESSES ...
+unset LD_LIBRARY_PATH
 IFACE="$1"; STATE="$2"
 CONFIG_DIR="${CONFIG_DIR:-/tmp}"
 LOG_DIR="${LOG_DIR:-$CONFIG_DIR}"

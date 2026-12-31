@@ -21,19 +21,26 @@ register() {
     fi
 }
 
+fetch_binaries() {
+    LOG_DIR="$LOG_DIR" bash "$PLUGIN_DIR/script/fetch-binary.sh" \
+        "$PLUGIN_DIR" "$PLUGIN_DIR/script/download-manifest.sh"
+}
+
 case "$1" in
-    new|upgrade)
-        register
-        # do not auto-start on install: user reviews config first
-        ;;
     boot)
         register
         . "$CONFIG_DIR/config.sh" 2>/dev/null
-        if [ "$AUTOSTART" = "yes" ]; then
+        if [ ! -x "$PLUGIN_DIR/bin/lucky" ]; then
+            echo "$(date '+%F %T') lucky binary missing, boot does not download" >>"$LOG_DIR/boot.log"
+        elif [ "$AUTOSTART" = "yes" ]; then
             "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" start </dev/null >>"$LOG_DIR/boot.log" 2>&1 &
         fi
         ;;
     *)
+        if ! fetch_binaries; then
+            echo "lucky binary download/verify failed, rolled back" >&2
+            exit 1
+        fi
         register
         ;;
 esac

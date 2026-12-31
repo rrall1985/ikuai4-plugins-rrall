@@ -116,7 +116,7 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
        <span v-if="running=='yes'">　<a :href="svcUrl" target="_blank">打开管理页面 {{ svcUrl }}</a></span>
     </p>
-    <p style="color:#888">Lucky 万吉（官方二进制 3.5.0）：DDNS、端口转发、反向代理、STUN、ACME、WOL 等。管理端口默认 16601，配置持久保存。Lucky 自身监听所有网卡，请勿把管理端口转发到公网，首次登录后请改默认密码。</p>
+    <p style="color:#888">Lucky 万吉 Docker 版（官方二进制 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL 等。管理端口默认 16601，配置持久保存。Lucky 自身监听所有网卡，请勿把管理端口转发到公网，首次登录后请改默认密码。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>

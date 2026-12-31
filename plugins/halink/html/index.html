@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../static/js/vue.js"></script>
+<script src="../../static/js/plugin.js"></script>
+<script src="../../static/js/element.js"></script>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<link rel="stylesheet" href="../../static/css/element.css">
+<!-- rrall-ui-v1:start -->
+<style>/* rrall-ui-v1: unified plugin page polish; scoped overrides, no logic change */
+#app{font-size:14px;line-height:1.6;color:#2b3440}
+#app *,#app *::before,#app *::after{box-sizing:border-box}
+#app .box_block{padding:20px 24px 24px;background:#fff;border:1px solid #e3e8ef;border-radius:10px;box-shadow:0 1px 4px rgba(31,45,61,.06)}
+#app h3{font-size:18px;line-height:1.35;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #edf0f4}
+#app h4{font-size:15px;margin:22px 0 6px}
+#app p{margin:8px 0;line-height:1.7;overflow-wrap:break-word}
+#app a{color:#2f7fd0;text-decoration:none}
+#app a:hover{text-decoration:underline}
+/* muted helper text: was inline #888/#aaa (low contrast), keep hierarchy but readable */
+#app [style*="color:#888"],#app [style*="color:#aaa"]{color:#64707d!important;font-size:13px}
+#app p[style*="color:#888"] b{color:#2b3440}
+/* warnings become callout boxes instead of a wall of red/orange text */
+#app p[style*="color:#c00"]{background:#fdf0f0;border:1px solid #f0c4c4;border-left:4px solid #d9534f;border-radius:6px;padding:10px 12px;color:#a94442!important}
+#app span[style*="color:#c00"]{color:#c0392b!important}
+#app p[style*="color:#b26a00"]{background:#fdf6e9;border:1px solid #ecd9ae;border-left:4px solid #d9a441;border-radius:6px;padding:10px 12px;color:#8a5a00!important}
+/* form rows */
+#app .line_edit{margin:12px 0;line-height:1.6}
+#app .input_tit{padding-right:8px;vertical-align:middle;color:#3d4756;font-weight:500}
+#app input,#app select,#app textarea,#app .el-input,#app .el-select,#app .el-switch,#app .el-radio-group,#app .el-radio{vertical-align:middle}
+#app .el-input,#app .el-select{max-width:100%}
+#app .inptText{min-height:34px;height:auto;padding:6px 10px;background:#fff;color:#2b3440;border:1px solid #ccd4df;border-radius:6px;max-width:100%}
+#app select{min-height:34px;border-radius:6px;max-width:100%}
+#app textarea{max-width:100%;padding:10px 12px;line-height:1.55;font-size:13px;color:#2b3440;background:#fff;border:1px solid #ccd4df;border-radius:8px}
+#app .inptText:focus,#app select:focus,#app textarea:focus,#app .el-input__inner:focus,#app .el-textarea__inner:focus{border-color:#409eff;outline:2px solid rgba(64,158,255,.35);outline-offset:1px}
+/* buttons: one size/radius/hover/focus for button and a.btn alike */
+#app .btn{min-height:34px;height:auto;padding:7px 16px;border-radius:6px;line-height:1.25;cursor:pointer;vertical-align:middle;transition:filter .15s,box-shadow .15s}
+#app .btn:hover{filter:brightness(1.06);box-shadow:0 1px 4px rgba(31,45,61,.18)}
+#app .btn:active{filter:brightness(.96)}
+#app .btn:focus-visible{outline:2px solid rgba(64,158,255,.6);outline-offset:2px}
+#app a.btn{display:inline-flex;align-items:center;text-decoration:none}
+/* action row (save/start/stop/...): even gaps, wrap on narrow screens, divider above */
+#app div[style="margin-top:16px"]:has(> .btn){display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px!important;padding-top:16px;border-top:1px solid #edf0f4}
+#app div[style="margin-top:16px"]:has(> .btn)>.margin-l-10{margin-left:0!important}
+/* tables, logs, code */
+#app table{max-width:100%}
+#app th,#app td{padding:6px 8px!important;border-bottom:1px solid #edf0f4}
+#app th{font-weight:600;color:#64707d}
+#app pre{white-space:pre-wrap;word-break:break-word;background:#f6f8fa;border:1px solid #e3e8ef;border-radius:8px;padding:12px!important;line-height:1.6;color:#3d4756!important;max-height:480px;overflow:auto}
+#app code{background:#eef2f7;border-radius:4px;padding:1px 5px;font-size:12.5px;word-break:break-all}
+#app details{line-height:1.7}
+#app summary{cursor:pointer;padding:4px 0;font-weight:500}
+#app img,#app canvas{max-width:100%;height:auto}
+#qrcanvas{background:#fff}/* QR must stay on white to scan, also in dark mode */
+@media (max-width:640px){
+  #app .box_block{padding:16px 14px 18px;border-radius:8px}
+  #app h3{font-size:16px}
+  #app .line_edit{margin:10px 0}
+  #app .input_tit{display:block;width:auto!important;text-align:left;margin-bottom:4px;padding-right:0}
+  /* 16px inputs stop iOS Safari focus auto-zoom; full-width fields stack */
+  #app input,#app select,#app textarea,#app .el-input__inner{font-size:16px}
+  #app textarea{width:100%!important}
+  #app .el-input,#app .el-select{display:block;width:100%!important;margin:4px 0}
+  #app .el-radio-group{display:flex;flex-wrap:wrap;gap:6px 14px}
+  #app .el-radio,#app .el-checkbox{margin-right:0;padding:4px 0}
+  /* wide data tables scroll sideways instead of crushing/overflowing */
+  #app table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #app th,#app td{white-space:nowrap}
+  /* touch targets */
+  #app .btn{min-height:40px;padding:9px 12px}
+  #app div[style="margin-top:16px"]:has(> .btn)>.btn{flex:1 1 40%}
+  #app summary{min-height:32px}
+  #app pre{font-size:12px;max-height:320px;padding:10px!important}
+  #app img{max-width:80vw}
+}
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark}
+  body{background:#14181f}
+  #app{color:#dbe1ea}
+  #app .box_block{background:#1c212b;border-color:#2c333f;box-shadow:none}
+  #app h3{color:#f0f3f8;border-bottom-color:#2c333f}
+  #app h4{color:#e6ebf2}
+  #app a{color:#6db3f2}
+  #app [style*="color:#888"],#app [style*="color:#aaa"]{color:#9aa6b5!important}
+  #app p[style*="color:#888"] b{color:#e6ebf2}
+  #app p[style*="color:#c00"]{background:#2b1d20;border-color:#5a2e33;border-left-color:#d9534f;color:#f0a8a8!important}
+  #app span[style*="color:#c00"]{color:#f08a8a!important}
+  #app p[style*="color:#b26a00"]{background:#2b2417;border-color:#5c4a26;border-left-color:#d9a441;color:#e8c37a!important}
+  #app div[style*="background:#fdecea"]{background:#2b1d20!important;border-color:#a94442!important;color:#f0a8a8!important}
+  #app .input_tit{color:#c3ccd8}
+  #app .inptText,#app select,#app textarea,#app .el-input__inner,#app .el-textarea__inner{background:#232936;color:#e6ebf2;border-color:#39424f}
+  #app ::placeholder{color:#7c8798}
+  #app .el-radio,#app .el-checkbox{color:#c3ccd8}
+  #app .btn:not(.btn_blue):not(.btn_green):not(.btn_red){background:#2a3140;color:#e6ebf2;border:1px solid #3c4656}
+  #app div[style="margin-top:16px"]:has(> .btn){border-top-color:#2c333f}
+  #app th,#app td{border-bottom-color:#2c333f}
+  #app th{color:#9aa6b5}
+  #app pre{background:#161b23;border-color:#2c333f;color:#c9d3df!important}
+  #app code{background:#262e3b;color:#dbe7f5}
+  /* Element UI poppers are appended to <body>, outside #app */
+  .el-select-dropdown,.el-popper{background:#232936;border-color:#39424f}
+  .el-select-dropdown__item{color:#dbe1ea}
+  .el-select-dropdown__item.hover,.el-select-dropdown__item:hover{background:#2c3544}
+  .el-select-dropdown__item.selected{color:#6db3f2}
+}
+@media print{body{background:#fff}#app .box_block{box-shadow:none;border:none}}
+</style>
+<!-- rrall-ui-v1:end -->
+<title>Home Assistant接入</title>
+</head>
+<body>
+<div id="app" class="wrapper row" v-loading="loading">
+  <div class="box clearfix"><div class="box_block">
+    <h3>Home Assistant 接入</h3>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>（默认关）<span v-if="ip">　状态接口：<code>http://{{ ip }}:{{ port }}/state?token=令牌</code></span></p>
+    <p style="color:#888">两种接法二选一或都用：① <b>MQTT Discovery</b>（推荐）：填 HA 的 MQTT broker（如 Mosquitto）地址账号，HA 启用 MQTT 集成后实体自动出现（CPU/内存/负载/在线终端/连接数/WAN 速率与总量/WAN 在线）。② <b>REST</b>：HA 里加 restful sensor 拉上面的 /state 地址。本插件只读上报，不提供重启/开关等控制。</p>
+    <div class="line_edit"><span class="input_tit">监听端口（只绑 LAN）：</span>
+      <input class="inptText textfield rounded" v-model="port" style="width:100px"></div>
+    <div class="line_edit"><span class="input_tit">访问令牌 Token（至少8位）：</span>
+      <input class="inptText textfield rounded" type="password" v-model="opt" style="width:280px"></div>
+    <div class="line_edit"><span class="input_tit">开机自启：</span>
+      <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">上报间隔（秒）：</span>
+      <select class="inptText textfield rounded" v-model="f.interval" @change="syncText" style="width:140px"><option value="10">10 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option><option value="300">5 分钟</option></select> <input class="inptText textfield rounded" v-model="f.interval" @input="syncText" style="width:80px"> 秒（5-3600）</div>
+    <div class="line_edit"><span class="input_tit">WAN 接口名：</span>
+      <input class="inptText textfield rounded" v-model="f.iface" @input="syncText" placeholder="wan1" style="width:140px"> <span style="color:#888">流量统计按此接口，多拨时填主线路</span></div>
+    <div class="line_edit"><span class="input_tit">MQTT 上报：</span>
+      <el-switch v-model="f.mqttEnabled" active-value="yes" inactive-value="no" @change="syncText"></el-switch></div>
+    <div v-if="f.mqttEnabled==='yes'">
+    <div class="line_edit"><span class="input_tit">Broker 地址：</span>
+      <input class="inptText textfield rounded" v-model="f.mqttHost" @input="syncText" placeholder="如 192.168.2.10" style="width:260px"></div>
+    <div class="line_edit"><span class="input_tit">Broker 端口：</span>
+      <input class="inptText textfield rounded" v-model="f.mqttPort" @input="syncText" style="width:100px"> <span style="color:#888">明文 1883，暂不支持 TLS</span></div>
+    <div class="line_edit"><span class="input_tit">Broker 用户名：</span>
+      <input class="inptText textfield rounded" v-model="f.mqttUser" @input="syncText" style="width:220px"></div>
+    <div class="line_edit"><span class="input_tit">Broker 密码（无空格）：</span>
+      <input class="inptText textfield rounded" type="password" v-model="f.mqttPass" @input="syncText" style="width:220px"></div>
+    <div class="line_edit"><span class="input_tit">主题前缀：</span>
+      <input class="inptText textfield rounded" v-model="f.topicPrefix" @input="syncText" style="width:180px"></div>
+    <div class="line_edit"><span class="input_tit">Discovery 前缀：</span>
+      <input class="inptText textfield rounded" v-model="f.discoveryPrefix" @input="syncText" style="width:180px"> <span style="color:#888">HA 默认 homeassistant</span></div>
+    <div class="line_edit"><span class="input_tit">设备名（英文）：</span>
+      <input class="inptText textfield rounded" v-model="f.deviceName" @input="syncText" style="width:220px"></div>
+    <div class="line_edit"><span class="input_tit">设备 ID：</span>
+      <input class="inptText textfield rounded" v-model="f.deviceId" @input="syncText" style="width:220px"></div>
+    </div>
+    <div class="line_edit"><span class="input_tit">高级模式（文本，与表单同步）：</span>
+      <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch></div>
+    <div v-if="adv==='yes'">
+    <textarea v-model="config_text" @input="syncForm" rows="12" style="width:96%;font-family:monospace"></textarea>
+    </div>
+    <details><summary>HA RESTful sensor 示例（不用 MQTT 时）</summary>
+    <pre>sensor:
+  - platform: rest
+    name: ikuai_cpu
+    resource: http://{{ ip || '192.168.2.11' }}:{{ port }}/state?token=你的令牌
+    value_template: "{{ '{{' }} value_json.cpu_used_pct {{ '}}' }}"
+    unit_of_measurement: "%"
+    scan_interval: 30</pre></details>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="save">保存设置</button>
+      <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
+      <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
+      <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <button class="btn margin-l-10" @click="act('update_now')">立即上报一次</button>
+    </div>
+    <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近状态与日志：</span></div>
+    <pre style="white-space:pre-wrap;font-size:12px;color:#666">{{ log_text }}</pre></div>
+  </div></div>
+</div>
+<script>
+new Vue({
+  el:'#app',
+  data:{adv:'no',f:{mqttEnabled:'no',mqttHost:'',mqttPort:'1883',mqttUser:'',mqttPass:'',topicPrefix:'ikuai',discoveryPrefix:'homeassistant',deviceName:'rrall-iKuai',deviceId:'rrall_ikuai',interval:'30',iface:'wan1'},
+    loading:false,running:'no',port:18089,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  mounted(){this.load();},
+  methods:{
+    call(action,param,ok){
+      this.loading=true;
+      AjaxPost('/Action/call',{func_name:'plugin_halink',action:action,param:param||{}},
+        r=>{this.loading=false;
+            if(r.Result%10000==0){ok&&ok(r.Data||{});}
+            else this.$message.error(r.ErrMsg||'操作失败');},
+        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+    },
+    isInt(v,a,b){return /^-?\d+$/.test(String(v))&&+v>=a&&+v<=b;},
+    syncForm(){var f=this.f;
+      (this.config_text||'').split('\n').forEach(function(l){l=l.replace(/\r$/,'');if(!l||l[0]==='#')return;
+        var i=l.indexOf('=');if(i<0)return;var k=l.slice(0,i),v=l.slice(i+1);
+        if(k==='MQTT_ENABLED')f.mqttEnabled=v;else if(k==='MQTT_HOST')f.mqttHost=v;
+        else if(k==='MQTT_PORT')f.mqttPort=v;else if(k==='MQTT_USER')f.mqttUser=v;
+        else if(k==='MQTT_PASS')f.mqttPass=v;else if(k==='MQTT_TOPIC_PREFIX')f.topicPrefix=v;
+        else if(k==='DISCOVERY_PREFIX')f.discoveryPrefix=v;else if(k==='DEVICE_NAME')f.deviceName=v;
+        else if(k==='DEVICE_ID')f.deviceId=v;else if(k==='INTERVAL')f.interval=v;
+        else if(k==='IFACE')f.iface=v;});},
+    syncText(){var f=this.f;
+      this.config_text=['# Home Assistant 接入: MQTT 默认关',
+        'MQTT_ENABLED='+f.mqttEnabled,'MQTT_HOST='+f.mqttHost,'MQTT_PORT='+f.mqttPort,
+        'MQTT_USER='+f.mqttUser,'MQTT_PASS='+f.mqttPass,
+        'MQTT_TOPIC_PREFIX='+f.topicPrefix,'DISCOVERY_PREFIX='+f.discoveryPrefix,
+        'DEVICE_NAME='+f.deviceName,'DEVICE_ID='+f.deviceId,
+        'INTERVAL='+f.interval,'IFACE='+f.iface].join('\n')+'\n';},
+    validate(){var f=this.f;
+      if(!this.isInt(this.port,1,65535))return '端口不合法';
+      if(this.opt&&(!/^[A-Za-z0-9._-]+$/.test(this.opt)||this.opt.length<8))return '令牌至少8位，只允许字母数字 . _ -';
+      if(!this.isInt(f.interval,5,3600))return '上报间隔范围 5-3600 秒';
+      if(!/^[A-Za-z0-9._-]+$/.test(f.iface))return 'WAN 接口名不合法';
+      if(f.mqttEnabled==='yes'){
+        if(!/^[A-Za-z0-9._-]+$/.test(f.mqttHost))return 'MQTT 已开启：Broker 地址必填（主机名/IP）';
+        if(!this.isInt(f.mqttPort,1,65535))return 'Broker 端口不合法';
+        if(/[\s'"$`;]/.test(f.mqttUser)||/[\s'"$`;]/.test(f.mqttPass))return 'Broker 账号/密码不能含空格/引号/分号/$';
+        if(!/^[A-Za-z0-9_\/-]+$/.test(f.topicPrefix)||! /^[A-Za-z0-9_\/-]+$/.test(f.discoveryPrefix))return '主题前缀只允许字母数字_/-';
+        if(!/^[A-Za-z0-9._ -]+$/.test(f.deviceName))return '设备名只允许英文/数字/._-和空格';
+        if(!/^[A-Za-z0-9_-]+$/.test(f.deviceId))return '设备 ID 只允许字母数字_-';}
+      return '';},
+    load(){this.call('show',{},d=>{
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
+      if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
+      if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
+      this.syncForm();
+    });},
+    save(){
+      var err=this.validate(); if(err){this.$message.error(err);return;} this.syncText();
+      var p={port:this.port,autostart:this.autostart,opt:this.opt};
+      p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
+      this.call('set_config',p,
+        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+    },
+    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
+  }
+});
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 ## 文档
 
 - [使用文档](docs/README.md)：安装源（GitHub Pages / jsDelivr / 飞牛镜像）、镜像与公网转发/Lucky 反代说明
-- [插件清单](docs/plugins.md)：41 个插件按批次/类别、默认端口与注意事项
+- [插件清单](docs/plugins.md)：56 个插件按批次/类别、默认端口与注意事项
 - [FAQ](docs/faq.md)：图标不显示、更新按钮、9090 面板、53 冲突、dae/honk 内核限制、国内访问慢
 - [更新日志](CHANGELOG.md)
 
@@ -74,6 +74,8 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | family | 家庭上网管理（自实现 iptables/tc），默认不启动 |
 | guestqr | 访客 WiFi 二维码（自实现，管理页生成） |
 | honk | honk v0.1.0-beta.8 实验性，TC 需 6.12+，默认 TUN 示例 |
+| bypass_sync | 分流规则同步（自实现，借 ikuai-bypass 思路未抄 AGPL 代码），IP/域名列表校验分片，默认 dry-run 只预览，apply 才写自定义运营商/域名分流且只动自有标记规则 |
+| halink | Home Assistant 接入（自实现，只读上报），MQTT Discovery 自动建实体 + LAN 18089 /state JSON，默认关需令牌 |
 
 ## 结构
 

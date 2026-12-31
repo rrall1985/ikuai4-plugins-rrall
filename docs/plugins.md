@@ -1,4 +1,4 @@
-# 插件清单（41 个）
+# 插件清单（56 个）
 
 按发布批次分组，类别、默认端口与注意事项整理自各插件 `plugins/*/html/metadata.json`。通用规则：多数插件默认不自动启动，先填配置保存再启动；只绑 LAN 的管理端口不要转发到公网；服务端类插件监听所有网卡，务必改默认密码/令牌。安装源见[使用文档](README.md)。
 
@@ -74,3 +74,21 @@
 | 插件 | 类别 | 默认端口 | 说明与注意事项 |
 |---|---|---|---|
 | ikuaimcp（MCP服务） | 接口 | 18088（LAN） | 原生 MCP/HTTP API（自实现 bash+socat，无需 Python；工具目录借鉴 gxxHuang/ikuai-mcp-server MIT，未抄代码）。`POST /mcp` JSON-RPC MCP（initialize/tools/list/tools/call）+ `GET /status`，必须设令牌（Bearer/X-API-Token/?token=，至少 12 位），默认不启动、勿转发公网。只读工具 11 个：system_status/online_devices（ARP+DHCP租约）/log_tail/wan_status/plugin_list/route_table/dhcp_leases/arp_table（可按接口过滤）/iface_traffic（计数+可选采样速率）/dns_status/firewall_rules（iptables 按表读取截断）；写工具 plugin_restart/plugin_stop/clear_arp_cache/firmware_upgrade（镜像下载 BIN 校验 MD5 后官方升级重启）默认关，管理页开启后仍须 `confirm=true` 并记审计日志，开启写操作要求令牌至少 16 位。无 SSE 流（GET /mcp 返回 405），客户端用 Streamable HTTP 无状态模式连接 |
+
+## 第 7 批：组网/面板补齐与新项目批1（清单此前漏记，本批补齐）
+
+| 插件 | 类别 | 默认端口 | 说明与注意事项 |
+|---|---|---|---|
+| singbox（sing-box） | 代理 | 7891（混合）、9091（面板） | sing-box 1.14.12 官方核心，面板 UI 三选一；核心安装时下载（约 31MB，需联网，镜像缓存优先）。与 clash/openclash/homeproxy 同装注意端口 |
+| homeproxy（HomeProxy） | 代理 | 7892（混合）、9092（面板） | 自实现分流面板 + mihomo 核心（安装时下载约 25MB），填订阅/节点生成配置；面板 UI 三选一 |
+| ipv6multi（IPv6多线） | IPv6 | 无 | 多 WAN/多拨逐线 DHCPv6-PD、LAN 多前缀 SLAAC、源前缀策略路由（负载/主备/按设备），表单配置，默认关；改动 LAN 前缀/路由，首次先备份配置 |
+| adguard_rules（AdGuard规则源） | DNS 过滤 | 无 | 规则源 URL 列表合并去重生成 hosts/adguard 规则，可选推送 AdGuard Home；无监听端口 |
+| family（家庭上网管理） | 管控 | 无 | 按 MAC/IP 时段封禁（iptables+IPv6 同步）与 tc 限速；与爱快流控可能冲突，默认不启动，停止自动清规则 |
+| guestqr（访客二维码） | 工具 | 无 | 管理页生成 WiFi 二维码（可打印/下载 PNG），无守护；二维码含 WiFi 密码勿外传 |
+| upslink（UPS联动） | 联动 | 18083（LAN） | 探测 UPSMonitor/NUT 状态显示，断电停插件/通知默认关；必须设令牌 |
+| fnoslink（飞牛联动） | 联动 | 18084（LAN） | 只探测飞牛 fnOS 连通性（不登录、不读数据）；必须设令牌 |
+| notify（通知中心） | 告警 | 18085（LAN） | Bark/企业微信/Telegram 推送，WAN 双目标探测+防抖+可选流量阈值；必须设令牌，守护默认不启动 |
+| logcenter（日志中心） | 日志 | 18086（LAN） | 只读查看各插件日志尾部；日志可能含敏感信息，必须设令牌 |
+| wanselect（多WAN选线） | 选线 | 18087（LAN） | 逐线 ping+下载测速记 CSV 显示最优线；自动切默认路由默认关，必须设令牌 |
+| bypass_sync（分流规则同步） | 分流 | 无 | IP/域名列表校验分片，默认 dry-run 只生成预览不写路由器；apply 才写自定义运营商/域名分流且只动自有标记规则，未真机验证，先测试机 |
+| halink（Home Assistant接入） | 联动 | 18089（LAN） | 只读上报：MQTT Discovery 自动建 11 个实体 + /state JSON；默认关、必须设令牌，不提供控制 |

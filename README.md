@@ -157,3 +157,7 @@ tailscale（tailscale）、zerotier（zerotier）。
 其余插件（ddnstod、extapi、fakesip、frpc、frps、linkease、msd_lite、npc、nps、
 openp2p、pppoe_scan、socat、syslog、tailcat、ttyd、upsnap、vidblock、vlmcsd、
 vnt、vnts）无合适官方图标，为本源自绘同风格图标。
+
+## 免责声明
+
+本项目为个人学习研究用途，与爱快（iKuai）官方无关，未获官方授权或背书。所有插件基于公开上游开源项目打包，版权归原作者。使用者自行承担安装、使用风险，包括但不限于设备故障、数据丢失、网络中断；作者不对任何直接或间接损失负责。请勿用于商业用途，遵守当地法律法规及相关软件许可协议。商标归其权利人所有。

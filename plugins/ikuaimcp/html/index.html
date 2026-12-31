@@ -103,7 +103,7 @@
     <p style="color:#888">只绑 LAN，请求须带令牌 <code>Authorization: Bearer &lt;token&gt;</code>。<b>不要把端口转发到公网。</b></p>
     <details style="color:#888;margin:8px 0"><summary style="cursor:pointer">工具列表</summary>
     <p>只读：system_status、online_devices、log_tail、wan_status、plugin_list、route_table、dhcp_leases、arp_table、iface_traffic（可采样测速）、dns_status、firewall_rules。<br>
-    写（默认关，须 confirm=true）：plugin_restart、plugin_stop、clear_arp_cache。</p></details>
+    写（默认关，须 confirm=true）：plugin_restart、plugin_stop、clear_arp_cache、firmware_upgrade（镜像下载 BIN 校验 MD5 后官方升级并重启）。</p></details>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px">
       <span style="color:#888">默认 18088（避开现有插件 18080-18087/18099）</span></div>
@@ -112,7 +112,7 @@
       <span style="color:#888">至少 12 位，字母数字 . _ -</span></div>
     <div class="line_edit"><span class="input_tit">写操作开关：</span>
       <el-switch v-model="write_ops" active-value="yes" inactive-value="no"></el-switch>
-      <span style="color:#c00" v-if="write_ops=='yes'">已开启：持有令牌者可重启/停止插件、清 ARP 缓存（仍需 confirm=true）</span>
+      <span style="color:#c00" v-if="write_ops=='yes'">已开启：持有令牌者可重启/停止插件、清 ARP 缓存、升级固件并重启（仍需 confirm=true）</span>
       <span style="color:#888" v-else>关闭（推荐）：只有只读工具可用</span></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>

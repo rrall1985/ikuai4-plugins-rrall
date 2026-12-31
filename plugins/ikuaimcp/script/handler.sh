@@ -41,7 +41,8 @@ tools_list_json() {
 {"name":"firewall_rules","description":"iptables/ip6tables rules of one table via -S (read-only, capped)","inputSchema":{"type":"object","properties":{"table":{"type":"string","enum":["filter","nat","mangle","raw"],"default":"filter"},"family":{"type":"string","enum":["v4","v6","both"],"default":"both"},"limit":{"type":"integer","minimum":1,"maximum":500,"default":200}}},"annotations":{"readOnlyHint":true}},
 {"name":"plugin_restart","description":"Restart a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"plugin_stop","description":"Stop a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
-{"name":"clear_arp_cache","description":"Flush neighbour/ARP cache of one interface (entries relearn automatically). Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1"},"confirm":{"type":"boolean"}},"required":["device","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}}
+{"name":"clear_arp_cache","description":"Flush neighbour/ARP cache of one interface (entries relearn automatically). Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1"},"confirm":{"type":"boolean"}},"required":["device","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
+{"name":"firmware_upgrade","description":"Download firmware BIN from mirror (default http://192.168.2.3:18080/firmware/, fix from version.json), verify MD5, then run official upgrade (upgrade.sh autoupgrade -> sysupgrade) and reboot after 5s. Args: variant nocloud|cloudtoggle (required unless url), fix, mirror, url, md5, dry_run (download+verify only), reboot (default true). Write operation: needs write switch ON and confirm=true; router will reboot and disconnect","inputSchema":{"type":"object","properties":{"variant":{"type":"string","enum":["nocloud","cloudtoggle"]},"fix":{"type":"integer","minimum":1},"mirror":{"type":"string"},"url":{"type":"string"},"md5":{"type":"string"},"dry_run":{"type":"boolean"},"reboot":{"type":"boolean","default":true},"confirm":{"type":"boolean"}},"required":["confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}}
 ]}
 JSON
 }
@@ -62,6 +63,7 @@ call_tool() { # NAME ARGS_JSON -> prints tool JSON, rc!=0 means tool error
         plugin_restart)   tool_plugin_control restart "$2" ;;
         plugin_stop)      tool_plugin_control stop "$2" ;;
         clear_arp_cache)  tool_clear_arp_cache "$2" ;;
+        firmware_upgrade) tool_firmware_upgrade "$2" ;;
         *) printf '{"error":"unknown tool: %s"}' "$(jesc "$1")"; return 1 ;;
     esac
 }

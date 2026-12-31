@@ -76,7 +76,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/mcp" -H "Authorizat
         -d '{"jsonrpc":"2.0","method":"notifications/initialized"}')
 [ "$code" = 202 ] && echo "ok   notification -> 202" || { echo "FAIL notification -> $code"; fail=1; }
 rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | \
-  check "tools/list 14 tools" "len(d['result']['tools'])==14 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','dhcp_leases','arp_table','iface_traffic','dns_status','firewall_rules','plugin_restart'}"
+  check "tools/list 15 tools" "len(d['result']['tools'])==15 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','dhcp_leases','arp_table','iface_traffic','dns_status','firewall_rules','plugin_restart','firmware_upgrade'}"
 
 echo "-- read-only tools/call"
 call system_status 3 '{}' | check "system_status" "not d['result']['isError'] and d['result']['structuredContent']['uptime_s']>0"
@@ -113,6 +113,47 @@ call clear_arp_cache 15 '{"device":"no_such_iface0","confirm":true}' | \
   check "clear_arp_cache bad device" "d['result']['isError']"
 grep -q 'EXEC plugin_restart name=demo' "$TMP/log/ikuaimcp/audit.log" \
   && echo "ok   audit log written" || { echo "FAIL audit log"; fail=1; }
+
+
+echo "-- firmware_upgrade (mock mirror + mock upgrade/reboot)"
+mkdir -p "$TMP/fw/firmware"
+python3 -c "import sys; sys.stdout.buffer.write(b'F'*12000000)" > "$TMP/fw/firmware/iKuai8_x64_4.0.318_Build202611301430-shell-plugins-fix99-cloudtoggle.bin"
+md5sum "$TMP/fw/firmware/iKuai8_x64_4.0.318_Build202611301430-shell-plugins-fix99-cloudtoggle.bin" | awk '{print $1}' > "$TMP/fw/firmware/iKuai8_x64_4.0.318_Build202611301430-shell-plugins-fix99-cloudtoggle.bin.md5"
+echo '{"fix":99}' > "$TMP/fw/version.json"
+cat > "$TMP/mock-upgrade.sh" <<'EOS'
+#!/bin/sh
+echo "mock autoupgrade $1 $(wc -c < "$1")"
+rm -f "$1"
+EOS
+cat > "$TMP/mock-reboot.sh" <<EOS
+#!/bin/sh
+touch "$TMP/rebooted"
+EOS
+chmod +x "$TMP/mock-upgrade.sh" "$TMP/mock-reboot.sh"
+FWPORT=$((PORT+1))
+(cd "$TMP/fw" && python3 -m http.server $FWPORT >/dev/null 2>&1) &
+FW_PID=$!
+sleep 1
+export IKUAIMCP_FW_MIRROR="http://127.0.0.1:$FWPORT" IKUAIMCP_UPGRADE_CMD="$TMP/mock-upgrade.sh" IKUAIMCP_REBOOT_CMD="$TMP/mock-reboot.sh" IKUAIMCP_FW_TMPDIR="$TMP"
+# handler inherits env via socat EXEC only if exported before socat start; restart socat
+kill "$SOCAT_PID" 2>/dev/null; sleep 1
+socat "TCP-LISTEN:$PORT,bind=127.0.0.1,reuseaddr,fork" "EXEC:$REPO/plugins/ikuaimcp/script/handler.sh" >>"$TMP/socat.log" 2>&1 &
+SOCAT_PID=$!
+sleep 1
+call firmware_upgrade 30 '{"variant":"cloudtoggle","dry_run":true}' | \
+  check "firmware_upgrade missing confirm" "d['result']['isError'] and 'confirm=true' in d['result']['structuredContent']['error']"
+call firmware_upgrade 31 '{"variant":"bogus","confirm":true}' | \
+  check "firmware_upgrade bad variant" "d['result']['isError']"
+call firmware_upgrade 32 '{"variant":"cloudtoggle","md5":"00000000000000000000000000000000","confirm":true,"dry_run":true}' | \
+  check "firmware_upgrade md5 mismatch" "d['result']['isError'] and 'md5 mismatch' in d['result']['structuredContent']['error']"
+call firmware_upgrade 33 '{"variant":"cloudtoggle","confirm":true,"dry_run":true}' | \
+  check "firmware_upgrade dry_run ok (fix from version.json)" "not d['result']['isError'] and d['result']['structuredContent']['verified'] and d['result']['structuredContent']['fix']==99 and d['result']['structuredContent']['size']==12000000"
+call firmware_upgrade 34 '{"variant":"cloudtoggle","fix":99,"confirm":true}' | \
+  check "firmware_upgrade full mock ok" "not d['result']['isError'] and d['result']['structuredContent']['reboot_scheduled'] and 'mock autoupgrade' in d['result']['structuredContent']['output']"
+[ -f "$TMP/rebooted" ] && echo "ok   mock reboot invoked" || { echo "FAIL mock reboot not invoked"; fail=1; }
+grep -q 'OK firmware_upgrade applied' "$TMP/log/ikuaimcp/audit.log" \
+  && echo "ok   firmware audit log" || { echo "FAIL firmware audit log"; fail=1; }
+kill $FW_PID 2>/dev/null
 
 echo "-- set_config validation (service.sh)"
 (

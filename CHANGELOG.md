@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+### ikuaimcp firmware_upgrade 写工具（1.2.0，build 202612311212）
+
+- 新增写工具 firmware_upgrade（工具总数 15）：confirm=true + 写开关门控，审计日志、并发锁。从镜像下载固件 BIN（默认飞牛 http://192.168.2.3:18080/firmware/，variant 必填 nocloud/cloudtoggle，fix 缺省读镜像 version.json，也可给 url/mirror 覆盖），MD5 校验（参数或 <url>.md5 旁文件，缺失/不符拒绝）后走官方升级路径 /usr/ikuai/script/upgrade.sh autoupgrade（__parse_file 头/MD5/SHA256/firmwareid 校验 + sysupgrade 写盘），成功 5 秒后延迟重启（reboot=false 可只升级不重启，dry_run=true 只下载校验不升级）。
+- 飞牛镜像 www/firmware/ 已发布 fix27 两版 BIN + .md5，sync.sh 增加 --exclude=firmware/ 防同步删除；以后每版固件传飞牛时同步更新 firmware/ 与 version.json。
+- 本地 mock 验证：bash tests/ikuaimcp-test.sh ALL PASS（含 mock 镜像下载、version.json 取 fix、MD5 不符拒绝、dry_run、mock autoupgrade+重启调用、审计日志）。真机升级重启未验证，待测试机更新 ikuaimcp 1.2.0 后先 dry_run 再实升 fix27。
+
 ### 插件批量测试修复（43 个插件 patch +1，build 202612311024，未推送）
 
 - 背景：爱快 4 测试机 SSH 2222 未监听、插件市场需 Web 会话、MCP 无安装工具，真机仅完成已装 openclash/singbox 经 MCP 启停（端口开/关验证、已恢复停止）与三源（飞牛镜像/GitHub/Cloudflare）53 个 plugins.json 一致、镜像 53 个 ipk 与 9 个安装时下载缓存全部可达；其余 47 个未装插件改用本地框架模拟（mock /etc/ikcommon 与插件目录、iptables/tc/ip 写操作 stub）逐个装/show/启/停/卸，危险插件 dae/honk/fakesip/vidblock/family/ipv6multi 只装/show/停/卸不启流量规则。

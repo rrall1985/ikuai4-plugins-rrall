@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.1.0"
+IKUAIMCP_VERSION="1.2.0"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -438,4 +438,147 @@ tool_clear_arp_cache() { # ARGS_JSON
     printf '{"device":%s,"exit_code":%s,"output":%s}' \
         "$(jstr "$dev")" "$rc" "$(jstr "$out")"
     [ $rc -eq 0 ]
+}
+
+fw_fetch() { # URL OUTFILE MAXTIME -> curl, fallback wget
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --connect-timeout 10 --max-time "$3" -o "$2" "$1" 2>/dev/null
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -T "$3" -O "$2" "$1" 2>/dev/null
+    else
+        return 127
+    fi
+}
+
+tool_firmware_upgrade() { # ARGS_JSON
+    # variant: nocloud|cloudtoggle (required unless url given)
+    # fix: integer, default = mirror version.json "fix"
+    # mirror: base URL, default $IKUAIMCP_FW_MIRROR or http://192.168.2.3:18080
+    # url: full BIN URL override; md5: expected MD5 (default: fetch <url>.md5)
+    # dry_run: download+verify only; reboot: default true (5s after success)
+    local confirm variant fix mirror url md5 dry reboot
+    confirm=$(jget_raw "$1" confirm)
+    require_write "firmware_upgrade" "$confirm" || return 1
+    variant=$(jget_str "$1" variant)
+    fix=$(jget_raw "$1" fix)
+    mirror=$(jget_str "$1" mirror)
+    url=$(jget_str "$1" url)
+    md5=$(jget_str "$1" md5)
+    dry=$(jget_raw "$1" dry_run)
+    reboot=$(jget_raw "$1" reboot)
+    [ -n "$mirror" ] || mirror=${IKUAIMCP_FW_MIRROR:-http://192.168.2.3:18080}
+    mirror=$(printf %s "$mirror" | sed 's:/*$::')
+    case "$mirror" in http://*|https://*) ;; *)
+        printf '{"error":"mirror must be http(s) URL"}'; return 1;; esac
+    case "$mirror$url" in *\"*|*"'"*|*'`'*|*'\\'*|*' '*|*'$('*)
+        printf '{"error":"illegal character in mirror/url"}'; return 1;; esac
+    if [ -z "$url" ]; then
+        case "$variant" in nocloud|cloudtoggle) ;; *)
+            printf '{"error":"variant must be nocloud or cloudtoggle (or give url)"}'
+            return 1;; esac
+        if [ -z "$fix" ]; then
+            local vjson
+            vjson=$(fw_fetch "$mirror/version.json" - 15 2>/dev/null) || vjson=""
+            [ -n "$vjson" ] || vjson=$(curl -fsSL --connect-timeout 5 --max-time 15 \
+                "$mirror/version.json" 2>/dev/null)
+            fix=$(printf %s "$vjson" | sed -n 's/.*"fix"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n1)
+        fi
+        case "$fix" in ''|*[!0-9]*)
+            printf '{"error":"fix unknown: give fix or make %s/version.json reachable"}' \
+                "$(jesc "$mirror")"; return 1;; esac
+        url="$mirror/firmware/iKuai8_x64_4.0.318_Build202611301430-shell-plugins-fix${fix}-${variant}.bin"
+    else
+        case "$url" in http://*.bin|https://*.bin) ;; *)
+            printf '{"error":"url must be http(s) and end with .bin"}'; return 1;; esac
+        [ -n "$variant" ] || variant="custom"
+    fi
+    local file base tmpdir lockdir
+    base=$(basename "$url")
+    tmpdir=${IKUAIMCP_FW_TMPDIR:-/tmp}
+    file="$tmpdir/ikuaimcp-fw-$$.bin"
+    lockdir="$tmpdir/ikuaimcp-fw.lock"
+    if ! mkdir "$lockdir" 2>/dev/null; then
+        printf '{"error":"another firmware_upgrade is already running"}'; return 1
+    fi
+    # expected MD5: argument wins, else <url>.md5 sidecar on the mirror
+    if [ -z "$md5" ]; then
+        md5=$(curl -fsSL --connect-timeout 5 --max-time 15 "$url.md5" 2>/dev/null \
+            | awk '{print $1; exit}')
+        [ -n "$md5" ] || md5=$(wget -q -T 15 -O - "$url.md5" 2>/dev/null \
+            | awk '{print $1; exit}')
+    fi
+    md5=$(printf %s "$md5" | tr 'A-Z' 'a-z')
+    case "$md5" in *[!0-9a-f]*|'')
+        rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"expected md5 unknown: give md5 or publish %s.md5"}' \
+            "$(jesc "$url")"; return 1;; esac
+    if [ ${#md5} -ne 32 ]; then
+        rmdir "$lockdir" 2>/dev/null
+        printf '{"error":"md5 must be 32 hex chars"}'; return 1
+    fi
+    audit_log "EXEC firmware_upgrade variant=$variant fix=${fix:-custom} url=$url md5=$md5 dry_run=${dry:-false}"
+    if ! fw_fetch "$url" "$file" 600; then
+        rm -f "$file"; rmdir "$lockdir" 2>/dev/null
+        audit_log "FAIL firmware_upgrade download url=$url"
+        printf '{"error":"download failed: %s"}' "$(jesc "$url")"; return 1
+    fi
+    local size got
+    size=$(wc -c < "$file" 2>/dev/null | tr -d ' ')
+    case "$size" in ''|*[!0-9]*) size=0;; esac
+    if [ "$size" -lt 10485760 ]; then
+        rm -f "$file"; rmdir "$lockdir" 2>/dev/null
+        audit_log "FAIL firmware_upgrade size=$size url=$url"
+        printf '{"error":"downloaded file too small: %s bytes"}' "$size"; return 1
+    fi
+    got=$(md5sum "$file" 2>/dev/null | awk '{print $1}')
+    if [ "$got" != "$md5" ]; then
+        rm -f "$file"; rmdir "$lockdir" 2>/dev/null
+        audit_log "FAIL firmware_upgrade md5 mismatch got=$got want=$md5"
+        printf '{"error":"md5 mismatch","got":%s,"want":%s}' \
+            "$(jstr "$got")" "$(jstr "$md5")"; return 1
+    fi
+    if [ "$dry" = "true" ]; then
+        rm -f "$file"; rmdir "$lockdir" 2>/dev/null
+        audit_log "OK firmware_upgrade dry_run verified md5=$md5 size=$size"
+        printf '{"ok":true,"dry_run":true,"variant":%s,"fix":%s,"url":%s,"file":%s,"size":%s,"md5":%s,"verified":true}' \
+            "$(jstr "$variant")" "$(jnum "${fix:-0}")" "$(jstr "$url")" \
+            "$(jstr "$base")" "$size" "$(jstr "$md5")"
+        return 0
+    fi
+    # Official upgrade path: upgrade.sh autoupgrade = __parse_file (header/
+    # md5/sha256/firmwareid checks) + __upgrade_x86 -> /sbin/sysupgrade.
+    # It deletes the source BIN itself.
+    local out rc
+    if [ -n "$IKUAIMCP_UPGRADE_CMD" ]; then
+        out=$($IKUAIMCP_UPGRADE_CMD "$file" </dev/null 2>&1); rc=$?
+    else
+        out=$(/usr/ikuai/script/upgrade.sh autoupgrade "$file" </dev/null 2>&1); rc=$?
+    fi
+    out=$(printf %s "$out" | tail -c 4096)
+    rm -f "$file"
+    if [ $rc -ne 0 ]; then
+        rmdir "$lockdir" 2>/dev/null
+        audit_log "FAIL firmware_upgrade autoupgrade rc=$rc"
+        printf '{"error":"official upgrade failed","exit_code":%s,"output":%s}' \
+            "$rc" "$(jstr "$out")"; return 1
+    fi
+    local reboot_scheduled=false
+    if [ "$reboot" != "false" ]; then
+        reboot_scheduled=true
+        if [ -n "$IKUAIMCP_REBOOT_CMD" ]; then
+            $IKUAIMCP_REBOOT_CMD </dev/null >/dev/null 2>&1
+        elif command -v start-stop-daemon >/dev/null 2>&1; then
+            start-stop-daemon -b -S -x /bin/sh -- \
+                -c 'sleep 5; sync; /sbin/reboot' </dev/null >/dev/null 2>&1
+        else
+            ( trap '' HUP; sleep 5; sync; /sbin/reboot ) \
+                </dev/null >/dev/null 2>&1 3>&- 4>&- 5>&- &
+        fi
+    fi
+    audit_log "OK firmware_upgrade applied variant=$variant fix=${fix:-custom} md5=$md5 reboot=$reboot_scheduled"
+    printf '{"ok":true,"variant":%s,"fix":%s,"url":%s,"file":%s,"size":%s,"md5":%s,"verified":true,"upgrade_exit_code":0,"output":%s,"reboot_scheduled":%s,"reboot_in_seconds":5}' \
+        "$(jstr "$variant")" "$(jnum "${fix:-0}")" "$(jstr "$url")" \
+        "$(jstr "$base")" "$size" "$(jstr "$md5")" "$(jstr "$out")" \
+        "$reboot_scheduled"
+    return 0
 }

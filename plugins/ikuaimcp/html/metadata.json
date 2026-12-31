@@ -1,17 +1,17 @@
 {
     "alias": "MCP服务",
-    "build": "202612310636",
+    "build": "202612311212",
     "compatibility": [
         "x86_64"
     ],
-    "description": "MCP 服务（自实现，sh(ash)+socat 无需 Python）：只绑 LAN 18088，POST /mcp 提供 JSON-RPC MCP 协议（initialize/tools/list/tools/call），GET /status 状态端点。必须设令牌（Bearer/X-API-Token/?token=，至少 12 位）。只读工具 11 个：system_status/online_devices/log_tail/wan_status/plugin_list/route_table/dhcp_leases/arp_table/iface_traffic/dns_status/firewall_rules；写工具 plugin_restart/plugin_stop/clear_arp_cache 默认关，开启后仍须 confirm=true 并记审计日志。工具目录借鉴 gxxHuang/ikuai-mcp-server（MIT），未抄代码。默认不启动，勿转发公网。",
+    "description": "MCP 服务（自实现，sh(ash)+socat 无需 Python）：只绑 LAN 18088，POST /mcp 提供 JSON-RPC MCP 协议（initialize/tools/list/tools/call），GET /status 状态端点。必须设令牌（Bearer/X-API-Token/?token=，至少 12 位）。只读工具 11 个：system_status/online_devices/log_tail/wan_status/plugin_list/route_table/dhcp_leases/arp_table/iface_traffic/dns_status/firewall_rules；写工具 plugin_restart/plugin_stop/clear_arp_cache/firmware_upgrade 默认关，开启后仍须 confirm=true 并记审计日志。工具目录借鉴 gxxHuang/ikuai-mcp-server（MIT），未抄代码。默认不启动，勿转发公网。 firmware_upgrade：从镜像（默认飞牛 http://192.168.2.3:18080/firmware/，fix 缺省读 version.json）下载 BIN、校验 MD5（参数或 .md5 旁文件）后走官方 upgrade.sh autoupgrade 升级并 5 秒后重启；variant 必填 nocloud/cloudtoggle，支持 dry_run 只下载校验。",
     "manufacturer": "rrall",
     "name": "ikuaimcp",
-    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：新增 5 个只读工具 dhcp_leases（租约明细/上限）、arp_table（可按接口过滤）、iface_traffic（接口计数+可选 1-5 秒采样速率）、dns_status（resolv.conf/53 监听/DNS 进程）、firewall_rules（iptables/ip6tables 按表读取、上限截断）；工具总数 14。",
+    "releasenotes": "1.2.0：新增写工具 firmware_upgrade（工具总数 15）：镜像下载 BIN+MD5 校验+官方 autoupgrade 升级+延迟重启，confirm=true+写开关+审计日志+并发锁，dry_run 可只验包。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：新增 5 个只读工具 dhcp_leases（租约明细/上限）、arp_table（可按接口过滤）、iface_traffic（接口计数+可选 1-5 秒采样速率）、dns_status（resolv.conf/53 监听/DNS 进程）、firewall_rules（iptables/ip6tables 按表读取、上限截断）；工具总数 14。",
     "scripts": [
         "service"
     ],
     "type": "external",
     "upgradetype": "upgrade",
-    "version": "1.1.1"
+    "version": "1.2.0"
 }

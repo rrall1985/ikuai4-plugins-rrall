@@ -32,7 +32,7 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
-    local config_b64=$(base64 < "$CONFIG_DIR/list.txt" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
     local log_b64=$({ echo "--- 封禁链 FAMILY_RRALL ---"; iptables -L FAMILY_RRALL -n 2>/dev/null || echo "(无链, 未应用或当前无封禁规则)"; echo "--- tc ($OPT) ---"; tc qdisc show dev "$OPT" 2>/dev/null; tc class show dev "$OPT" 2>/dev/null | head -n 20; echo "--- 日志 ---"; tail -n 30 "$LOG_FILE" 2>/dev/null; } | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int

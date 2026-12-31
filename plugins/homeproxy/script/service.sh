@@ -44,9 +44,9 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT panel_port=${PANEL_PORT:-9092} autostart=$AUTOSTART opt=$OPT mode=$MODE cn_direct=$CN_DIRECT sub_url=$SUB_URL ui=${UI:-zashboard}
-    local config_b64=$(base64 < "$CONFIG_DIR/nodes.txt" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/nodes.txt" | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
-    local generated_b64=$(base64 < "$CONFIG_DIR/config.yaml" 2>/dev/null | tr -d "\n")
+    local generated_b64=$(base64 2>/dev/null < "$CONFIG_DIR/config.yaml" | tr -d "\n")
     local extra="混合端口 $PORT，面板 http://$ip:$panel_port/ui（$ui）"
     json_append __json_result__ running:str
     json_append __json_result__ port:int

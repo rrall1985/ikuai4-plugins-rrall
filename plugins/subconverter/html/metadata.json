@@ -2,11 +2,11 @@
     "name": "subconverter",
     "alias": "SubConverter订阅转换",
     "manufacturer": "rrall",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "external",
     "description": "SubConverter 订阅转换（官方静态二进制 0.9.0，含 base/config/rules/snippets 资源）：只绑 LAN，默认 25500。pref.toml 在插件页编辑，listen/port 由插件强制覆盖为 LAN 地址与所设端口；可选填访问令牌开启 api_mode。不要把端口转发到公网。",
-    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：端口/Token/默认目标格式下拉+示例链接；保留 pref.toml 高级文本同步，保存校验失败不落盘。",
-    "build": "202612310636",
+    "releasenotes": "批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：端口/Token/默认目标格式下拉+示例链接；保留 pref.toml 高级文本同步，保存校验失败不落盘。",
+    "build": "202612311024",
     "compatibility": [
         "x86_64"
     ],

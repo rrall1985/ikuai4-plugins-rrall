@@ -55,7 +55,7 @@ __show_data() {
         secret=$(yaml_get secret "$cfg")
         v=$(yaml_get tproxy-port "$cfg"); valid_port "$v" && tproxy_port=$v
     fi
-    local config_b64=$(base64 < "$cfg" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$cfg" | tr -d "\n")
     extra="混合端口 $port，面板 http://$ip:$panel_port/ui（$ui）"
     json_append __json_result__ running:str
     json_append __json_result__ port:int

@@ -32,7 +32,7 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
-    local config_b64=$(base64 < "$CONFIG_DIR/pref.toml" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/pref.toml" | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int

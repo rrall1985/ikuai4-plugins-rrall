@@ -61,7 +61,7 @@ __show_data() {
         _v=$(cfg_get tproxy_port "$CONFIG_DIR/config.dae"); case "$_v" in ''|*[!0-9]*) ;; *) port=$_v;; esac
         _v=$(cfg_get name "$CONFIG_DIR/config.dae"); [ -n "$_v" ] && tun_name=$_v
     fi
-    local config_b64=$(base64 < "$CONFIG_DIR/config.dae" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/config.dae" | tr -d "\n")
     local log_b64=$(tail -n 50 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int

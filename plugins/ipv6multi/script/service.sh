@@ -113,7 +113,7 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
-    local config_b64=$(base64 < "$CONFIG_DIR/list.txt" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
     local log_b64=$({ export PLUGIN_DIR CONFIG_DIR LOG_DIR; /bin/bash "$PLUGIN_DIR/script/apply.sh" status 2>/dev/null; echo "--- 日志 ---"; tail -n 30 "$LOG_FILE" 2>/dev/null; } | base64 | tr -d "\n")
     local ifaces_b64=$(list_ifaces | base64 | tr -d "\n")
     json_append __json_result__ running:str

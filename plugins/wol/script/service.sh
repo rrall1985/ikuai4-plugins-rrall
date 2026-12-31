@@ -58,7 +58,7 @@ __show_data() {
     local wecom_enabled=$WECOM_ENABLED wecom_webhook=$WECOM_WEBHOOK wecom_notify=$WECOM_NOTIFY
     local bemfa_enabled=$BEMFA_ENABLED bemfa_uid=$BEMFA_UID bemfa_topic=$BEMFA_TOPIC
     local bemfa_device=$BEMFA_DEVICE bemfa_host=$BEMFA_HOST bemfa_port=$BEMFA_PORT
-    local config_b64=$(base64 < "$CONFIG_DIR/list.txt" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int

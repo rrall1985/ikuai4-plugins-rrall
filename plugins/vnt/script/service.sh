@@ -104,9 +104,9 @@ start() {
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
     # daemon fully detached from the Action/call pipe
     ( if [ -n "$PASSWORD" ]; then
-        "$PLUGIN_DIR/bin/vnt2_cli" -s "$SERVER" -n "$NETWORK_CODE" -p "$PASSWORD" --device-name "$DEVICE_NAME"
+        exec "$PLUGIN_DIR/bin/vnt2_cli" -s "$SERVER" -n "$NETWORK_CODE" -p "$PASSWORD" --device-name "$DEVICE_NAME"
     else
-        "$PLUGIN_DIR/bin/vnt2_cli" -s "$SERVER" -n "$NETWORK_CODE" --device-name "$DEVICE_NAME"
+        exec "$PLUGIN_DIR/bin/vnt2_cli" -s "$SERVER" -n "$NETWORK_CODE" --device-name "$DEVICE_NAME"
     fi ) </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 1

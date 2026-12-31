@@ -31,7 +31,7 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
-    local config_b64=$(base64 < "$CONFIG_DIR/list.txt" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int
@@ -93,9 +93,11 @@ start() {
     [ -n "$OPT" ] || { echo "请先填写参数并保存"; return 1; }
     local LAN_IP=$(lan_ip)
     [ -n "$LAN_IP" ] || { echo "未找到 LAN 地址"; return 1; }
+    local UDPXY=/usr/bin/udpxy; [ -x "$UDPXY" ] || UDPXY=$(command -v udpxy 2>/dev/null)
+    [ -x "$UDPXY" ] || { echo "系统无 udpxy（/usr/bin/udpxy 不存在），无法启动组播转换"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
     export PLUGIN_DIR CONFIG_DIR LOG_DIR PORT OPT LAN_IP
-    ( /usr/bin/udpxy -a "$LAN_IP" -p "$PORT" -m "$OPT" -T ) </dev/null >>"$LOG_FILE" 2>&1 &
+    ( exec "$UDPXY" -a "$LAN_IP" -p "$PORT" -m "$OPT" -T ) </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 1
     is_running || { echo "启动失败，见日志 $LOG_FILE"; return 1; }

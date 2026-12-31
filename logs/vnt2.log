@@ -1,0 +1,10 @@
+2026-12-31T02:24:47.891127667+00:00 [src/main_cli.rs:64] INFO vnt2_cli:version: "2.0.13"
+2026-12-31T02:24:47.894608384+00:00 [vnt-core/src/nat/internal_nat/icmp_nat.rs:62] WARN vnt_core::nat::internal_nat::icmp_nat:ICMP NAT 不可用（缺少原始套接字权限），已跳过: Operation not permitted (os error 1)
+2026-12-31T02:24:47.895638124+00:00 [vnt-core/src/enhanced_tunnel/quic_over/boot.rs:120] INFO vnt_core::enhanced_tunnel::quic_over::boot:QUIC Cert Fingerprint: 11a0729154f48c2fb1ea4db286d85ccb3a1297b121a7917472632b3e8a8ca62f
+2026-12-31T02:24:47.896948186+00:00 [vnt-core/src/core/mod.rs:654] INFO vnt_core::core:Single-server mode: performing normal registration
+2026-12-31T02:24:47.897142791+00:00 [vnt-core/src/tunnel_core/server/connection_manager.rs:357] INFO vnt_core::tunnel_core::server::connection_manager:Connecting to server[0] ConnectConfig { protocol_type: TlsTcp, server_addr: 127.0.0.1:29872, server_domain: "127.0.0.1", cert_mode: InsecureSkipVerification, default_interface: None } with mode Normal
+2026-12-31T02:24:47.897752122+00:00 [vnt-core/src/tunnel_core/server/connection_manager.rs:337] WARN vnt_core::tunnel_core::server::connection_manager:server[0] 127.0.0.1:29872 connect/register failed: Failed to establish underlying TCP connection: Connection refused (os error 111)
+2026-12-31T02:24:47.897914014+00:00 [vnt-core/src/core/mod.rs:596] ERROR vnt_core::core:Register failed: Failed to establish underlying TCP connection
+
+Caused by:
+    Connection refused (os error 111), 5 秒后重试

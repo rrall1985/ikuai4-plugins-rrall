@@ -14,7 +14,7 @@ register() {
     ln -sf "../script/plugin_$PLUGIN_NAME.sh" "/usr/ikuai/function/plugin_$PLUGIN_NAME"
     if [ ! -f "$CONFIG_DIR/config.sh" ]; then
         umask 077
-        printf "PORT=514\nAUTOSTART=no\nOPT='%s'\n" "192.168.2.3:514" > "$CONFIG_DIR/config.sh"
+        printf "PORT=514\nAUTOSTART=no\nOPT='%s'\n" "" > "$CONFIG_DIR/config.sh"
         chmod 600 "$CONFIG_DIR/config.sh"
     fi
 }

@@ -2,11 +2,11 @@
     "name": "zerotier",
     "alias": "ZeroTier",
     "manufacturer": "rrall",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "external",
     "description": "ZeroTier One（官方二进制 1.16.1，自带 glibc 库适配爱快 uClibc）：虚拟局域网组网，UDP 端口默认 9993。填 Network ID 保存后启动自动加入（节点身份持久保存，需在 ZeroTier Central 授权）；TAP 接口由 zerotier 创建。",
-    "releasenotes": "管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：UDP 端口、Network ID 回填显示且可清空，高级文本双向同步；16 位十六进制校验。",
-    "build": "202612310636",
+    "releasenotes": "批量真机/模拟测试修复：修复启动命令：home 改位置参数（-D 仅 CLI 模式可用，原写法打印 help 直接退出、插件无法启动），去掉 -d fork 使 PID 有效，加 -U 跳过降权。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：UDP 端口、Network ID 回填显示且可清空，高级文本双向同步；16 位十六进制校验。",
+    "build": "202612311024",
     "compatibility": [
         "x86_64"
     ],

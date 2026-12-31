@@ -7,7 +7,7 @@ LOG_DIR="$EXT_PLUGIN_LOG_DIR/$PLUGIN_NAME"
 CONFIG_FILE="$CONFIG_DIR/config.sh"
 PID_FILE="$LOG_DIR/$PLUGIN_NAME.pid"
 LOG_FILE="$LOG_DIR/$PLUGIN_NAME.log"
-load_config() { PORT=514; AUTOSTART=no; OPT="192.168.2.3:514"; [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"; }
+load_config() { PORT=514; AUTOSTART=no; OPT=""; [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"; }
 save_config() {
     mkdir -p "$CONFIG_DIR"; umask 077
     printf "PORT=%s\nAUTOSTART=%s\nOPT='%s'\n" "$PORT" "$AUTOSTART" "$OPT" > "$CONFIG_FILE.tmp.$$" && chmod 600 "$CONFIG_FILE.tmp.$$" && mv -f "$CONFIG_FILE.tmp.$$" "$CONFIG_FILE"
@@ -31,7 +31,7 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
-    local config_b64=$(base64 < "$CONFIG_DIR/list.txt" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int

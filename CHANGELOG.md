@@ -4,6 +4,16 @@
 
 ## 2026-12-31
 
+### 插件批量测试修复（43 个插件 patch +1，build 202612311024，未推送）
+
+- 背景：爱快 4 测试机 SSH 2222 未监听、插件市场需 Web 会话、MCP 无安装工具，真机仅完成已装 openclash/singbox 经 MCP 启停（端口开/关验证、已恢复停止）与三源（飞牛镜像/GitHub/Cloudflare）53 个 plugins.json 一致、镜像 53 个 ipk 与 9 个安装时下载缓存全部可达；其余 47 个未装插件改用本地框架模拟（mock /etc/ikcommon 与插件目录、iptables/tc/ip 写操作 stub）逐个装/show/启/停/卸，危险插件 dae/honk/fakesip/vidblock/family/ipv6multi 只装/show/停/卸不启流量规则。
+- 结果：模拟安装 53/53、卸载无残留 53/53；启动成功 32 个 + 一次性/无守护 2 个（guestqr/pppoe_scan），填测试配置后 adguard_rules/backup/ddnstod/npc/nps/openp2p/syslog/msd_lite（假 udpxy）启停通过；acme 需真实域名/邮箱/Token 未启（默认配置正确拒绝）；tailscale 本地无 TUN、tailcat 本地缺二进制（镜像 ipk 内二进制在飞牛上验证可执行）未启。
+- 修复 zerotier 无法启动：守护模式 home 改位置参数（`-D` 仅 CLI 模式可用，原 `zt -d -D<home>` 打印 help 直接退出），且 exec 启动使 PID 为 zerotier-one 本身（原函数后台运行 PID 为 bash 子 shell，is_running/stop 失效留孤儿占端口）；修复后本地 start/show(info)/stop 全通。
+- 修复 vnt 误报启动失败：启动子 shell 加 exec（原 PID cmdline 不含 vnt2_cli，start 误报、stop 杀不掉留孤儿）。
+- 修复 42 个插件 show 在配置文件未保存时往 stderr 报错（`base64 < file 2>/dev/null` 重定向顺序，14 个插件全新安装即触发）。
+- family 清链循环加 20 次上限；msd_lite 启动前检测系统 udpxy 并明确报错；syslog 默认推送目标清空（原写死个人局域网 IP）。
+- 未真机验证：以上修复与 47 个插件的真机装/启/停/卸，待测试机开启 SSH 2222 或提供后台会话后逐个补测；dae 默认配置本地 validate 通过，honk/fakesip 二进制 --help 可执行。
+
 ### 53 个插件管理页 UI 统一美化（全部 patch +1，build 202612310636）
 
 - 抽查 wol/ipv6multi/openclash/lucky/adguard/guestqr/family/notify/traffic/ikuaimcp/acme/backup/dockerpanel/singbox/tailscale/wanselect/upslink 等代表页并全量统计：53 页同宿主模板（wrapper/box_block/line_edit/btn_*），此前无自有样式表、说明/提示全靠内联 `color:#888`（116 处，对比度低）、警告为整段红/橙字、按钮与间距靠 `margin-l-10`/`margin-top:16px` 内联、固定宽度文本框（680px 等 17 页 ≥520px）窄屏易溢出、无深色模式、无 viewport/lang。

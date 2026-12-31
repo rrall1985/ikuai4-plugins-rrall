@@ -49,7 +49,7 @@ __show_data() {
         v=$(sed -n 's/.*"level"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' "$CONFIG_DIR/config.json" | head -1)
         case "$v" in trace|debug|info|warn|error|fatal|panic) log_level=$v;; esac
     fi
-    local config_b64=$(base64 < "$CONFIG_DIR/config.json" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/config.json" | tr -d "\n")
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     local extra="混合端口 $port，面板 http://$ip:$panel_port/ui（$ui，Clash API）"
     json_append __json_result__ running:str

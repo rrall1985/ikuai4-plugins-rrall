@@ -72,7 +72,10 @@ start() {
     [ -x "$PLUGIN_DIR/bin/zerotier-one" ] || { echo "二进制不存在"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR/home"
     printf '{ "settings": { "primaryPort": %s } }\n' "$PORT" > "$CONFIG_DIR/home/local.conf"
-    zt -d -D"$CONFIG_DIR/home" </dev/null >>"$LOG_FILE" 2>&1 &
+    # exec in subshell so $! is zerotier-one itself (zt() function would
+    # leave $! as a bash subshell and is_running/stop would miss the daemon)
+    ( exec "$PLUGIN_DIR/lib/ld-linux-x86-64.so.2" --library-path "$PLUGIN_DIR/lib" \
+        "$PLUGIN_DIR/bin/zerotier-one" -U -p"$PORT" "$CONFIG_DIR/home" ) </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 2
     is_running || { echo "启动失败，见日志 $LOG_FILE"; return 1; }

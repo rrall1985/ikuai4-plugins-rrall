@@ -148,12 +148,12 @@ rebuild_chain() {
 
 clear_chain() {
     if command -v iptables >/dev/null 2>&1; then
-        while iptables -D FORWARD -j "$CHAIN" 2>/dev/null; do :; done
+        n=0; while [ $n -lt 20 ] && iptables -D FORWARD -j "$CHAIN" 2>/dev/null; do n=$((n+1)); done
         iptables -F "$CHAIN" 2>/dev/null
         iptables -X "$CHAIN" 2>/dev/null
     fi
     if command -v ip6tables >/dev/null 2>&1; then
-        while ip6tables -D FORWARD -j "$CHAIN" 2>/dev/null; do :; done
+        n=0; while [ $n -lt 20 ] && ip6tables -D FORWARD -j "$CHAIN" 2>/dev/null; do n=$((n+1)); done
         ip6tables -F "$CHAIN" 2>/dev/null
         ip6tables -X "$CHAIN" 2>/dev/null
     fi

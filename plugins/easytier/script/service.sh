@@ -38,7 +38,7 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART tproxy=${TPROXY:-no} extra=""
-    local config_b64=$(base64 < "$CONFIG_DIR/config.toml" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/config.toml" | tr -d "\n")
     extra="监听端口见配置 listeners，RPC 127.0.0.1:15888"
     json_append __json_result__ running:str
     json_append __json_result__ port:int

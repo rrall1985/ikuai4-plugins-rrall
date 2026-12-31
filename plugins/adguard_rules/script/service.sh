@@ -31,7 +31,7 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
-    local config_b64=$(base64 < "$CONFIG_DIR/list.txt" 2>/dev/null | tr -d "\n")
+    local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
     local log_b64=$({ if [ -f "$CONFIG_DIR/hosts.txt" ]; then echo "hosts.txt: $(grep -vc '^#' "$CONFIG_DIR/hosts.txt" 2>/dev/null) 条, $(wc -c < "$CONFIG_DIR/hosts.txt") B"; ls -l "$CONFIG_DIR/hosts.txt" "$CONFIG_DIR/adguard.txt" 2>/dev/null; else echo "hosts.txt: 尚未生成, 点立即更新"; fi; echo ---; tail -n 30 "$LOG_FILE" 2>/dev/null; } | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int

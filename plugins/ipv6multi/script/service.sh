@@ -32,16 +32,24 @@ valid_iface_name() {
     case "$1" in ''|*[!A-Za-z0-9._-]*) return 1;; esac
     [ "${#1}" -le 15 ]
 }
+# FW6_ALLOW item: port/tcp|udp, port 1-65535 no leading zero
+valid_fw6_allow_token() {
+    local port=${1%%/*} proto=${1#*/}
+    case "$1" in */*) ;; *) return 1;; esac
+    case "$proto" in tcp|TCP|udp|UDP) ;; *) return 1;; esac
+    case "$port" in ''|*[!0-9]*|0*) return 1;; esac
+    [ "${#port}" -le 5 ] && [ "$port" -ge 1 ] && [ "$port" -le 65535 ]
+}
 # validate list.txt content; echo error and return 1 on bad input (no落盘)
 validate_list() {
-    local f="$1" line key val mode="" ra="" pd="" lan="" wans="" primary="" seen=" "
+    local f="$1" line key val mode="" ra="" pd="" lan="" wans="" primary="" fw6="" fw6_allow="" seen=" "
     while IFS= read -r line || [ -n "$line" ]; do
         line=$(printf %s "$line" | tr -d '\r')
         case "$line" in ''|'#'*) continue;; esac
         case "$line" in *=*) ;; *) echo "配置行格式错误（缺少=）: $line"; return 1;; esac
         key=${line%%=*}; val=${line#*=}
         case "$key" in
-            LAN_IFACE|WAN_IFACES|MODE|PRIMARY|RA|PD)
+            LAN_IFACE|WAN_IFACES|MODE|PRIMARY|RA|PD|FW6|FW6_ALLOW)
                 case "$seen" in *" $key "*) echo "配置项重复: $key"; return 1;; esac
                 seen="$seen$key "
                 ;;
@@ -55,6 +63,8 @@ validate_list() {
             PRIMARY) primary=$val;;
             RA) ra=$val;;
             PD) pd=$val;;
+            FW6) fw6=$val;;
+            FW6_ALLOW) fw6_allow=$val;;
             DEVICE)
                 local mac wiface extra
                 set -- $val; mac=$1; wiface=$2; extra=$3
@@ -68,6 +78,22 @@ validate_list() {
     case "${mode:-balance}" in balance|primary|device) ;; *) echo "模式不合法（balance/primary/device）: $mode"; return 1;; esac
     case "${ra:-on}" in on|off) ;; *) echo "RA 应为 on/off: $ra"; return 1;; esac
     case "${pd:-on}" in on|off) ;; *) echo "PD 应为 on/off: $pd"; return 1;; esac
+    # FW6 missing/empty = on (old config upgrades with firewall on)
+    case "${fw6:-on}" in on|off) ;; *) echo "FW6（IPv6防火墙）应为 on/off: $fw6"; return 1;; esac
+    if [ -n "$fw6_allow" ]; then
+        local tok n=0 oldifs=$IFS stripped=$(printf %s "$fw6_allow" | tr -d ' \t\r')
+        case "$stripped" in ,*|*,|*,,*) echo "FW6_ALLOW 格式错误: 有空项（逗号分隔 端口/tcp|udp，如 51820/udp,28081/tcp）"; return 1;; esac
+        set -f; IFS=,
+        for tok in $fw6_allow; do
+            IFS=$oldifs
+            tok=$(printf %s "$tok" | tr -d ' \t\r')
+            n=$((n+1))
+            if [ "$n" -gt 32 ]; then set +f; echo "FW6_ALLOW 放行项过多（最多32项）"; return 1; fi
+            valid_fw6_allow_token "$tok" || { set +f; echo "FW6_ALLOW 格式错误: ${tok:-(空项)}（应为 端口/tcp 或 端口/udp，逗号分隔，如 51820/udp,28081/tcp；端口1-65535）"; return 1; }
+            IFS=,
+        done
+        IFS=$oldifs; set +f
+    fi
     [ -n "$lan" ] || lan=lan1
     valid_iface_name "$lan" || { echo "LAN 接口名不合法: $lan"; return 1; }
     iface_exists "$lan" || { echo "LAN 接口不存在: $lan（请从下拉选择）"; return 1; }

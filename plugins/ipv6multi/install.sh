@@ -33,6 +33,10 @@ PRIMARY=
 RA=on
 # 自带 odhcp6c 逐线 DHCPv6-PD on/off
 PD=on
+# IPv6 状态防火墙 on/off(缺省 on, 旧配置无此键也自动开启; on=阻断 WAN 新入站)
+FW6=on
+# 入站放行端口, 逗号分隔 端口/tcp|udp, 如 51820/udp,28081/tcp; 留空不放行
+FW6_ALLOW=
 # 按设备模式: DEVICE=MAC WAN接口名 (每行一条)
 #DEVICE=aa:bb:cc:dd:ee:ff pppoe-wan2
 LISTEOF

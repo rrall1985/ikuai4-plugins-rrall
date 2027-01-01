@@ -115,7 +115,7 @@
     <h3>IPv6多线</h3>
     <p>状态：<b>{{ running=='yes' ? '守护运行中' : '未运行' }}</b></p>
     <p style="color:#c00;font-weight:bold">警告：与爱快自带 IPv6/DHCPv6 分发可能冲突（双 RA、地址重复）。启用前建议关闭爱快自带 IPv6 分发，或只保留一条。默认不启动；停止或「清除规则」移除全部策略路由/RA/LAN 地址恢复原状。</p>
-    <p style="color:#888">探测多条 WAN/多拨接口 IPv6 前缀，LAN 多前缀 SLAAC 广播（内置 radvd），按源前缀策略路由选出口。负载模式终端拿到多地址由系统选源；主备只广播主线；按设备按 MAC 打标记选线。前缀变化守护 30 秒内自动重应用。PD 小于 /64 或运营商源地址过滤时可能不通，见状态区。</p>
+    <p style="color:#888">探测多条 WAN/多拨接口 IPv6 前缀，LAN 多前缀 SLAAC 广播（内置 radvd），按源前缀策略路由选出口。负载模式终端拿到多地址由系统选源；主备只广播主线；按设备按 MAC 打标记选线。前缀变化守护 30 秒内自动重应用。PD 小于 /64 或运营商源地址过滤时可能不通，见状态区。IPv6 状态防火墙默认开（见下方开关），状态区含防火墙实时状态与双 RA 检测结果。</p>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
     <div class="line_edit"><span class="input_tit">配置方式：</span>
@@ -153,6 +153,13 @@
       <div class="line_edit"><span class="input_tit">SLAAC 广播（RA）：</span>
         <el-switch v-model="form.ra" active-value="on" inactive-value="off"></el-switch>
         <span style="color:#888">开=内置 radvd 广播多前缀；关=只做策略路由</span></div>
+      <div class="line_edit"><span class="input_tit">IPv6 防火墙：</span>
+        <el-switch v-model="form.fw6" active-value="on" inactive-value="off"></el-switch>
+        <span style="color:#888">开（默认）=阻断 WAN 侧 IPv6 新入站（到路由器与 LAN 设备），只放行已建立/相关连接、ICMPv6、LAN 入站、DHCPv6 回复及下方放行端口；守护每 20 秒自检恢复被官方刷新掉的钩子，完全清除请停止守护。关=恢复官方默认 ACCEPT，WAN 可能直达 LAN 全局地址，不推荐</span></div>
+      <div class="line_edit"><span class="input_tit">入站放行端口：</span>
+        <input class="inptText textfield rounded" v-model="form.fw6_allow"
+          placeholder="如 51820/udp,28081/tcp" style="width:320px">
+        <span style="color:#888">可选，逗号分隔 端口/tcp 或 端口/udp（最多 32 项）；WireGuard 等需外网入站的服务填这里，放行即暴露到互联网，确认服务本身有强密码/令牌；留空=不额外放行</span></div>
       <div v-if="form.mode=='device'">
         <div class="line_edit"><span class="input_tit">设备规则（MAC → 线路）：</span>
           <button class="btn btn_blue" @click="addDevice">+ 添加设备</button></div>
@@ -192,7 +199,7 @@ new Vue({
   el:'#app',
   data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',
         edit_mode:'form', ifaces:[],
-        form:{mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',pd:'on',devices:[]}},
+        form:{mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',pd:'on',fw6:'on',fw6_allow:'',devices:[]}},
   computed:{
     wan_options(){ return this.ifaces.filter(i=>i.kind=='wan').concat(this.ifaces.filter(i=>i.kind=='other')); },
     lan_options(){ return this.ifaces.filter(i=>i.kind=='lan').concat(this.ifaces.filter(i=>i.kind=='other')); }
@@ -218,7 +225,7 @@ new Vue({
     });},
     // text -> form; returns false on unparseable content
     parseText(){
-      var f={mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',pd:'on',devices:[]};
+      var f={mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',pd:'on',fw6:'on',fw6_allow:'',devices:[]};
       var lines=this.config_text.split('\n');
       for(var i=0;i<lines.length;i++){
         var line=lines[i].trim();
@@ -232,6 +239,8 @@ new Vue({
         else if(k=='PRIMARY') f.primary=v;
         else if(k=='RA') f.ra=v||'on';
         else if(k=='PD') f.pd=v||'on';
+        else if(k=='FW6') f.fw6=v||'on';
+        else if(k=='FW6_ALLOW') f.fw6_allow=v;
         else if(k=='DEVICE'){
           var parts=v.split(/\s+/);
           if(parts.length!=2) return false;
@@ -247,6 +256,19 @@ new Vue({
       if(!f.lan) return '请选择 LAN 接口';
       if(f.mode=='primary'&&f.wans.length&&f.primary&&f.wans.indexOf(f.primary)<0)
         return '主线不在已选 WAN 列表中';
+      // FW6_ALLOW: comma-separated port/tcp|udp, normalized + deduped
+      var allowOut=[], allowSeen={};
+      if((f.fw6_allow||'').trim()){
+        var toks=f.fw6_allow.split(',');
+        if(toks.length>32) return '入站放行端口过多（最多 32 项）';
+        for(var j=0;j<toks.length;j++){
+          var m=toks[j].trim().match(/^([0-9]+)\/(tcp|udp)$/i);
+          if(!m||/^0/.test(m[1])||+m[1]<1||+m[1]>65535)
+            return '入站放行端口格式错误: '+(toks[j].trim()||'(空项)')+'（应为 端口/tcp 或 端口/udp，逗号分隔，如 51820/udp,28081/tcp；端口1-65535）';
+          var norm=m[1]+'/'+m[2].toLowerCase();
+          if(!allowSeen[norm]){ allowSeen[norm]=1; allowOut.push(norm); }
+        }
+      }
       var macRe=/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/;
       for(var i=0;i<f.devices.length;i++){
         var d=f.devices[i];
@@ -266,6 +288,10 @@ new Vue({
         'RA='+f.ra,
         '# 自带 odhcp6c 逐线 DHCPv6-PD on/off',
         'PD='+f.pd,
+        '# IPv6 状态防火墙 on/off(缺省 on; on=阻断 WAN 新入站, 守护20秒自检恢复钩子)',
+        'FW6='+f.fw6,
+        '# 入站放行端口, 逗号分隔 端口/tcp|udp, 如 51820/udp,28081/tcp; 留空不放行',
+        'FW6_ALLOW='+allowOut.join(','),
         '# 按设备模式: DEVICE=MAC WAN接口名 (每行一条)'
       ];
       f.devices.forEach(d=>out.push('DEVICE='+d.mac.trim().toLowerCase()+' '+d.wan));

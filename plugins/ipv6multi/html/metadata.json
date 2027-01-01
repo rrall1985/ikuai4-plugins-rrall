@@ -2,11 +2,11 @@
     "name": "ipv6multi",
     "alias": "IPv6多线",
     "manufacturer": "rrall",
-    "version": "1.1.3",
+    "version": "1.2.0",
     "type": "external",
-    "description": "IPv6 多线自实现（不用企业版标记）：内置 odhcp6c 逐条 WAN/多拨接口请求 DHCPv6-PD 前缀（爱快官方只拿一条也能全线拿），LAN(lan1) 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。表单选择配置，默认关；停止即清除全部规则、停自带 odhcp6c 并恢复 accept_ra。",
-    "releasenotes": "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。1.1.2：启动时清理旧版升级遗留的孤儿 odhcp6c 进程。1.1.1：修自带 odhcp6c 回调被 LD_LIBRARY_PATH 污染 busybox 导致进程退出（改 musl loader --library-path，回调 unset）；官方 odhcp6c 检测改读 /proc cmdline 防 ps 截断误判。1.1.0：内置 odhcp6c+libubox 逐条 adsl_wan/adsl2_wan 请求 DHCPv6-PD（官方已占用的线跳过），回调保存前缀/RA网关，PD /56 取首个 /64 广播；LAN eth0 自动迁移 lan1 并清理旧地址；accept_ra=2 管理与恢复；守护监测 PD/配置变化自动重应用。",
-    "build": "202612312302",
+    "description": "IPv6 多线自实现（不用企业版标记）：内置 odhcp6c 逐条 WAN/多拨接口请求 DHCPv6-PD 前缀（爱快官方只拿一条也能全线拿），LAN(lan1) 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。内置 IPv6 状态防火墙（默认开，旧配置升级自动生效）：阻断 WAN 侧新入站到路由器与 LAN 设备，只放行已建立/相关连接、ICMPv6、LAN 入站、DHCPv6 回复及自填放行端口（FW6_ALLOW，如 51820/udp），守护每 20 秒自检恢复被官方刷新掉的钩子；状态区含双 RA（外来默认网关）检测与处理方法。表单选择配置，默认关；停止即清除全部规则（含防火墙链）、停自带 odhcp6c 并恢复 accept_ra。",
+    "releasenotes": "1.2.0：新增 IPv6 状态防火墙 FW6（缺省 on，旧配置无此键升级自动开启）：IPV6MULTI_FW6 链挂 ip6tables INPUT/FORWARD 首位，lo/established,related/icmpv6/LAN入/DHCPv6客户端546udp/FW6_ALLOW 放行端口 RETURN，wan+/adsl+/vwan+/pppoe+ 新入站 DROP，其余 RETURN；FW6_ALLOW 逗号分隔 端口/tcp|udp（如 51820/udp,28081/tcp），非法拒绝保存；幂等、清除/停止时清理链、FW6=off 清理链，守护每 20 秒自检钩子被官方刷掉自动恢复（不全量重应用）。新增双 RA 检测：状态区实时检测 LAN 侧外来 RA 默认网关（排除本机 fe80，含 MAC 与关闭旁路由 RA/DHCPv6 的处理方法），检测不到也注明需客户端核查。表单新增 IPv6 防火墙开关与放行端口输入，与高级文本双向同步。注意：升级后靠公网 IPv6 直连入站的服务（WireGuard/NAS 直连等）需在放行端口填写对应端口。上一版：管理页手机适配（窄屏全宽、16px 输入防缩放、深色模式）。1.1.2：清理孤儿 odhcp6c。1.1.1：修 odhcp6c 回调 LD_LIBRARY_PATH 污染。1.1.0：内置 odhcp6c 逐线 DHCPv6-PD、LAN 多前缀 SLAAC、accept_ra 管理与守护自动重应用。",
+    "build": "202701010939",
     "compatibility": [
         "x86_64"
     ],

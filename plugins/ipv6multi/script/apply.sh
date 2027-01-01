@@ -66,9 +66,10 @@ parse_fw6_allow() {
     IFS=$oldifs; set +f
 }
 fw6_chain_exists() { ip6tables -S "$FW6_CHAIN" >/dev/null 2>&1; }
-fw6_hook_first() { # $1=INPUT|FORWARD: our jump is the first rule?
-    local first=$(ip6tables -S "$1" 2>/dev/null | awk '$1=="-A"{print; exit}')
-    case "$first" in "-A $1 -j $FW6_CHAIN"|"-A $1 -j $FW6_CHAIN "*) return 0;; *) return 1;; esac
+fw6_hook_first() { # $1=INPUT|FORWARD: jump present near top (official LUCKY jump may sit first, harmless: only ACCEPTs its port)
+    ip6tables -S "$1" 2>/dev/null | awk -v c="$1" -v ch="$FW6_CHAIN" '
+        $1=="-A" && $2==c { n++; if ($3=="-j" && $4==ch) { found=(n<=3); exit } }
+        END { exit(found?0:1) }'
 }
 fw6_unhook() {
     local c n=0
@@ -218,22 +219,7 @@ fw6_status() {
 }
 
 # --- dual-RA detection: foreign RA default gateway on the LAN side ---
-canon6() { # canonical expanded form for textual comparison (fe80::1 == fe80:0:..:1)
-    echo "${1%%\%*}" | tr 'A-F' 'a-f' | awk -F: '{
-        n=split($0, parts, "::")
-        if (n==2) {
-            ln=(parts[1]==""?0:split(parts[1], L, ":"))
-            rn=(parts[2]==""?0:split(parts[2], R, ":"))
-            idx=1
-            for(i=1;i<=ln;i++) H[idx++]=L[i]
-            for(i=0;i<8-ln-rn;i++) H[idx++]="0"
-            for(i=1;i<=rn;i++) H[idx++]=R[i]
-        } else { split($0, H, ":") }
-        out=""
-        for(i=1;i<=8;i++){ h=H[i]; sub(/^0+/,"",h); if(h=="")h="0"; out=out (i>1?":":"") h }
-        print out
-    }'
-}
+canon6() { echo "${1%%\%*}" | tr 'A-F' 'a-f'; }
 ra_check() { # $1=lan; best-effort, never reports our own link-local as foreign
     local lan="$1" own=" " a pair gw proto mac found=0 accept
     for a in $(ip -6 addr show scope link 2>/dev/null | awk '/inet6 /{sub(/\/.*/,"",$2); print $2}'); do

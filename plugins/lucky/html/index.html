@@ -122,6 +122,12 @@
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
+    <h4>IP 地址库</h4>
+    <p>ip2region（IPv4 省市/运营商）：<b>{{ ipdbText(ipdb_v4) }}</b>；zxipv6wry（IPv6）：<b>{{ ipdbText(ipdb_v6) }}</b><span v-if="ipdb_7z.indexOf('yes')==0 && ipdb_v6.indexOf('yes')!=0">（已下 ip.7z，路由器无 7z 工具时需电脑解压出 ipv6wry.db）</span></p>
+    <p style="color:#888">点下面按钮把库文件下载到路由器配置目录 ipdb/；然后到 Lucky 后台「安全中心 → IP 地址库」导入 ip2region_v4.xdb 与 ipv6wry.db 并启用，再给实例填在线更新 URL、计划任务加「IP 地址库更新」（建议每月）。在线更新 URL：ip2region 用 <code>https://cdn.jsdelivr.net/gh/lionsoul2014/ip2region@master/data/ip2region_v4.xdb</code>，zxipv6wry 用 <code>https://ip.zxinc.org/ip.7z</code>。IP 库只识别归属地，拦截需另在 IP 过滤建地区规则并留白名单。</p>
+    <div style="margin-top:16px">
+      <button class="btn btn_blue" @click="act('ipdb_download')">一键下载 IP 库</button>
+    </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
@@ -133,7 +139,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:16601,autostart:'no',ip:'',fw_jump:'no',config_text:''},
+  data:{loading:false,running:'no',port:16601,autostart:'no',ip:'',fw_jump:'no',ipdb_v4:'no',ipdb_v6:'no',ipdb_7z:'no',config_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
@@ -146,7 +152,7 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.fw_jump=d.fw_jump||'no';
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.fw_jump=d.fw_jump||'no'; this.ipdb_v4=d.ipdb_v4||'no'; this.ipdb_v6=d.ipdb_v6||'no'; this.ipdb_7z=d.ipdb_7z||'no';
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
     });},
     save(){
@@ -154,6 +160,7 @@ new Vue({
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },
+    ipdbText(v){return v&&v.indexOf('yes:')==0?('已下载 '+(parseInt(v.slice(4))/1048576).toFixed(1)+' MB'):'未下载';},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
   }
 });

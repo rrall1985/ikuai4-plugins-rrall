@@ -25,6 +25,7 @@ FW_PID_FILE="$LOG_DIR/fw-watchdog.pid"
 # the real tools (service PATH is unchanged).
 FW_CHAIN="LUCKY"
 SHIM_DIR="$CONFIG_DIR/shim"
+IPDB_DIR="$CONFIG_DIR/ipdb"
 
 fw_shim_install() {
     mkdir -p "$SHIM_DIR" || return 1
@@ -125,6 +126,62 @@ fw_watchdog_stop() {
     rm -f "$FW_PID_FILE"
 }
 
+# --- IP database one-click download (1.1.6) ---
+# ip2region_v4.xdb: IPv4 country|region|province|city|ISP (city level).
+# zxipv6wry: IPv6 geolocation, official archive ip.7z contains ipv6wry.db.
+# Files land in $IPDB_DIR; Lucky itself still needs the import step
+# (Security Center -> IP Database) -- we do not edit lucky.conf.
+ipdb_file_state() { # $1=file -> "yes:<bytes>" or "no"
+    if [ -s "$1" ]; then echo "yes:$(wc -c < "$1" | tr -d ' ')"; else echo "no"; fi
+}
+ipdb_fetch() { # $1=dest $2=min_bytes, rest=urls; atomic, size checked
+    local dest="$1" min="$2"; shift 2
+    local url tmp="$dest.tmp.$$"
+    for url in "$@"; do
+        rm -f "$tmp"
+        if command -v curl >/dev/null 2>&1; then
+            curl -fsSL --connect-timeout 10 --max-time 180 -o "$tmp" "$url" 2>/dev/null
+        elif command -v wget >/dev/null 2>&1; then
+            wget -q -T 30 -O "$tmp" "$url" 2>/dev/null
+        else
+            echo "无 curl/wget，无法下载"; return 1
+        fi
+        if [ -s "$tmp" ] && [ "$(wc -c < "$tmp" | tr -d ' ')" -ge "$min" ]; then
+            mv -f "$tmp" "$dest" && return 0
+        fi
+    done
+    rm -f "$tmp"
+    return 1
+}
+ipdb_download() {
+    mkdir -p "$IPDB_DIR" || { echo "无法创建 $IPDB_DIR"; return 1; }
+    local ok=0 fail=""
+    if ipdb_fetch "$IPDB_DIR/ip2region_v4.xdb" 1000000 \
+        "https://cdn.jsdelivr.net/gh/lionsoul2014/ip2region@master/data/ip2region_v4.xdb" \
+        "https://raw.githubusercontent.com/lionsoul2014/ip2region/master/data/ip2region_v4.xdb" \
+        "https://ip.adysec.com/ip2region/ip2region.xdb"; then
+        ok=$((ok+1))
+    else
+        fail="$fail ip2region_v4.xdb"
+    fi
+    if ipdb_fetch "$IPDB_DIR/ip.7z" 100000 "https://ip.zxinc.org/ip.7z"; then
+        ok=$((ok+1))
+        # extract ipv6wry.db when a 7z tool exists on the router
+        local z=""
+        for z in 7z 7za 7zr; do command -v "$z" >/dev/null 2>&1 && break; z=""; done
+        if [ -n "$z" ]; then
+            (cd "$IPDB_DIR" && "$z" x -y ip.7z ipv6wry.db >/dev/null 2>&1)
+        elif busybox 2>/dev/null | grep -qw unlzma; then
+            : # busybox has no 7z container support; keep archive for PC extract
+        fi
+    else
+        fail="$fail zxipv6wry(ip.7z)"
+    fi
+    [ "$ok" -gt 0 ] || { echo "IP库下载失败:$fail"; return 1; }
+    [ -z "$fail" ] || echo "部分失败:$fail"
+    return 0
+}
+
 show() { Show __json_result__; }
 __show_data() {
     load_config
@@ -132,11 +189,17 @@ __show_data() {
     is_running && running=yes
     fw_jump_ok && fw_jump=yes
     local port=$PORT autostart=$AUTOSTART
+    local ipdb_v4=$(ipdb_file_state "$IPDB_DIR/ip2region_v4.xdb")
+    local ipdb_v6=$(ipdb_file_state "$IPDB_DIR/ipv6wry.db")
+    local ipdb_7z=$(ipdb_file_state "$IPDB_DIR/ip.7z")
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
     json_append __json_result__ ip:str
     json_append __json_result__ fw_jump:str
+    json_append __json_result__ ipdb_v4:str
+    json_append __json_result__ ipdb_v6:str
+    json_append __json_result__ ipdb_7z:str
     return 0
 }
 

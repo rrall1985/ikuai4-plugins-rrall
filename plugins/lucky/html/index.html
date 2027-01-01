@@ -116,6 +116,7 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
        <span v-if="running=='yes'">　<a :href="svcUrl" target="_blank">打开管理页面 {{ svcUrl }}</a></span>
     </p>
+    <p>防火墙自动放行：<b>{{ fw_jump=='yes' ? '正常（LUCKY 链已挂 INPUT）' : '未挂载（启动 Lucky 后自动预置并守护）' }}</b></p>
     <p style="color:#888">Lucky 万吉 Docker 版（官方二进制 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL 等。管理端口默认 16601，配置持久保存。Lucky 自身监听所有网卡，请勿把管理端口转发到公网，首次登录后请改默认密码。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
@@ -132,7 +133,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:16601,autostart:'no',ip:'',config_text:''},
+  data:{loading:false,running:'no',port:16601,autostart:'no',ip:'',fw_jump:'no',config_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
@@ -145,7 +146,7 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip;
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.fw_jump=d.fw_jump||'no';
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
     });},
     save(){

@@ -8,6 +8,14 @@ LOG_DIR="$EXT_PLUGIN_LOG_DIR/$PLUGIN_NAME"
 CONFIG_FILE="$CONFIG_DIR/config.sh"
 PID_FILE="$LOG_DIR/$PLUGIN_NAME.pid"
 LOG_FILE="$LOG_DIR/$PLUGIN_NAME.log"
+FW_PID_FILE="$LOG_DIR/fw-watchdog.pid"
+# Lucky's own firewall auto-allow chain. On iKuai the v4 INPUT chain is
+# rebuilt by the system ACL/cloud_DROP machinery, which drops Lucky's
+# INPUT -> LUCKY jump, so Lucky reports "iptables INPUT jump verification
+# failed" and retries forever. We pre-create the chain + jump before
+# Lucky starts and a watchdog re-asserts the jump every few seconds;
+# the ACCEPT rules inside the chain stay managed by Lucky itself.
+FW_CHAIN="LUCKY"
 
 load_config() {
     PORT=16601; AUTOSTART=no
@@ -36,16 +44,66 @@ is_running() {
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && grep -qa "lucky" "/proc/$pid/cmdline" 2>/dev/null
 }
 
+fw_ensure_one() { # $1=iptables|ip6tables
+    command -v "$1" >/dev/null 2>&1 || return 0
+    "$1" -S "$FW_CHAIN" >/dev/null 2>&1 || "$1" -N "$FW_CHAIN" 2>/dev/null
+    "$1" -C INPUT -j "$FW_CHAIN" 2>/dev/null || "$1" -I INPUT 1 -j "$FW_CHAIN" 2>/dev/null
+    return 0
+}
+fw_ensure() { fw_ensure_one iptables; fw_ensure_one ip6tables; }
+fw_remove_one() { # $1=iptables|ip6tables: drop jump(s), keep chain+rules for Lucky
+    command -v "$1" >/dev/null 2>&1 || return 0
+    local n=0
+    while "$1" -C INPUT -j "$FW_CHAIN" 2>/dev/null; do
+        "$1" -D INPUT -j "$FW_CHAIN" 2>/dev/null || break
+        n=$((n+1)); [ "$n" -gt 20 ] && break
+    done
+    return 0
+}
+fw_remove() { fw_remove_one iptables; fw_remove_one ip6tables; }
+fw_jump_ok() { # both families hooked (missing tool counts as ok)
+    local t
+    for t in iptables ip6tables; do
+        command -v "$t" >/dev/null 2>&1 || continue
+        "$t" -C INPUT -j "$FW_CHAIN" 2>/dev/null || return 1
+    done
+    return 0
+}
+fw_watchdog_running() {
+    [ -f "$FW_PID_FILE" ] || return 1
+    local pid=$(cat "$FW_PID_FILE" 2>/dev/null)
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+fw_watchdog_start() {
+    fw_watchdog_running && return 0
+    mkdir -p "$LOG_DIR"
+    (
+        while is_running; do
+            fw_ensure
+            sleep 5
+        done
+    ) </dev/null >>"$LOG_DIR/fw-watchdog.log" 2>&1 &
+    echo $! > "$FW_PID_FILE"
+}
+fw_watchdog_stop() {
+    if fw_watchdog_running; then
+        kill "$(cat "$FW_PID_FILE")" 2>/dev/null
+    fi
+    rm -f "$FW_PID_FILE"
+}
+
 show() { Show __json_result__; }
 __show_data() {
     load_config
-    local running=no ip=$(lan_ip)
+    local running=no ip=$(lan_ip) fw_jump=no
     is_running && running=yes
+    fw_jump_ok && fw_jump=yes
     local port=$PORT autostart=$AUTOSTART
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
     json_append __json_result__ ip:str
+    json_append __json_result__ fw_jump:str
     return 0
 }
 
@@ -62,24 +120,39 @@ set_config() {
 
 start() {
     load_config
-    is_running && return 0
+    if is_running; then
+        # already up (e.g. after plugin upgrade without restart): make
+        # sure the firewall jump + watchdog are in place too
+        fw_ensure
+        fw_watchdog_start
+        return 0
+    fi
     [ -x "$PLUGIN_DIR/bin/lucky" ] || { echo "二进制不存在"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
+    # pre-create LUCKY chain + INPUT jump so Lucky's firewall
+    # auto-allow verification passes on first sync
+    fw_ensure
     # daemon fully detached from the Action/call pipe
     "$PLUGIN_DIR/bin/lucky" -cd "$CONFIG_DIR" -port "$PORT" </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 1
     is_running || { echo "启动失败，见日志 $LOG_FILE"; return 1; }
+    fw_ensure
+    fw_watchdog_start
     return 0
 }
 
 stop() {
+    fw_watchdog_stop
     if is_running; then
         kill "$(cat "$PID_FILE")" 2>/dev/null
         sleep 1
         is_running && kill -9 "$(cat "$PID_FILE")" 2>/dev/null
     fi
     rm -f "$PID_FILE"
+    # service down: withdraw the INPUT jump so stale ACCEPT rules in
+    # the LUCKY chain no longer expose ports (chain kept for Lucky)
+    fw_remove
     return 0
 }
 

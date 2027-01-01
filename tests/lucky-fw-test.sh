@@ -58,4 +58,28 @@ chk "jump withdrawn v4" '[ "$(cat "$FW_STATE/iptables.jump")" = 0 ]'
 chk "jump withdrawn v6" '[ "$(cat "$FW_STATE/ip6tables.jump")" = 0 ]'
 chk "chain kept after remove" '[ -f "$FW_STATE/iptables.chain" ]'
 
+# --- 1.1.5 shim: strip "[fastid: N] " prefix, preserve exit code ---
+# real tool stub that mimics iKuai v4 -S output
+mkdir -p "$TMP/realbin"
+cat > "$TMP/realbin/iptables" <<'STUB'
+#!/bin/bash
+echo "[fastid: 0] -P INPUT ACCEPT"
+echo "[fastid: 0] -A INPUT -j LUCKY"
+echo "[fastid:12] -A LUCKY -p tcp -m tcp --dport 28081 -j ACCEPT"
+echo "-N LUCKY"
+[ "$1" = "-C" ] && exit 3
+exit 0
+STUB
+chmod +x "$TMP/realbin/iptables"
+CONFIG_DIR="$TMP"; SHIM_DIR="$TMP/shim"
+PATH="$TMP/realbin:$PATH" fw_shim_install
+chk "shim installed" '[ -x "$SHIM_DIR/iptables" ]'
+out="$("$SHIM_DIR/iptables" -S INPUT)"
+chk "fastid prefix stripped" 'echo "$out" | grep -qx -- "-A INPUT -j LUCKY"'
+chk "fastid no-space variant stripped" 'echo "$out" | grep -qx -- "-A LUCKY -p tcp -m tcp --dport 28081 -j ACCEPT"'
+chk "unprefixed line kept" 'echo "$out" | grep -qx -- "-N LUCKY"'
+chk "no fastid left" '! echo "$out" | grep -q fastid'
+"$SHIM_DIR/iptables" -C INPUT -j LUCKY >/dev/null; rc=$?
+chk "exit code preserved" '[ "$rc" = 3 ]'
+
 exit $fail

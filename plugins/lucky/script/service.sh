@@ -15,7 +15,40 @@ FW_PID_FILE="$LOG_DIR/fw-watchdog.pid"
 # failed" and retries forever. We pre-create the chain + jump before
 # Lucky starts and a watchdog re-asserts the jump every few seconds;
 # the ACCEPT rules inside the chain stay managed by Lucky itself.
+# 1.1.5: the jump alone was not enough -- iKuai's iptables -S output
+# prefixes every v4 rule with "[fastid: N] ", so Lucky's parser never
+# matches "-A INPUT -j LUCKY" and verification still fails (v6 output
+# has no prefix, which is why v6 worked). Lucky is therefore launched
+# with a shim dir first in PATH: shim iptables/ip6tables (and -save)
+# call the real tool by absolute path and strip the fastid prefix from
+# stdout, preserving the exit code. Our own fw_* helpers keep using
+# the real tools (service PATH is unchanged).
 FW_CHAIN="LUCKY"
+SHIM_DIR="$CONFIG_DIR/shim"
+
+fw_shim_install() {
+    mkdir -p "$SHIM_DIR" || return 1
+    local t real
+    for t in iptables ip6tables iptables-save ip6tables-save; do
+        real=$(command -v "$t" 2>/dev/null)
+        [ -n "$real" ] || continue
+        # never point a shim at itself
+        case "$real" in "$SHIM_DIR"/*) continue;; esac
+        cat > "$SHIM_DIR/$t" <<EOF
+#!/bin/sh
+# Lucky iptables shim (rrall plugin): strip iKuai "[fastid: N] " prefix
+# from stdout so Lucky's rule parser can match; exit code preserved.
+out=\$(mktemp /tmp/.lucky-ipt.XXXXXX) || exec "$real" "\$@"
+"$real" "\$@" >"\$out"
+rc=\$?
+sed 's/^\\[fastid:[^]]*\\][[:space:]]*//' "\$out"
+rm -f "\$out"
+exit \$rc
+EOF
+        chmod +x "$SHIM_DIR/$t"
+    done
+    [ -x "$SHIM_DIR/iptables" ]
+}
 
 load_config() {
     PORT=16601; AUTOSTART=no
@@ -132,8 +165,12 @@ start() {
     # pre-create LUCKY chain + INPUT jump so Lucky's firewall
     # auto-allow verification passes on first sync
     fw_ensure
+    # iptables shim first in PATH (fastid prefix filter, see above);
+    # if shim install fails, Lucky still starts with the plain PATH
+    local launch_path="$PATH"
+    fw_shim_install && launch_path="$SHIM_DIR:$PATH"
     # daemon fully detached from the Action/call pipe
-    "$PLUGIN_DIR/bin/lucky" -cd "$CONFIG_DIR" -port "$PORT" </dev/null >>"$LOG_FILE" 2>&1 &
+    PATH="$launch_path" "$PLUGIN_DIR/bin/lucky" -cd "$CONFIG_DIR" -port "$PORT" </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 1
     is_running || { echo "启动失败，见日志 $LOG_FILE"; return 1; }

@@ -2,11 +2,11 @@
     "name": "lucky",
     "alias": "Lucky（万吉）",
     "manufacturer": "rrall",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "type": "external",
-    "description": "Lucky 万吉 Docker 版（wanji_docker，安装时自动拉取官方最新版，失败回退 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL、Docker管理、FileBrowser/Rclone、消息中心等。防火墙自动放行已适配爱快（预置 LUCKY 链守护）。管理端口默认 16601，配置持久保存。升级前请在 Lucky 后台手动备份配置（3.10 IP过滤不可降级）。请勿把管理端口转发到公网。",
-    "releasenotes": "修复防火墙自动放行：启动前预置 LUCKY 链+INPUT 跳转，守护进程每 5 秒补回被系统刷新掉的跳转（爱快 INPUT 链重建会丢 Lucky 的跳转，导致 jump verification failed）；停止时撤跳转。安装时自动探测官方最新 wanji_docker 版下载（校验 ELF/大小），失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；开机不下载。同步官方 wanji_docker 3.10.0 beta（原 3.5.0）；大二进制安装时下载（镜像缓存优先、sha256校验）。升级前务必手动备份 Lucky 配置，分组需重新归类。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
-    "build": "202701011255",
+    "description": "Lucky 万吉 Docker 版（wanji_docker，安装时自动拉取官方最新版，失败回退 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL、Docker管理、FileBrowser/Rclone、消息中心等。防火墙自动放行已适配爱快（预置 LUCKY 链守护+iptables垫片过滤fastid前缀）。管理端口默认 16601，配置持久保存。升级前请在 Lucky 后台手动备份配置（3.10 IP过滤不可降级）。请勿把管理端口转发到公网。",
+    "releasenotes": "修复防火墙自动放行校验：爱快 iptables -S 输出每行带 [fastid: N] 前缀，Lucky 解析不到 INPUT->LUCKY 跳转仍报 jump verification failed（v6 无前缀故正常）；启动时生成 iptables/ip6tables 垫片置于 Lucky 的 PATH 首位，调用真实工具并过滤 fastid 前缀、保留退出码。升级后需重启 Lucky 生效。修复防火墙自动放行：启动前预置 LUCKY 链+INPUT 跳转，守护进程每 5 秒补回被系统刷新掉的跳转（爱快 INPUT 链重建会丢 Lucky 的跳转，导致 jump verification failed）；停止时撤跳转。安装时自动探测官方最新 wanji_docker 版下载（校验 ELF/大小），失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；开机不下载。同步官方 wanji_docker 3.10.0 beta（原 3.5.0）；大二进制安装时下载（镜像缓存优先、sha256校验）。升级前务必手动备份 Lucky 配置，分组需重新归类。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+    "build": "202701012108",
     "compatibility": [
         "x86_64"
     ],

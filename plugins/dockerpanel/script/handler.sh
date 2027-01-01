@@ -12,18 +12,19 @@ respond() { printf "HTTP/1.1 %s\r\nContent-Type: text/html; charset=utf-8\r\nCon
 find_docker() {
     local p
     for p in "$(command -v docker 2>/dev/null)" /usr/bin/docker /usr/local/bin/docker \
-             /etc/mnt/docker/docker /etc/mnt/plugins/docker/docker /opt/docker/docker; do
+             /etc/mnt/docker/docker /etc/mnt/plugins/docker/docker /opt/docker/docker /usr/sbin/docker /bin/docker /docker/docker /docker/bin/docker /etc/log/docker/docker /usr/ikuai/docker/docker; do
         [ -n "$p" ] && [ -x "$p" ] && { echo "$p"; return; }
     done
 }
 find_sock() {
     local p
     for p in /var/run/docker.sock /run/docker.sock /etc/mnt/docker/docker.sock \
-             /etc/mnt/plugins/docker/docker.sock; do
+             /etc/mnt/plugins/docker/docker.sock /docker/docker.sock /etc/log/docker/docker.sock /run/containerd/containerd.sock; do
         [ -S "$p" ] && { echo "$p"; return; }
     done
 }
-REFRESH_SEC=$(grep '^REFRESH_SEC=' "$CONFIG_DIR/list.txt" 2>/dev/null | head -n1 | cut -d= -f2 | tr -d '')
+REFRESH_SEC=$(grep '^REFRESH_SEC=' "$CONFIG_DIR/list.txt" 2>/dev/null | head -n1 | cut -d= -f2 | tr -d '
+')
 case "$REFRESH_SEC" in 5|10|30|60) REFRESH_META="<meta http-equiv=refresh content=$REFRESH_SEC>";; *) REFRESH_META="";; esac
 TOKEN=$(param token)
 if [ -z "$OPT" ] || [ "$TOKEN" != "$OPT" ]; then
@@ -31,7 +32,7 @@ if [ -z "$OPT" ] || [ "$TOKEN" != "$OPT" ]; then
 fi
 DOCKER=$(find_docker); SOCK=$(find_sock)
 if [ -z "$DOCKER" ] && [ -z "$SOCK" ]; then
-    respond "500 Internal Server Error" "<meta charset=utf-8><h3>未找到 docker 命令或 docker.sock</h3><p>已探测 PATH、/usr/bin/docker、/usr/local/bin/docker、/etc/mnt/docker/ 等路径与 /var/run/docker.sock、/run/docker.sock。爱快 Docker 的实际路径未知, 请确认 Docker 已启用后在管理页点「探测 Docker」看日志。</p>"
+    respond "500 Internal Server Error" "<meta charset=utf-8><h3>未找到 docker 命令或 docker.sock</h3><p>已探测 PATH、/usr/bin/docker、/usr/local/bin/docker、/etc/mnt/docker/ 等路径与 /var/run/docker.sock、/run/docker.sock。爱快 Docker 是云插件, 需在高级应用-插件管理-docker 安装并开启服务+磁盘分区绑普通存储; 未装/未启用则无容器可管。请在管理页点「探测 Docker」看日志。</p>"
     exit 0
 fi
 case "$ROUTE" in

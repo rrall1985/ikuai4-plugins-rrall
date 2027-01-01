@@ -99,15 +99,35 @@ check() {
     {
         echo "$(date '+%F %T') 探测 docker:"
         local p found=0
-        for p in "$(command -v docker 2>/dev/null)" /usr/bin/docker /usr/local/bin/docker \
-                 /etc/mnt/docker/docker /etc/mnt/plugins/docker/docker /opt/docker/docker; do
+        for p in "$(command -v docker 2>/dev/null)" /usr/bin/docker /usr/sbin/docker /bin/docker /usr/local/bin/docker \
+                 /etc/mnt/docker/docker /etc/mnt/plugins/docker/docker /opt/docker/docker \
+                 /docker/docker /docker/bin/docker /etc/log/docker/docker /etc/log/plugins/docker/docker \
+                 /var/lib/docker/docker /usr/ikuai/docker/docker; do
             if [ -n "$p" ] && [ -x "$p" ]; then echo "  docker 命令: $p"; found=1; fi
         done
         for p in /var/run/docker.sock /run/docker.sock /etc/mnt/docker/docker.sock \
-                 /etc/mnt/plugins/docker/docker.sock; do
+                 /etc/mnt/plugins/docker/docker.sock /docker/docker.sock /run/containerd/containerd.sock \
+                 /var/run/containerd/containerd.sock /etc/log/docker/docker.sock; do
             if [ -S "$p" ]; then echo "  docker.sock: $p"; found=1; fi
         done
-        [ "$found" = 1 ] || echo "  未找到 docker 命令或 docker.sock (爱快 Docker 路径未知, 请确认已启用 Docker)"
+        # 有界全盘搜索(爱快 Docker 是云插件, 安装路径随存储挂载点变, 如 /docker)
+        for d in /usr /opt /etc/mnt /etc/log /docker /var/lib; do
+            [ -d "$d" ] || continue
+            find "$d" -maxdepth 4 \( -name docker -o -name dockerd -o -name 'docker.sock' -o -name containerd \) 2>/dev/null | head -n 20 | while read -r p; do
+                echo "  搜索发现: $p"; 
+            done
+        done
+        ps w 2>/dev/null | grep -E 'dockerd|containerd' | grep -v grep | head -n 5 | sed 's/^/  进程: /'
+        ip link show docker0 >/dev/null 2>&1 && echo "  docker0 网桥: 存在" || echo "  docker0 网桥: 不存在(Docker 服务未运行)"
+        mount 2>/dev/null | grep -iE 'docker|overlay' | head -n 5 | sed 's/^/  挂载: /'
+        ls -ld /docker /etc/log/docker 2>/dev/null | sed 's/^/  目录: /'
+        if [ "$found" != 1 ]; then
+            echo "  未找到 docker 命令或 docker.sock。"
+            echo "  爱快 Docker 不是固件自带命令: 需在【高级应用-插件管理-docker】安装并开启 Docker 服务,"
+            echo "  且【系统设置-磁盘管理】给分区绑普通存储、英文挂载路径(如 docker)。"
+            echo "  本机云端远控已关闭时云插件可能无法下发安装; 未装/未启用时本面板无容器可管, 属正常。"
+            echo "  若 Docker 页已启用且有容器在跑仍探测不到, 把本段日志发给维护者补路径。"
+        fi
         command -v curl >/dev/null 2>&1 && echo "  curl: $(command -v curl)" || echo "  无 curl, unix-socket 方式不可用"
     } >> "$LOG_FILE"
     return 0

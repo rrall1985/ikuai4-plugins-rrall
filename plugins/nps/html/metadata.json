@@ -1,17 +1,18 @@
 {
-    "name": "nps",
-    "alias": "NPS 服务端",
-    "manufacturer": "rrall",
-    "version": "1.0.3",
-    "type": "external",
-    "description": "NPS 服务端（ehang-io/nps 官方二进制 0.26.10）：内网穿透服务端，Web 管理默认 18080、npc 桥接默认 8024。HTTP/HTTPS 域名代理端口默认关闭避免与爱快 80/443 冲突，需要时改配置文本。启动前务必设置 Web 管理密码和 public_vkey，服务端端口会监听所有网卡，注意防火墙放行范围。",
-    "releasenotes": "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：Web/桥接端口、桥接类型 tcp/kcp 下拉、用户名/密码/public_vkey，高级文本双向同步；端口范围/互斥与字符校验，错误不落盘。",
-    "build": "202612312302",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "nps",
+  "alias": "NPS 服务端",
+  "manufacturer": "rrall",
+  "version": "1.0.4",
+  "type": "external",
+  "description": "NPS 服务端：Web 管理 18080、桥接 8024。启动前务必改管理密码与 public_vkey。",
+  "detail": "NPS 服务端（ehang-io/nps 官方二进制 0.26.10）：内网穿透服务端，Web 管理默认 18080、npc 桥接默认 8024。HTTP/HTTPS 域名代理端口默认关闭避免与爱快 80/443 冲突，需要时改配置文本。启动前务必设置 Web 管理密码和 public_vkey，服务端端口会监听所有网卡，注意防火墙放行范围。",
+  "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：Web/桥接端口、桥接类型 tcp/kcp 下拉、用户名/密码/public_vkey，高级文本双向同步；端口范围/互斥与字符校验，错误不落盘。",
+  "build": "202701021748",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

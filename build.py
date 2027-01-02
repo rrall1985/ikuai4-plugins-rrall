@@ -333,6 +333,8 @@ def main():
                       "cannot serve it; consider install_time split or --offline only")
         entry = {k: meta[k] for k in ("name","alias","manufacturer","version","type",
                  "description","releasenotes","build","compatibility")}
+        if meta.get("detail"):
+            entry["detail"] = meta["detail"]  # long text, market folds it (fix41+)
         if "upgradetype" in meta:
             entry["upgradetype"] = meta["upgradetype"]
         entries.append(entry)

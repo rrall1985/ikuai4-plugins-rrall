@@ -1,17 +1,18 @@
 {
-    "name": "family",
-    "alias": "家庭上网管理",
-    "manufacturer": "rrall",
-    "version": "1.0.3",
-    "type": "external",
-    "description": "家庭上网管理（自实现）：设备列表按 MAC/IP 时段封禁（iptables FORWARD+IPv6 同步）与 tc HTB 下载限速。警告：与爱快流控可能冲突，默认不启动，停止自动清除规则。",
-    "releasenotes": "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）；清链循环加 20 次上限，防止 iptables 异常恒返回 0 时 stop/卸载死循环。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：设备时段表格（MAC/IP/起止时间/限速下拉）；保留高级文本同步，保存校验失败不落盘。",
-    "build": "202612312302",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "family",
+  "alias": "家庭上网管理",
+  "manufacturer": "rrall",
+  "version": "1.0.4",
+  "type": "external",
+  "description": "家庭上网管理：按 MAC/IP 时段封禁与限速，可能与爱快流控冲突。默认不启动。",
+  "detail": "家庭上网管理（自实现）：设备列表按 MAC/IP 时段封禁（iptables FORWARD+IPv6 同步）与 tc HTB 下载限速。警告：与爱快流控可能冲突，默认不启动，停止自动清除规则。",
+  "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）；清链循环加 20 次上限，防止 iptables 异常恒返回 0 时 stop/卸载死循环。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：设备时段表格（MAC/IP/起止时间/限速下拉）；保留高级文本同步，保存校验失败不落盘。",
+  "build": "202701021748",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

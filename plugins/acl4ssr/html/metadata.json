@@ -1,17 +1,18 @@
 {
-    "name": "acl4ssr",
-    "alias": "ACL4SSR规则集",
-    "manufacturer": "rrall",
-    "version": "1.1.0",
-    "type": "external",
-    "description": "分流规则集管理（对比 MetaCubeX/DustinWin/Loyalsoldier/ACL4SSR/blackmatrix7/SagerNet 后选型）：默认推荐 MetaCubeX 主源（mihomo .mrs / sing-box .srs 同分类、每日更新、二进制小），可选 DustinWin 国内优化、ACL4SSR 经典碎片、Loyalsoldier 极简。生成 mihomo rule-providers 与 sing-box rule_set 片段并校验规则直链可达；ShellCrash/PassWall 插件内已集成同款预设下拉。默认不自启。规则文件只远程引用不打包，版权归各上游（GPL/CC-BY-SA）。新增在线自定义规则编辑（优先于预设）。",
-    "releasenotes": "自定义规则在线编辑：页面 textarea 一行一条（DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6 + PROXY/DIRECT/REJECT，# 注释），后端逐行校验、存配置目录 custom-rules.txt，生成片段时排在预设规则之前（mihomo rules 头部 + sing-box custom_rules）。 首版：多家规则对比结论入页；预设/镜像（jsDelivr/raw）/去广告开关表单；生成片段+直链校验。ShellCrash 1.1.0、PassWall 1.1.0 同步集成规则预设。",
-    "build": "202701021152",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "acl4ssr",
+  "alias": "ACL4SSR规则集",
+  "manufacturer": "rrall",
+  "version": "1.1.1",
+  "type": "external",
+  "description": "分流规则集管理：多家规则对比选型，生成 mihomo/sing-box 规则片段，支持在线自定义规则。默认不自启。",
+  "detail": "分流规则集管理（对比 MetaCubeX/DustinWin/Loyalsoldier/ACL4SSR/blackmatrix7/SagerNet 后选型）：默认推荐 MetaCubeX 主源（mihomo .mrs / sing-box .srs 同分类、每日更新、二进制小），可选 DustinWin 国内优化、ACL4SSR 经典碎片、Loyalsoldier 极简。生成 mihomo rule-providers 与 sing-box rule_set 片段并校验规则直链可达；ShellCrash/PassWall 插件内已集成同款预设下拉。默认不自启。规则文件只远程引用不打包，版权归各上游（GPL/CC-BY-SA）。新增在线自定义规则编辑（优先于预设）。",
+  "releasenotes": "1.1.1：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。自定义规则在线编辑：页面 textarea 一行一条（DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6 + PROXY/DIRECT/REJECT，# 注释），后端逐行校验、存配置目录 custom-rules.txt，生成片段时排在预设规则之前（mihomo rules 头部 + sing-box custom_rules）。 首版：多家规则对比结论入页；预设/镜像（jsDelivr/raw）/去广告开关表单；生成片段+直链校验。ShellCrash 1.1.0、PassWall 1.1.0 同步集成规则预设。",
+  "build": "202701021748",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

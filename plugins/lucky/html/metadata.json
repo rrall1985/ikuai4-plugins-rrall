@@ -1,17 +1,18 @@
 {
-    "name": "lucky",
-    "alias": "Lucky（万吉）",
-    "manufacturer": "rrall",
-    "version": "1.1.7",
-    "type": "external",
-    "description": "Lucky 万吉版（wanji 非 Docker 版，安装时自动拉取官方最新版，失败回退 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL、FileBrowser/Rclone、消息中心等。防火墙自动放行已适配爱快（预置 LUCKY 链守护+iptables垫片过滤fastid前缀）。IP 地址库一键下载（ip2region IPv4 省市/运营商 + zxipv6wry IPv6，下载后在 Lucky 安全中心导入）。管理端口默认 16601，配置持久保存。升级前请在 Lucky 后台手动备份配置（3.10 IP过滤不可降级）。请勿把管理端口转发到公网。",
-    "releasenotes": "安装/升级每次自动抓官方最新 wanji 版（含 beta，按版本从高到低逐个试，失败回退固定版）；插件页新增当前版本显示与「检查并更新到最新版（含 beta）」按钮（更新前备份旧二进制，新版启动失败自动回滚）。切换为万吉非 Docker 版（wanji）：安装时自动探测官方最新 wanji 版下载，失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；与万吉 Docker 版只差 Docker 管理模块，配置通用，升级不丢配置。新增 IP 地址库一键下载：管理页下载 ip2region_v4.xdb（jsDelivr/raw/镜像多源、大小校验、原子落盘）与 zxipv6wry 官方 ip.7z（有 7z 工具时自动解出 ipv6wry.db）到配置目录 ipdb/，显示下载状态与导入/在线更新指引；不改 Lucky 自身配置，导入仍在 Lucky 安全中心完成。修复防火墙自动放行校验：爱快 iptables -S 输出每行带 [fastid: N] 前缀，Lucky 解析不到 INPUT->LUCKY 跳转仍报 jump verification failed（v6 无前缀故正常）；启动时生成 iptables/ip6tables 垫片置于 Lucky 的 PATH 首位，调用真实工具并过滤 fastid 前缀、保留退出码。升级后需重启 Lucky 生效。修复防火墙自动放行：启动前预置 LUCKY 链+INPUT 跳转，守护进程每 5 秒补回被系统刷新掉的跳转（爱快 INPUT 链重建会丢 Lucky 的跳转，导致 jump verification failed）；停止时撤跳转。安装时自动探测官方最新 wanji_docker 版下载（校验 ELF/大小），失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；开机不下载。同步官方 wanji_docker 3.10.0 beta（原 3.5.0）；大二进制安装时下载（镜像缓存优先、sha256校验）。升级前务必手动备份 Lucky 配置，分组需重新归类。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
-    "build": "202701021715",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "lucky",
+  "alias": "Lucky（万吉）",
+  "manufacturer": "rrall",
+  "version": "1.1.8",
+  "type": "external",
+  "description": "Lucky 万吉版：DDNS/反代/端口转发/STUN/ACME 等，安装时拉官方最新，管理 16601。",
+  "detail": "Lucky 万吉版（wanji 非 Docker 版，安装时自动拉取官方最新版，失败回退 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL、FileBrowser/Rclone、消息中心等。防火墙自动放行已适配爱快（预置 LUCKY 链守护+iptables垫片过滤fastid前缀）。IP 地址库一键下载（ip2region IPv4 省市/运营商 + zxipv6wry IPv6，下载后在 Lucky 安全中心导入）。管理端口默认 16601，配置持久保存。升级前请在 Lucky 后台手动备份配置（3.10 IP过滤不可降级）。请勿把管理端口转发到公网。",
+  "releasenotes": "1.1.8：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。安装/升级每次自动抓官方最新 wanji 版（含 beta，按版本从高到低逐个试，失败回退固定版）；插件页新增当前版本显示与「检查并更新到最新版（含 beta）」按钮（更新前备份旧二进制，新版启动失败自动回滚）。切换为万吉非 Docker 版（wanji）：安装时自动探测官方最新 wanji 版下载，失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；与万吉 Docker 版只差 Docker 管理模块，配置通用，升级不丢配置。新增 IP 地址库一键下载：管理页下载 ip2region_v4.xdb（jsDelivr/raw/镜像多源、大小校验、原子落盘）与 zxipv6wry 官方 ip.7z（有 7z 工具时自动解出 ipv6wry.db）到配置目录 ipdb/，显示下载状态与导入/在线更新指引；不改 Lucky 自身配置，导入仍在 Lucky 安全中心完成。修复防火墙自动放行校验：爱快 iptables -S 输出每行带 [fastid: N] 前缀，Lucky 解析不到 INPUT->LUCKY 跳转仍报 jump verification failed（v6 无前缀故正常）；启动时生成 iptables/ip6tables 垫片置于 Lucky 的 PATH 首位，调用真实工具并过滤 fastid 前缀、保留退出码。升级后需重启 Lucky 生效。修复防火墙自动放行：启动前预置 LUCKY 链+INPUT 跳转，守护进程每 5 秒补回被系统刷新掉的跳转（爱快 INPUT 链重建会丢 Lucky 的跳转，导致 jump verification failed）；停止时撤跳转。安装时自动探测官方最新 wanji_docker 版下载（校验 ELF/大小），失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；开机不下载。同步官方 wanji_docker 3.10.0 beta（原 3.5.0）；大二进制安装时下载（镜像缓存优先、sha256校验）。升级前务必手动备份 Lucky 配置，分组需重新归类。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+  "build": "202701021748",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

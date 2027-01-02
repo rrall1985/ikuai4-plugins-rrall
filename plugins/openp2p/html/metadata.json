@@ -1,17 +1,18 @@
 {
-    "name": "openp2p",
-    "alias": "OpenP2P",
-    "manufacturer": "rrall",
-    "version": "1.0.3",
-    "type": "external",
-    "description": "OpenP2P（openp2p-cn 官方二进制 3.25.11）：P2P 内网穿透，无需公网 IP。在 console.openp2p.cn 注册拿 Token，填唯一节点名和 Token 后启动，应用映射在控制台配置。共享带宽默认 0（不共享、仅私有网络）；改大于 0 会加入共享网络提供转发带宽。",
-    "releasenotes": "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：节点名长度校验、Token、共享带宽预设下拉+数值，高级文本双向同步；保存严格校验。",
-    "build": "202612312302",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "openp2p",
+  "alias": "OpenP2P",
+  "manufacturer": "rrall",
+  "version": "1.0.5",
+  "type": "external",
+  "description": "OpenP2P：P2P 内网穿透，填节点名与 Token 后启动，共享带宽默认 0。",
+  "detail": "OpenP2P（openp2p-cn 官方二进制 3.25.11）：P2P 内网穿透，无需公网 IP。在 console.openp2p.cn 注册拿 Token，填唯一节点名和 Token 后启动，应用映射在控制台配置。共享带宽默认 0（不共享、仅私有网络）；改大于 0 会加入共享网络提供转发带宽。",
+  "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真机测试修复：启动子 shell 加 exec，pid 文件即守护进程本身，stop 可靠。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：节点名长度校验、Token、共享带宽预设下拉+数值，高级文本双向同步；保存严格校验。",
+  "build": "202701021748",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

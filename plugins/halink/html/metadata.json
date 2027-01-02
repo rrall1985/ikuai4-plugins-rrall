@@ -1,17 +1,18 @@
 {
   "alias": "Home Assistant接入",
-  "build": "202701021720",
+  "build": "202701021748",
   "compatibility": [
     "x86_64"
   ],
-  "description": "Home Assistant 接入（自实现）：把爱快状态(CPU/内存/负载/运行时长/在线终端/连接数/WAN流量与速率)以 MQTT Discovery 自动建实体上报 HA(需自备 MQTT broker，如 HA Mosquitto)，同时提供只绑 LAN 18089 的只读 JSON 接口 /state 供 HA RESTful sensor 兜底。默认不启动、MQTT 默认关，必须设令牌，不要转发到公网；不提供任何控制/写操作(重启/开关类请用 HA 官方/社区 iKuai 集成)。",
+  "description": "Home Assistant 接入：爱快状态经 MQTT/JSON 上报 HA，只读。默认不启动。",
+  "detail": "Home Assistant 接入（自实现）：把爱快状态(CPU/内存/负载/运行时长/在线终端/连接数/WAN流量与速率)以 MQTT Discovery 自动建实体上报 HA(需自备 MQTT broker，如 HA Mosquitto)，同时提供只绑 LAN 18089 的只读 JSON 接口 /state 供 HA RESTful sensor 兜底。默认不启动、MQTT 默认关，必须设令牌，不要转发到公网；不提供任何控制/写操作(重启/开关类请用 HA 官方/社区 iKuai 集成)。",
   "manufacturer": "rrall",
   "name": "halink",
-  "releasenotes": "密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。首版：MQTT Discovery 11 个实体(10 sensor+WAN在线 binary_sensor)、遗嘱离线、保留消息、REST /state 令牌鉴权。默认关闭不自启。",
+  "releasenotes": "1.0.3：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。首版：MQTT Discovery 11 个实体(10 sensor+WAN在线 binary_sensor)、遗嘱离线、保留消息、REST /state 令牌鉴权。默认关闭不自启。",
   "scripts": [
     "service"
   ],
   "type": "external",
   "upgradetype": "upgrade",
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

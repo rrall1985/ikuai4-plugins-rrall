@@ -4,6 +4,11 @@
 
 ## 2027-01-02
 
+### 全插件短说明 + 折叠详情/版本日志（59 个插件 patch+1）
+
+- rrall 反馈市场详情弹窗说明文字太长：全部 59 个插件 `description` 改一句话短说明（≤90 字），原长文移入新字段 `detail`，`build.py` 将 detail 写入 plugins.json；固件 fix41 市场弹窗只显示短说明，「详情说明」与「版本日志」（releasenotes）默认折叠展开，右上角加关闭 X。旧固件只显示短说明，不受影响。
+- 新增 tools/apply-short-desc.py（短说明表+幂等改造）；audit 长说明阈值 450→90。无功能变更。
+
 ### ikuaimcp 1.4.8 更新后自动重启 + handler/lib 全文件推送
 
 - rrall 问能否更新完自动重启：查生产日志，MCP 自更新的延迟重启其实一直正常执行（每次更新后都有新 socat listening 记录），真因是 1.4.3-1.4.7 的 `script/handler.sh`/`script/lib.sh` 没随版本推送到 GitHub，源上 ipk 包内仍是 1.4.2/25 工具，重启后仍加载旧代码。本版全文件推送，工具恢复 28 个，`/status` 版本与包版本一致（1.4.8）。

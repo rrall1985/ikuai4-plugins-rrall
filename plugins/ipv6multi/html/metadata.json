@@ -1,17 +1,18 @@
 {
-    "name": "ipv6multi",
-    "alias": "IPv6多线",
-    "manufacturer": "rrall",
-    "version": "1.2.1",
-    "type": "external",
-    "description": "IPv6 多线自实现（不用企业版标记）：内置 odhcp6c 逐条 WAN/多拨接口请求 DHCPv6-PD 前缀（爱快官方只拿一条也能全线拿），LAN(lan1) 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。内置 IPv6 状态防火墙（默认开，旧配置升级自动生效）：阻断 WAN 侧新入站到路由器与 LAN 设备，只放行已建立/相关连接、ICMPv6、LAN 入站、DHCPv6 回复及自填放行端口（FW6_ALLOW，如 51820/udp），守护每 20 秒自检恢复被官方刷新掉的钩子；状态区含双 RA（外来默认网关）检测与处理方法。表单选择配置，默认关；停止即清除全部规则（含防火墙链）、停自带 odhcp6c 并恢复 accept_ra。",
-    "releasenotes": "1.2.1：FW6钩子判定放宽为前3位（官方LUCKY跳转在首位属正常，不再误报未生效/反复重建）；双RA检测地址比较简化兼容busybox awk。1.2.0：新增 IPv6 状态防火墙 FW6（缺省 on，旧配置无此键升级自动开启）：IPV6MULTI_FW6 链挂 ip6tables INPUT/FORWARD 首位，lo/established,related/icmpv6/LAN入/DHCPv6客户端546udp/FW6_ALLOW 放行端口 RETURN，wan+/adsl+/vwan+/pppoe+ 新入站 DROP，其余 RETURN；FW6_ALLOW 逗号分隔 端口/tcp|udp（如 51820/udp,28081/tcp），非法拒绝保存；幂等、清除/停止时清理链、FW6=off 清理链，守护每 20 秒自检钩子被官方刷掉自动恢复（不全量重应用）。新增双 RA 检测：状态区实时检测 LAN 侧外来 RA 默认网关（排除本机 fe80，含 MAC 与关闭旁路由 RA/DHCPv6 的处理方法），检测不到也注明需客户端核查。表单新增 IPv6 防火墙开关与放行端口输入，与高级文本双向同步。注意：升级后靠公网 IPv6 直连入站的服务（WireGuard/NAS 直连等）需在放行端口填写对应端口。上一版：管理页手机适配（窄屏全宽、16px 输入防缩放、深色模式）。1.1.2：清理孤儿 odhcp6c。1.1.1：修 odhcp6c 回调 LD_LIBRARY_PATH 污染。1.1.0：内置 odhcp6c 逐线 DHCPv6-PD、LAN 多前缀 SLAAC、accept_ra 管理与守护自动重应用。",
-    "build": "202701010945",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "ipv6multi",
+  "alias": "IPv6多线",
+  "manufacturer": "rrall",
+  "version": "1.2.2",
+  "type": "external",
+  "description": "IPv6 多线：多 WAN 前缀探测、LAN 多前缀分发、源前缀选出口，含 IPv6 防火墙。默认关。",
+  "detail": "IPv6 多线自实现（不用企业版标记）：内置 odhcp6c 逐条 WAN/多拨接口请求 DHCPv6-PD 前缀（爱快官方只拿一条也能全线拿），LAN(lan1) 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。内置 IPv6 状态防火墙（默认开，旧配置升级自动生效）：阻断 WAN 侧新入站到路由器与 LAN 设备，只放行已建立/相关连接、ICMPv6、LAN 入站、DHCPv6 回复及自填放行端口（FW6_ALLOW，如 51820/udp），守护每 20 秒自检恢复被官方刷新掉的钩子；状态区含双 RA（外来默认网关）检测与处理方法。表单选择配置，默认关；停止即清除全部规则（含防火墙链）、停自带 odhcp6c 并恢复 accept_ra。",
+  "releasenotes": "1.2.2：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。1.2.1：FW6钩子判定放宽为前3位（官方LUCKY跳转在首位属正常，不再误报未生效/反复重建）；双RA检测地址比较简化兼容busybox awk。1.2.0：新增 IPv6 状态防火墙 FW6（缺省 on，旧配置无此键升级自动开启）：IPV6MULTI_FW6 链挂 ip6tables INPUT/FORWARD 首位，lo/established,related/icmpv6/LAN入/DHCPv6客户端546udp/FW6_ALLOW 放行端口 RETURN，wan+/adsl+/vwan+/pppoe+ 新入站 DROP，其余 RETURN；FW6_ALLOW 逗号分隔 端口/tcp|udp（如 51820/udp,28081/tcp），非法拒绝保存；幂等、清除/停止时清理链、FW6=off 清理链，守护每 20 秒自检钩子被官方刷掉自动恢复（不全量重应用）。新增双 RA 检测：状态区实时检测 LAN 侧外来 RA 默认网关（排除本机 fe80，含 MAC 与关闭旁路由 RA/DHCPv6 的处理方法），检测不到也注明需客户端核查。表单新增 IPv6 防火墙开关与放行端口输入，与高级文本双向同步。注意：升级后靠公网 IPv6 直连入站的服务（WireGuard/NAS 直连等）需在放行端口填写对应端口。上一版：管理页手机适配（窄屏全宽、16px 输入防缩放、深色模式）。1.1.2：清理孤儿 odhcp6c。1.1.1：修 odhcp6c 回调 LD_LIBRARY_PATH 污染。1.1.0：内置 odhcp6c 逐线 DHCPv6-PD、LAN 多前缀 SLAAC、accept_ra 管理与守护自动重应用。",
+  "build": "202701021748",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

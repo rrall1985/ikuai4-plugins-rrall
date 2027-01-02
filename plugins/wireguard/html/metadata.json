@@ -1,17 +1,18 @@
 {
-    "name": "wireguard",
-    "alias": "WireGuard",
-    "manufacturer": "rrall",
-    "version": "1.0.1",
-    "type": "external",
-    "description": "WireGuard 服务端+客户端（官方企业版功能的自研替代）：表单配置、密钥自动生成、peer 管理、客户端配置二维码扫码导入、NAT 转发可选。优先内核模块，无模块自动用 wireguard-go 用户态。默认关闭、不自启；服务端需在主路由放行/转发 UDP 端口（默认 51820）。",
-    "releasenotes": "管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。首版：服务端/客户端双模式、peer 增删、二维码、密钥重生成。",
-    "build": "202612312302",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "alias": "WireGuard",
+  "build": "202701021748",
+  "compatibility": [
+    "x86_64"
+  ],
+  "description": "WireGuard 服务端+客户端：表单配置、peer 二维码/公钥导入、一键自测。默认关不自启。",
+  "detail": "WireGuard 服务端+客户端（官方企业版功能的自研替代）：表单配置、密钥自动生成、peer 管理（二维码扫码导入/公钥导入）、NAT 转发可选、一键自测（临时 peer 握手+隧道 ping+NAT 出网，自动清理恢复）。优先内核模块，无模块自动用 wireguard-go 用户态。默认关闭、不自启；服务端需在主路由放行/转发 UDP 端口（默认 51820）。",
+  "manufacturer": "rrall",
+  "name": "wireguard",
+  "releasenotes": "1.0.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。1.0.5：修复删除最后一个 peer 时 peers.conf 未更新（grep -v 无输出返回 1 导致 mv 不执行，真机实测发现）；删除 peer 时同步清理其二维码客户端配置（含私钥）。1.0.4：自测探针全部 timeout 硬限时（wget 无界重试曾阻塞安装自检约7分钟，已移除 wget）；同机出网可能被 rp_filter 丢弃而误报，NAT 检测增加规则校验兜底（nat=rules_only，真实外部 peer 出网已真机验证）。1.0.3：自测 NAT 检测改 IP 字面量多法（隧道 ping 223.5.5.5/wget/curl，免 DNS 依赖；真机实测真实 peer NAT 出网正常，原自测 curl --interface 在路由器上误报）。1.0.2：新增一键自测（管理页按钮+安装/升级自动自检一次，结果写插件日志，临时 peer/wg1 自动清理并恢复原运行状态）；新增 peer 公钥导入（客户端私钥不离开客户端）。1.0.1：管理页手机适配。首版：服务端/客户端双模式、peer 增删、二维码、密钥重生成。",
+  "scripts": [
+    "service"
+  ],
+  "type": "external",
+  "upgradetype": "upgrade",
+  "version": "1.0.6"
 }

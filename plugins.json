@@ -1,0 +1,887 @@
+[
+    {
+        "name": "acl4ssr",
+        "alias": "ACL4SSR规则集",
+        "manufacturer": "rrall",
+        "version": "1.1.1",
+        "type": "external",
+        "description": "分流规则集管理：多家规则对比选型，生成 mihomo/sing-box 规则片段，支持在线自定义规则。默认不自启。",
+        "releasenotes": "1.1.1：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。自定义规则在线编辑：页面 textarea 一行一条（DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6 + PROXY/DIRECT/REJECT，# 注释），后端逐行校验、存配置目录 custom-rules.txt，生成片段时排在预设规则之前（mihomo rules 头部 + sing-box custom_rules）。 首版：多家规则对比结论入页；预设/镜像（jsDelivr/raw）/去广告开关表单；生成片段+直链校验。ShellCrash 1.1.0、PassWall 1.1.0 同步集成规则预设。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "分流规则集管理（对比 MetaCubeX/DustinWin/Loyalsoldier/ACL4SSR/blackmatrix7/SagerNet 后选型）：默认推荐 MetaCubeX 主源（mihomo .mrs / sing-box .srs 同分类、每日更新、二进制小），可选 DustinWin 国内优化、ACL4SSR 经典碎片、Loyalsoldier 极简。生成 mihomo rule-providers 与 sing-box rule_set 片段并校验规则直链可达；ShellCrash/PassWall 插件内已集成同款预设下拉。默认不自启。规则文件只远程引用不打包，版权归各上游（GPL/CC-BY-SA）。新增在线自定义规则编辑（优先于预设）。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "acme",
+        "alias": "ACME证书",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "ACME 证书签发/续期（lego）：DNS-01/HTTP-01，点启动执行一次。默认不自动启动。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：域名/邮箱/DNS服务商下拉/Token 按服务商显示；保留高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "ACME 证书签发/续期（lego 官方静态二进制 5.10.3）：填域名+邮箱+DNS 服务商 Token（DNS-01，支持泛域名）或 HTTP-01（需公网 80 可达）；点「启动」执行一次签发/续期（非守护进程），证书存持久配置目录 lego/certificates/。默认不自动启动；开自启则开机检查续期。卸载插件会删除证书，先备份。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "adguard",
+        "alias": "AdGuard Home",
+        "manufacturer": "rrall",
+        "version": "1.0.3",
+        "type": "external",
+        "description": "AdGuard Home：DNS 广告过滤，管理页 3000 只绑 LAN。注意 DNS 端口避开爱快 53。",
+        "releasenotes": "1.0.3：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "AdGuard Home（官方二进制 v1.0.3）：DNS 广告过滤。管理页默认 3000（只绑 LAN）。注意：首次向导里 DNS 监听端口默认 53 会与爱快自带 DNS 冲突，请改成 5353 等空闲端口，或先停用爱快 DNS 再用 53。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "adguard_rules",
+        "alias": "AdGuard规则源",
+        "manufacturer": "rrall",
+        "version": "1.0.6",
+        "type": "external",
+        "description": "AdGuard 规则源管理：合并去重生成 hosts/adguard 规则，可推送 AGH。默认不启动。",
+        "releasenotes": "1.0.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第六批自实现插件。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "规则源管理（自实现）：配置规则源 URL 列表，定时/手动下载合并去重生成 hosts.txt 与 adguard.txt 到配置目录；可选填 @agh 地址账号自动推送到 AdGuard Home API（添加过滤器+刷新）。默认不启动。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "alist",
+        "alias": "AList网盘",
+        "manufacturer": "rrall",
+        "version": "1.1.4",
+        "type": "external",
+        "description": "AList 网盘聚合：5244 只绑 LAN，数据持久保存。安装需联网下载核心约 45MB。",
+        "releasenotes": "1.1.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。大包拆分：核心二进制改安装时下载（局域网镜像优先、上游官方兜底、sha256 校验、失败回滚），ipk 本体降到 20MB 以下以便 jsDelivr 镜像分发；安装/升级需联网，国内直连上游可能较慢。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "AList 网盘聚合（官方 musl 静态二进制 3.70.0）：只绑 LAN，默认 5244，数据目录持久保存。首次启动管理员 admin 初始密码打印在下方日志，登录后立即修改；不要把端口转发到公网。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 45MB并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "backup",
+        "alias": "定时备份",
+        "manufacturer": "rrall",
+        "version": "1.3.5",
+        "type": "external",
+        "description": "定时备份插件与爱快配置，支持飞牛异地备份。开机自启默认关，验证后再开。",
+        "releasenotes": "1.3.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。1.3.2：残留锁回收放宽——无 pid 文件的旧锁超 2 分钟也回收（1.3.1 前残留的锁无 pid，生产实测仍挡备份）。1.3.1：修复备份锁残留——守护被停止/重启杀掉后 .backup.lock 不清理导致之后每次备份都跳过；锁内记 pid，pid 已死或锁超 30 分钟自动回收。1.3.0：新增 HTTP PUT 上传异地模式 UPLOAD_URL/UPLOAD_TOKEN 并设为默认（飞牛接收端 tools/ikuai-backup-receiver.py：只收路由器 IP、只 PUT 不下载、文件名白名单、原子落盘600、保留14份，systemd user 服务常驻）；生产实测爱快内核无 NFS 客户端（mount No such device、/proc/filesystems 无 nfs），旧 NFS 默认种子自动迁移到 HTTP 默认（原配置留底 list.txt.bak-nfs-default）；上传 tar+sha256、失败保留本地暂存并报失败；测试目标含上传探针。1.2.1：NFS 挂载多路尝试+失败原因进日志。1.2.1：NFS 挂载多路尝试（先 modprobe nfs/nfsv3/nfs4，再 v3 TCP→v4→默认），每次失败原因写日志（此前丢弃 mount stderr，生产首挂失败看不到原因），全失败时日志带内核 /proc/filesystems 的 nfs 支持与 mount.nfs 有无，便于判断是导出问题还是路由器内核不支持 NFS 客户端。1.2.0：默认种子即飞牛 NFS 异地备份（目标/挂载点 /mnt/ikuai-backup、NFS 源飞牛导出子目录、保留14份、校验开，自启仍默认关待首次验证）；管理页飞牛预设一键填、未配目标自动预填、测试目标按钮（挂载+写探针+已有份数+剩余空间，不打包）、恢复说明（sha256 校验/先另备份/解包覆盖/重启确认）、保留策略说明；立即备份/测试/启动前校验已保存配置与并发锁、有未保存修改先拦；备份包+sha256 权限600；目标/挂载点尾斜杠归一、挂载点禁系统目录、保留份数钳制1-365。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。1.1.0：NFS 异地备份（自动挂载/挂载确认/目标须在挂载点下）、原子写、写探针、VERIFY 校验+sha256 旁文件、status 状态、表单化 NFS 字段。旧两行配置兼容。 批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：间隔/保留份数下拉、目标目录表单；保留高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "定时备份（自实现）：按间隔把插件配置与爱快配置 tar 打包，保留最近 N 份，启动立即备份一次。默认飞牛异地备份走 HTTP PUT 上传（暂存 /tmp/ikuai-backup → 飞牛接收端 192.168.2.3:18081 → /vol1/ikuai-backup，保留14份、每天）：爱快内核无 NFS 客户端（实测 /proc/filesystems 无 nfs，NFS 挂不上），故 NFS 字段仅留给支持的机器。上传失败明确报错不冒充异地成功、原子落盘、tar 校验+sha256、备份文件权限600、上次结果状态。测试目标按钮测暂存+上传探针不打包；恢复手动解包，管理页有恢复说明。开机自启默认关，首次备份验证后再开。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "bypass_sync",
+        "alias": "分流规则同步",
+        "manufacturer": "rrall",
+        "version": "1.0.3",
+        "type": "external",
+        "description": "分流规则同步：下载 IP/域名列表生成预览，默认 dry-run 不写路由器。",
+        "releasenotes": "1.0.3：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。首版：IP(CIDR)/域名双源、表单+高级文本、dry-run 预览 payload、标记清理、写前备份 show 结果、失败 fail-closed。默认关闭不自启。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "分流规则同步（自实现，思路参考 joyanhui/ikuai-bypass，未抄其 AGPL 代码）：定时/手动下载 IP/域名列表，校验去重分片，生成预览与清单；默认不启动、默认 dry-run 只生成不写路由器。切到 apply 并填爱快管理员账号后，才经本机 /Action/login+/Action/call 同步自定义运营商(custom_isp)/域名分流(stream_domain)，只删改备注带 rrall_bypass_ 标记的自有规则，任一源失败整轮中止保留旧规则。apply 未真机验证，首次请先 dry-run 并在测试机验证。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "clash",
+        "alias": "Clash（mihomo）",
+        "manufacturer": "rrall",
+        "version": "1.2.7",
+        "type": "external",
+        "description": "mihomo 核心：混合 7890、面板 9090/ui，YAML 配置保存自动校验。安装需联网。",
+        "releasenotes": "1.2.7：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：混合/面板端口、模式、allow-lan、secret、透明代理开关+端口表单，与 YAML 高级文本双向同步；保存 mihomo 校验不过不落盘。面板 UI 三选一下拉保留。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Clash Meta 核心 mihomo（官方静态二进制 1.19.36）：混合端口默认 7890（HTTP/SOCKS5），面板 9090/ui 内置 zashboard/MetaCubeXD/yacd-meta 三选一（默认 zashboard，管理页下拉切换，重启生效）（建议在配置里设 secret 并勿转发公网）。配置为 YAML 文本，保存时自动校验。DNS 默认 1053 避免与爱快 DNS 冲突。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 25MB并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "dae",
+        "alias": "dae透明代理（实验）",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "⚠实验性：dae eBPF 透明代理，内核要求高于爱快 5.10，大概率启动失败。默认关。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：fallback 模式、LAN 接口下拉、dial_mode、日志级别、tproxy 端口表单，与 config.dae 高级文本双向同步；保存 dae validate 不过不落盘。实验警告保留。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "⚠实验性/可能断网：dae eBPF 透明代理（官方 2.1.3）。官方最低内核 5.17，爱快内核 5.10.194 低于要求且无 nftables，大概率启动失败，未真机验证。默认关、默认配置不绑接口且 fallback direct。仅在测试机/有带外管理时尝试，失败立即停止，必要时重启路由器恢复。geoip/geosite 已随包打包。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "ddnsgo",
+        "alias": "DDNS-GO动态域名",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "DDNS-GO 动态域名：自动更新域名解析，19876 只绑 LAN。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第五批。默认不自动启动，配置持久保存。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "DDNS-GO 动态域名（官方二进制 7.0.2）：自动更新域名解析，只绑 LAN，默认 19876（避开上游默认 9876 与其它插件端口）。首次打开 Web 页设置用户名密码并配置 DNS 服务商；配置持久保存，不要把端口转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "ddnstod",
+        "alias": "DDNSTO",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "DDNSTO 内网穿透：填令牌后经官方域名远程访问内网 Web。默认不启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：Token、设备索引数值表单，高级文本双向同步；Token 长度/字符校验，错误不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "DDNSTO 内网穿透（易有云/KoolCenter 闭源官方二进制 3.0.5）：无公网 IP 时通过 ddnsto.com 域名远程访问内网 Web 服务。填官网控制台的令牌 Token 后启动，域名映射在 DDNSTO 控制台配置。本插件不监听本地端口、主动外连官方服务器，默认不启动。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "dockerpanel",
+        "alias": "Docker面板",
+        "manufacturer": "rrall",
+        "version": "1.0.6",
+        "type": "external",
+        "description": "Docker 面板（危险）：18082 只绑 LAN 必须设令牌，可启停容器。勿转发公网。",
+        "releasenotes": "1.0.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。令牌输入框星号显示(可点显示/隐藏); 探测 Docker 扩大路径(/docker、/etc/log 等)+有界搜索+进程/docker0/挂载诊断, 并说明爱快 Docker 需云插件安装启用+存储分区。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Docker 面板（自实现，危险）：只绑 LAN，默认 18082，必须设令牌。可看容器列表并启停/重启容器——拿到令牌的人≈可控制宿主机服务，切勿转发到公网、令牌勿外泄。自动探测 docker 命令/docker.sock，找不到会明确报错。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "easytier",
+        "alias": "EasyTier",
+        "manufacturer": "rrall",
+        "version": "1.1.4",
+        "type": "external",
+        "description": "EasyTier 去中心化组网：TOML 配置，监听 11010。务必改 network_name/secret。",
+        "releasenotes": "1.1.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "EasyTier（官方 musl 静态二进制 2.7.2）：去中心化组网，配置为 TOML 文本（默认示例含公共节点，务必改 network_name/secret）。监听默认 11010（tcp/udp），RPC 仅本机 15888。TUN 接口由 easytier 创建。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "extapi",
+        "alias": "扩展API",
+        "manufacturer": "rrall",
+        "version": "1.0.7",
+        "type": "external",
+        "description": "扩展 API：18099 只绑 LAN 的只读状态接口，必须设令牌。默认不启动。",
+        "releasenotes": "1.0.7：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "扩展 API（自实现）：只绑 LAN 18099 的只读状态接口，GET /status?token=<令牌> 返回 JSON（运行时间/负载/内存/LAN地址）。必须设令牌、默认不启动，不要转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "fakesip",
+        "alias": "FakeSIP伪装",
+        "manufacturer": "rrall",
+        "version": "1.0.6",
+        "type": "external",
+        "description": "FakeSIP：NFQUEUE 把 UDP 伪装成 SIP，内核支持未真机验证。默认不启动。",
+        "releasenotes": "1.0.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：工作网卡下拉（含全部/自定义）、方向模式、IP 版本、TTL，高级文本双向同步；启动强制 -z iptables（爱快无 nftables）。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "FakeSIP（官方二进制 0.9.1）：用 NFQUEUE 把 UDP 流量伪装成 SIP，无监听端口。需要内核 NFQUEUE 支持，爱快内核未真机验证；默认不启动，开启后注意观察 CPU 与断流，异常立即停止。工作网卡填 WAN 接口名。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "family",
+        "alias": "家庭上网管理",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "家庭上网管理：按 MAC/IP 时段封禁与限速，可能与爱快流控冲突。默认不启动。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）；清链循环加 20 次上限，防止 iptables 异常恒返回 0 时 stop/卸载死循环。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：设备时段表格（MAC/IP/起止时间/限速下拉）；保留高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "家庭上网管理（自实现）：设备列表按 MAC/IP 时段封禁（iptables FORWARD+IPv6 同步）与 tc HTB 下载限速。警告：与爱快流控可能冲突，默认不启动，停止自动清除规则。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "fnoslink",
+        "alias": "飞牛联动",
+        "manufacturer": "rrall",
+        "version": "1.0.7",
+        "type": "external",
+        "description": "飞牛联动：探测 fnOS 是否在线并显示，18084 只绑 LAN 必须设令牌。默认不启动。",
+        "releasenotes": "1.0.7：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "飞牛联动（自实现）：探测飞牛 fnOS 是否在线（ping + Web 端口 TCP/HTTP），面板/管理页显示。限制：飞牛无公开官方 API，本插件不登录、不读存储/下载任务，只做连通性探测；TOKEN_PLACEHOLDER 仅占位预留、不会发送到任何地方。只绑 LAN 18084，必须设令牌、默认不启动，不要转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "frpc",
+        "alias": "frpc 客户端",
+        "manufacturer": "rrall",
+        "version": "1.1.5",
+        "type": "external",
+        "description": "frp 客户端：内网穿透，TOML 配置在插件页编辑保存后启动。",
+        "releasenotes": "1.1.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真机测试修复：serverAddr 仍为占位 127.0.0.1 时启动直接提示先填服务端地址，不再笼统报启动失败。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "frp 客户端 frpc（官方二进制 0.73.0）：内网穿透客户端，配置为 TOML 文本，在插件页编辑保存后启动。默认配置是占位示例，请改成你的 frps 服务器地址和代理规则。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "frps",
+        "alias": "frps 服务端",
+        "manufacturer": "rrall",
+        "version": "1.1.4",
+        "type": "external",
+        "description": "frp 服务端：默认监听 7000，TOML 配置。务必设置 auth.token。",
+        "releasenotes": "1.1.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "frp 服务端 frps（官方二进制 0.73.0）：内网穿透服务端，默认监听 7000，配置为 TOML 文本。服务端会监听所有网卡，务必设置 auth.token 并只在可信网络/做好防火墙时启用。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "guestqr",
+        "alias": "访客二维码",
+        "manufacturer": "rrall",
+        "version": "1.0.6",
+        "type": "external",
+        "description": "访客 WiFi 二维码：填 SSID/密码生成二维码，客人扫码免输密码。无守护进程。",
+        "releasenotes": "1.0.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第六批自实现插件。默认不自动启动，配置持久保存。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "访客网络二维码（自实现）：填 SSID/密码/加密类型，管理页内生成 WiFi 二维码，可打印/下载 PNG，客人扫码免输密码。无守护进程、不监听端口，配置持久保存；二维码含 WiFi 密码，勿外传。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "halink",
+        "alias": "Home Assistant接入",
+        "manufacturer": "rrall",
+        "version": "1.0.3",
+        "type": "external",
+        "description": "Home Assistant 接入：爱快状态经 MQTT/JSON 上报 HA，只读。默认不启动。",
+        "releasenotes": "1.0.3：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。首版：MQTT Discovery 11 个实体(10 sensor+WAN在线 binary_sensor)、遗嘱离线、保留消息、REST /state 令牌鉴权。默认关闭不自启。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Home Assistant 接入（自实现）：把爱快状态(CPU/内存/负载/运行时长/在线终端/连接数/WAN流量与速率)以 MQTT Discovery 自动建实体上报 HA(需自备 MQTT broker，如 HA Mosquitto)，同时提供只绑 LAN 18089 的只读 JSON 接口 /state 供 HA RESTful sensor 兜底。默认不启动、MQTT 默认关，必须设令牌，不要转发到公网；不提供任何控制/写操作(重启/开关类请用 HA 官方/社区 iKuai 集成)。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "homeproxy",
+        "alias": "HomeProxy（分流面板）",
+        "manufacturer": "rrall",
+        "version": "1.1.7",
+        "type": "external",
+        "description": "HomeProxy 分流面板（mihomo）：订阅/手动节点，混合 7892、面板 9092/ui。安装需联网。",
+        "releasenotes": "1.1.7：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。大包拆分：核心二进制改安装时下载（局域网镜像优先、上游官方兜底、sha256 校验、失败回滚），ipk 本体降到 25MB 以下以便 Cloudflare Pages/jsDelivr 镜像分发；安装/升级需联网，国内直连上游可能较慢。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "HomeProxy 风格分流面板（自实现，mihomo 1.19.36 核心）：填订阅链接和/或手动节点，选全局/规则/直连与国内直连开关，自动生成 mihomo 配置并启动。混合端口 7892，面板 9092/ui 内置 zashboard/MetaCubeXD/yacd-meta 三选一（默认 zashboard，管理页下拉切换，重启生效），只绑 LAN。订阅须为 Clash/mihomo YAML 格式（base64 节点链接请先用 Sub-Store 转换）；无透明代理/TUN，客户端需手动指向 7892。务必设面板 secret，勿转发公网。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 25MB并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "honk",
+        "alias": "honk透明代理（实验）",
+        "manufacturer": "rrall",
+        "version": "1.1.5",
+        "type": "external",
+        "description": "⚠实验性：honk 透明代理，TC 需内核 6.12+，爱快不满足，可能断网。默认关。",
+        "releasenotes": "1.1.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：后端模式（TUN/TC，TC 保存拒绝并说明）、TUN 接口名、fallback、dial_mode、日志级别表单，与高级文本双向同步；结构校验不过不落盘。实验警告保留。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "⚠实验性/可能断网：honk 透明代理（官方 v0.1.0-beta.8 预发布，musl 静态 full 版）。TC 后端需内核 6.12+，爱快 5.10.194 不满足；默认示例用 TUN 后端（需 /dev/net/tun、rp_filter≠1），仍未真机验证、可能断网。默认关、fallback direct。仅测试机尝试，失败立即停止恢复。geoip/geosite 随核心一并安装时下载。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 29MB（含 geoip/geosite）并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "ikuaimcp",
+        "alias": "MCP服务",
+        "manufacturer": "rrall",
+        "version": "1.4.10",
+        "type": "external",
+        "description": "MCP 服务：18088 只绑 LAN 必须设令牌，28 个工具，写操作默认关需 confirm。默认不启动。",
+        "releasenotes": "1.4.10：/status 版本改为读 metadata.json，纯说明类版本 bump 不再滞后。1.4.9：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。1.4.8：更新后自动重启——install.sh 在旧监听运行中时以 setsid 分离调度重启，市场更新/一键更新/MCP 自更新后都自动切新代码，不用再去插件页手动重启；重启加锁串行、自动重启 15 秒内不重复弹跳；handler 每请求刷新框架路径防旧目录残留；stop 清理同端口全部 socat 监听。注：1.4.3-1.4.7 的 handler/lib 未随版本推送到源（包内仍 1.4.2/25 工具，重启其实一直正常），本版全文件推送，工具恢复 28 个。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。1.4.5：新增写工具 plugin_start 与 plugin_call（工具总数 28）：plugin_call 调插件后端动作（与管理页 /Action/call 同函数，如 wireguard show/add_peer/add_peer_pubkey/selftest/set_config），param 扁平对象键值白名单校验，env+stdin+$2 三路传参，审计只记 name+action 不落参数，拒绝 ikuaimcp 自身与启停类动作。配合 wireguard 1.0.2 自测/公钥导入做真机握手验证。1.4.4：plugin_health 真机修正——netstat 端口归属解析（PID/program 格式，原解析反了导致 ports 恒空）、min_pid_age_s 只算 pid 文件主进程（sleep/socat handler 等瞬时子进程不再把长跑插件误报 young_pid）。1.4.3：新增只读工具 plugin_health（工具总数 26）：已装插件长跑巡检——pid 文件进程及子进程存活、RSS/CPU ticks/fd/线程、进程年龄、按 pid 归属监听端口、日志大小/年龄/尾部错误行计数与末条错误（脱敏截断）、观测重启计数（两次巡检间 pid 集变化计数，开机 boot_id 变化自动重置基线，状态存自身配置目录 plugin-health.state）、异常标记 autostart_not_running/pidfile_dead/stale_pidfile/log_errors/high_rss/high_fds/log_huge/restarted_observed/young_pid；配合 tools/plugin-longrun-check.py 在飞牛侧定时巡检+告警去重。1.4.2：新增只读工具 systool_get（控制面板系统工具生效值，工具总数 25），配合 fix33 保存合并核对设置。1.4.1：真机修正 conntrack_status 协议字段解析（爱快 nf_conntrack 带 ik_fwd_dir 扩展字段）、dhcp_status 识别爱快 ik_dhcpd 守护（字段更名 dhcp_daemon_pid）。1.4.0：新增只读工具 dhcp_status（DHCP 服务/67 监听/地址池配置/租约总数）、stream_rules（分流：ip rule/全表路由/mangle MARK）、qos_status（流控：tc qdisc/class）、conntrack_status（连接跟踪计数/协议分布）、listening_ports（TCP/UDP 监听端口）；新增写工具 plugin_uninstall（停服务+跑 uninstall.sh+清理残留，keep_config 可保留配置，dry_run 预检，拒绝卸载自身）；工具总数 24。管理页手机适配（窄屏表单/表格/按钮）。1.3.0：新增写工具 plugin_install/plugin_update（工具总数 17）：从插件源（默认飞牛镜像）拉 plugins.json 下载 ipk，校验 tar 路径与 metadata 名称/版本，备份旧版后替换并跑 install.sh，失败回滚；ikuaimcp 可自更新（新连接即新代码+延迟重启监听）。1.2.0：新增写工具 firmware_upgrade（工具总数 15）：镜像下载 BIN+MD5 校验+官方 autoupgrade 升级+延迟重启，confirm=true+写开关+审计日志+并发锁，dry_run 可只验包。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：新增 5 个只读工具 dhcp_leases（租约明细/上限）、arp_table（可按接口过滤）、iface_traffic（接口计数+可选 1-5 秒采样速率）、dns_status（resolv.conf/53 监听/DNS 进程）、firewall_rules（iptables/ip6tables 按表读取、上限截断）；工具总数 14。",
+        "build": "202701021800",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "MCP 服务（自实现，sh(ash)+socat 无需 Python）：只绑 LAN 18088，POST /mcp 提供 JSON-RPC MCP 协议（initialize/tools/list/tools/call），GET /status 状态端点。必须设令牌（Bearer/X-API-Token/?token=，至少 12 位）。只读工具 18 个：system_status/online_devices/log_tail/wan_status/plugin_list/plugin_health（长跑巡检：进程存活/RSS/CPU/fd/端口/日志错误/观测重启计数/异常汇总）/route_table/dhcp_leases/arp_table/iface_traffic/dns_status/firewall_rules/dhcp_status/stream_rules/qos_status/conntrack_status/listening_ports/systool_get；写工具 plugin_start/plugin_restart/plugin_stop/plugin_call（调插件后端动作如 wireguard show/add_peer/selftest，参数白名单校验，拒绝自身）/clear_arp_cache/plugin_install/plugin_update/plugin_uninstall/firmware_upgrade/system_reboot 默认关，开启后仍须 confirm=true 并记审计日志。工具目录借鉴 gxxHuang/ikuai-mcp-server（MIT），未抄代码。默认不启动，勿转发公网。 firmware_upgrade：从镜像（默认飞牛 http://192.168.2.3:18080/firmware/，fix 缺省读 version.json）下载 BIN、校验 MD5（参数或 .md5 旁文件）后走官方 upgrade.sh autoupgrade 升级并 5 秒后重启；variant 必填 nocloud/cloudtoggle，支持 dry_run 只下载校验。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "ipv6multi",
+        "alias": "IPv6多线",
+        "manufacturer": "rrall",
+        "version": "1.2.4",
+        "type": "external",
+        "description": "IPv6 多线：多 WAN 前缀探测、LAN 多前缀分发、源前缀选出口，含 IPv6 防火墙。默认关。",
+        "releasenotes": "1.2.4：修关自启/保存卡转圈：配置里含已禁用拨号线（如 adsl2_wan4，接口暂不存在）时保存校验直接拒绝、页面一直转圈，现允许暂不存在的 WAN/主线/设备接口保留在配置（接口恢复自动纳入，LAN 仍须存在）；守护及 odhcp6c/radvd 子进程改 setsid+关闭继承 fd，不再占住 Action/call 管道导致页面转圈，停止时清理 pid 文件失效的孤儿守护；守护快照排除 PD 的 UPDATED 时间戳，不再因 RA 刷新每 20 秒全量清除重应用全部规则。1.2.3：修保存转圈/日志刷屏：守护每20秒逐WAN全量扫描/proc（tr+grep逐进程、竞态报错刷日志）改单次grep静默扫描，孤儿清理节流10分钟、自带PD已跑时不再扫描官方进程；ip6tables加-w 5锁等待上限，状态查询/接口校验加超时兜底，管理页请求30秒超时提示且保存后静默刷新（不再整页转圈）。1.2.2：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。1.2.1：FW6钩子判定放宽为前3位（官方LUCKY跳转在首位属正常，不再误报未生效/反复重建）；双RA检测地址比较简化兼容busybox awk。1.2.0：新增 IPv6 状态防火墙 FW6（缺省 on，旧配置无此键升级自动开启）：IPV6MULTI_FW6 链挂 ip6tables INPUT/FORWARD 首位，lo/established,related/icmpv6/LAN入/DHCPv6客户端546udp/FW6_ALLOW 放行端口 RETURN，wan+/adsl+/vwan+/pppoe+ 新入站 DROP，其余 RETURN；FW6_ALLOW 逗号分隔 端口/tcp|udp（如 51820/udp,28081/tcp），非法拒绝保存；幂等、清除/停止时清理链、FW6=off 清理链，守护每 20 秒自检钩子被官方刷掉自动恢复（不全量重应用）。新增双 RA 检测：状态区实时检测 LAN 侧外来 RA 默认网关（排除本机 fe80，含 MAC 与关闭旁路由 RA/DHCPv6 的处理方法），检测不到也注明需客户端核查。表单新增 IPv6 防火墙开关与放行端口输入，与高级文本双向同步。注意：升级后靠公网 IPv6 直连入站的服务（WireGuard/NAS 直连等）需在放行端口填写对应端口。上一版：管理页手机适配（窄屏全宽、16px 输入防缩放、深色模式）。1.1.2：清理孤儿 odhcp6c。1.1.1：修 odhcp6c 回调 LD_LIBRARY_PATH 污染。1.1.0：内置 odhcp6c 逐线 DHCPv6-PD、LAN 多前缀 SLAAC、accept_ra 管理与守护自动重应用。",
+        "build": "202701022032",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "IPv6 多线自实现（不用企业版标记）：内置 odhcp6c 逐条 WAN/多拨接口请求 DHCPv6-PD 前缀（爱快官方只拿一条也能全线拿），LAN(lan1) 多前缀 SLAAC 分发（内置 radvd），按源前缀策略路由选出口，支持负载/主备/按设备模式，前缀变化自动重应用。内置 IPv6 状态防火墙（默认开，旧配置升级自动生效）：阻断 WAN 侧新入站到路由器与 LAN 设备，只放行已建立/相关连接、ICMPv6、LAN 入站、DHCPv6 回复及自填放行端口（FW6_ALLOW，如 51820/udp），守护每 20 秒自检恢复被官方刷新掉的钩子；状态区含双 RA（外来默认网关）检测与处理方法。表单选择配置，默认关；停止即清除全部规则（含防火墙链）、停自带 odhcp6c 并恢复 accept_ra。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "linkease",
+        "alias": "易有云",
+        "manufacturer": "rrall",
+        "version": "1.0.3",
+        "type": "external",
+        "description": "易有云 LinkEase：私有云盘/相册备份/远程访问，管理页 8897。",
+        "releasenotes": "1.0.3：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源，官方上游二进制 1.7.5，适配爱快 4.0.318。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "易有云 LinkEase 存储端（易有云/KoolCenter 闭源官方二进制 1.7.5）：私有云盘/相册备份/远程访问，管理页默认 8897。数据目录在插件配置目录（持久），大容量存储请在易有云里添加硬盘目录。首次打开管理页按提示绑定账号。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "logcenter",
+        "alias": "日志中心",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "日志中心（只读）：统一查看各插件日志尾部，18086 只绑 LAN 必须设令牌。默认不启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "日志中心（自实现，只读）：统一查看各插件日志尾部。管理页下拉选插件，面板也可切换；只读 EXT_PLUGIN_LOG_DIR 下各插件 *.log，不提供删除/清空。日志可能含地址/令牌等敏感信息，只绑 LAN 18086，必须设令牌、默认不启动，不要转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "lucky",
+        "alias": "Lucky（万吉）",
+        "manufacturer": "rrall",
+        "version": "1.1.8",
+        "type": "external",
+        "description": "Lucky 万吉版：DDNS/反代/端口转发/STUN/ACME 等，安装时拉官方最新，管理 16601。",
+        "releasenotes": "1.1.8：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。安装/升级每次自动抓官方最新 wanji 版（含 beta，按版本从高到低逐个试，失败回退固定版）；插件页新增当前版本显示与「检查并更新到最新版（含 beta）」按钮（更新前备份旧二进制，新版启动失败自动回滚）。切换为万吉非 Docker 版（wanji）：安装时自动探测官方最新 wanji 版下载，失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；与万吉 Docker 版只差 Docker 管理模块，配置通用，升级不丢配置。新增 IP 地址库一键下载：管理页下载 ip2region_v4.xdb（jsDelivr/raw/镜像多源、大小校验、原子落盘）与 zxipv6wry 官方 ip.7z（有 7z 工具时自动解出 ipv6wry.db）到配置目录 ipdb/，显示下载状态与导入/在线更新指引；不改 Lucky 自身配置，导入仍在 Lucky 安全中心完成。修复防火墙自动放行校验：爱快 iptables -S 输出每行带 [fastid: N] 前缀，Lucky 解析不到 INPUT->LUCKY 跳转仍报 jump verification failed（v6 无前缀故正常）；启动时生成 iptables/ip6tables 垫片置于 Lucky 的 PATH 首位，调用真实工具并过滤 fastid 前缀、保留退出码。升级后需重启 Lucky 生效。修复防火墙自动放行：启动前预置 LUCKY 链+INPUT 跳转，守护进程每 5 秒补回被系统刷新掉的跳转（爱快 INPUT 链重建会丢 Lucky 的跳转，导致 jump verification failed）；停止时撤跳转。安装时自动探测官方最新 wanji_docker 版下载（校验 ELF/大小），失败回退固定 3.10.0 beta（镜像缓存优先、sha256校验）；开机不下载。同步官方 wanji_docker 3.10.0 beta（原 3.5.0）；大二进制安装时下载（镜像缓存优先、sha256校验）。升级前务必手动备份 Lucky 配置，分组需重新归类。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源，官方上游二进制，适配爱快 4.0.318。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Lucky 万吉版（wanji 非 Docker 版，安装时自动拉取官方最新版，失败回退 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL、FileBrowser/Rclone、消息中心等。防火墙自动放行已适配爱快（预置 LUCKY 链守护+iptables垫片过滤fastid前缀）。IP 地址库一键下载（ip2region IPv4 省市/运营商 + zxipv6wry IPv6，下载后在 Lucky 安全中心导入）。管理端口默认 16601，配置持久保存。升级前请在 Lucky 后台手动备份配置（3.10 IP过滤不可降级）。请勿把管理端口转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "mosdns",
+        "alias": "MosDNS",
+        "manufacturer": "rrall",
+        "version": "1.1.4",
+        "type": "external",
+        "description": "MosDNS：可编程 DNS 转发/分流，监听 LAN 6054，配置在插件页编辑。",
+        "releasenotes": "1.1.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "MosDNS（官方二进制 5.3.4）：可编程 DNS 转发/分流，默认监听 LAN 6054（避开爱快 53 与 SmartDNS 6053）。config.yaml 在插件页编辑，__LAN_IP__/__PORT__ 启动时替换；把客户端或上游 DNS 指向 LAN地址:6054 使用。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "msd_lite",
+        "alias": "组播转换",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "组播转 HTTP（udpxy）：4022 只绑 LAN，播放地址 http://LAN:4022/udp/组播地址:端口。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真机测试修复：udpxy -m 须传组播接口 IP 而非接口名（默认 wan1 报 Invalid multicast address），启动时把接口名解析为其 IPv4，无地址时明确报错。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）；启动前检测系统 udpxy 是否存在并给出明确报错（原只报启动失败见日志）；exec 使 PID 有效。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "组播转 HTTP（用爱快系统自带 udpxy 实现同类功能，上游 msd_lite 无官方二进制发布）：只绑 LAN，默认 4022。播放地址 http://LAN:4022/udp/组播地址:端口。接收网卡填 IPTV/组播所在接口，填错收不到流。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "notify",
+        "alias": "通知中心",
+        "manufacturer": "rrall",
+        "version": "1.3.1",
+        "type": "external",
+        "description": "通知中心：Bark/企业微信/Telegram 推送，WAN 与插件异常告警。守护默认不启动。",
+        "releasenotes": "1.3.1：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。1.3.0：测试发送/推送按 HTTP 状态码+响应体 errcode/ok/code 判定，渠道 key 错/被禁用不再假报成功，日志带 http 状态码（不落响应体）；未填渠道时管理页顶部待配置引导（Bark/企微/TG 各填什么）、状态文件同步提示、启动直接拒绝并说明；有未保存修改时测试/启动先拦下提示保存；校验收紧：企微须官方 qyapi webhook 地址、Bark 不带 ? 参数、TG token 至少20位、双探测目标不能相同、WATCH_PLUGINS 无空项。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。1.2.0：双外网探测目标 PING_EXT2（防单 IP 误报断线）、FAIL_COUNT 防抖确认（默认2）、流量阈值告警 TRAFFIC_IFACE/TRAFFIC_MBPS（/proc/net/dev 差值）、恢复/告警标题区分，表单+后端校验同步。 批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "通知中心（自实现）：Bark/企业微信 webhook/Telegram bot 推送。守护检测 WAN 连通（网关+双外网目标任一通即通）、关注插件进程与可选流量阈值（接口上下行合计 Mbps），状态连续 FAIL_COUNT 次确认后推送（防抖，恢复单独标题），首次只建基线。守护默认不启动且未填渠道拒绝启动：管理页任选一个渠道填好（页面有待配置引导）、保存、点测试发送确认收到后再启动。测试发送按 HTTP 状态码+渠道 errcode/ok 判定真成功，key 错不再假报。配置含密钥，持久保存权限600，面板不回显密钥。只绑 LAN 18085，必须设令牌。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "npc",
+        "alias": "NPC 客户端",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "NPS 客户端：连接 NPS 服务端做内网穿透，填服务端地址与 vkey 后启动。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：服务端主机/桥接端口拆分、vkey、连接类型下拉，高级 key=value 文本双向同步；保存严格校验、配置转义落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "NPS 客户端 npc（ehang-io/nps 官方二进制 0.26.10）：连接 NPS 服务端做内网穿透，隧道规则在 NPS 服务端 Web 管理页配置。填服务端地址（IP:桥接端口，默认 8024）和客户端 vkey 后启动。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "nps",
+        "alias": "NPS 服务端",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "NPS 服务端：Web 管理 18080、桥接 8024。启动前务必改管理密码与 public_vkey。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：Web/桥接端口、桥接类型 tcp/kcp 下拉、用户名/密码/public_vkey，高级文本双向同步；端口范围/互斥与字符校验，错误不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "NPS 服务端（ehang-io/nps 官方二进制 0.26.10）：内网穿透服务端，Web 管理默认 18080、npc 桥接默认 8024。HTTP/HTTPS 域名代理端口默认关闭避免与爱快 80/443 冲突，需要时改配置文本。启动前务必设置 Web 管理密码和 public_vkey，服务端端口会监听所有网卡，注意防火墙放行范围。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "openclash",
+        "alias": "OpenClash",
+        "manufacturer": "rrall",
+        "version": "1.2.7",
+        "type": "external",
+        "description": "OpenClash 形态（mihomo）：混合 7890、面板 9090/ui，透明代理 TPROXY 默认关。安装需联网。",
+        "releasenotes": "1.2.7：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：混合/面板端口、模式、allow-lan、secret、透明代理开关+端口表单，与 YAML 高级文本双向同步；保存校验不过不落盘。面板 UI 三选一下拉保留。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "OpenClash 形态：mihomo 核心（官方静态 1.19.36）+ 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY（7893），默认关；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，请先在测试机验证。混合端口 7890，面板 9090/ui 内置 zashboard/MetaCubeXD/yacd-meta 三选一（默认 zashboard，管理页下拉切换，重启生效）。配置 YAML，保存自动校验。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 25MB并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "openp2p",
+        "alias": "OpenP2P",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "OpenP2P：P2P 内网穿透，填节点名与 Token 后启动，共享带宽默认 0。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真机测试修复：启动子 shell 加 exec，pid 文件即守护进程本身，stop 可靠。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：节点名长度校验、Token、共享带宽预设下拉+数值，高级文本双向同步；保存严格校验。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "OpenP2P（openp2p-cn 官方二进制 3.25.11）：P2P 内网穿透，无需公网 IP。在 console.openp2p.cn 注册拿 Token，填唯一节点名和 Token 后启动，应用映射在控制台配置。共享带宽默认 0（不共享、仅私有网络）；改大于 0 会加入共享网络提供转发带宽。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "passwall",
+        "alias": "PassWall分流",
+        "manufacturer": "rrall",
+        "version": "1.2.1",
+        "type": "external",
+        "description": "PassWall 分流（sing-box 表单版）：手动节点或 Sub-Store 订阅，混合 7894、面板 9094/ui。默认关。",
+        "releasenotes": "1.2.1：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。自定义规则在线编辑：页面 textarea 一行一条（DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6 + PROXY/DIRECT/REJECT），后端校验，手动模式注入 route.rules 头部、订阅模式从原始订阅副本重新生成注入（PROXY/DIRECT 对应出站 tag proxy/direct）。 规则集成：手动节点模式注入 srs rule_set（AI/Telegram/流媒体走 proxy，国内/Apple/MS 直连，去广告可选 reject）。启动修复：核心缺失时启动自动下载/修复组件（镜像优先 sha256 校验）；启动失败原因写入日志（含 sing-box 校验输出）；启动等待改为轮询并快速判定进程退出。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "PassWall 形态分流（rrall 自研表单版，sing-box 核心 1.14.12，非 OpenWrt LuCI 版移植——爱快无 LuCI/UCI，原版无法直装）：手动节点表单（SS/VMess/VLESS/Trojan/Hysteria2/TUIC）或 Sub-Store sing-box 订阅链接，规则/全局/直连、国内域名直连、DNS 分流、透明代理 TPROXY/Redirect 默认关、访问控制 ACL（只代理指定内网 IP/网段）。分流规则预设下拉（MetaCubeX srs 主源默认/SagerNet 官方/不注入，去广告默认关，手动节点模式注入）。混合 7894、面板 9094/ui（zashboard）。默认关、默认不自启。【安装需联网】核心安装时下载约 31MB 并校验 sha256，镜像优先。务必设面板 secret，勿转发公网。新增在线自定义规则编辑（手动+订阅模式）。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "pppoe_scan",
+        "alias": "PPPoE Scan",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "PPPoE 扫描：探测接入集中器，点启动扫描一次约 10 秒，非常驻服务。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真机测试修复：爱快 pppoe-discovery（3.8p）无 -t 选项导致扫描直接报错，改用 timeout 15 包裹限时。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "PPPoE 扫描（自实现，用系统 pppoe-discovery）：在指定网卡发送 PADI 探测 PPPoE 接入集中器，结果显示在插件页日志。点启动即扫描一次（约10秒），不是常驻服务。不要在已拨号的 WAN 上频繁扫描。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "shellcrash",
+        "alias": "ShellCrash中心部署",
+        "manufacturer": "rrall",
+        "version": "1.2.3",
+        "type": "external",
+        "description": "ShellCrash 中心部署（mihomo）：全屋透明代理网关，混合 17890、面板 19999/ui。默认关。",
+        "releasenotes": "1.2.3：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。自定义规则在线编辑：页面 textarea 一行一条（DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6 + PROXY/DIRECT/REJECT），后端校验后注入 rules 头部（PROXY 自动换首个代理组，预设选不注入时仍生效，幂等可清空）。 规则集成：多家规则对比后默认 MetaCubeX mrs 主源，预设下拉+去广告开关，apply 时幂等注入 rule-providers/规则（AI/Telegram/流媒体走首个代理组，国内/Apple/MS 直连）。首版：表单配置（订阅密码框、Sub-Store 转换开关/端口/令牌/模板、透明代理模式、端口、模式、DNS、IPv6、secret 星号、自启），默认关；更新订阅经本地 Sub-Store 生成配置并 mihomo 校验后落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "ShellCrash 中心部署（rrall 自研表单版，mihomo 核心 1.19.36 + zashboard 面板）：本机做全屋透明代理网关，TPROXY/Redir/TUN 三选一默认关；订阅默认经本地 Sub-Store 插件下载链接（3001，支持新协议），也可直拉 clash 订阅。分流规则预设下拉（MetaCubeX 主源默认/DustinWin 国内优化/ACL4SSR/Loyalsoldier/不注入，去广告默认关，注入订阅规则头部）。混合 17890、面板 19999/ui、DNS 11053。默认关、默认不自启。【安装需联网】核心安装时下载约 25MB 并校验 sha256，镜像优先。勿把面板转发公网，建议设 secret。新增在线自定义规则编辑（rules 头部注入）。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "singbox",
+        "alias": "sing-box",
+        "manufacturer": "rrall",
+        "version": "1.1.8",
+        "type": "external",
+        "description": "sing-box 核心：混合 7891、面板 9091/ui，config.json 保存自动校验。安装需联网。",
+        "releasenotes": "1.1.8：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。大包拆分：核心二进制改安装时下载（局域网镜像优先、上游官方兜底、sha256 校验、失败回滚），ipk 本体降到 25MB 以下以便 Cloudflare Pages/jsDelivr 镜像分发；安装/升级需联网，国内直连上游可能较慢。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "sing-box 核心（SagerNet 官方静态二进制 1.14.12 musl 版，适配爱快 uClibc）：混合入站默认 7891（避开 clash 7890），Clash API 9091/ui 内置 zashboard/MetaCubeXD/yacd-meta 三选一（默认 zashboard，管理页下拉切换，重启生效）。config.json 文本编辑，保存时 sing-box check 校验；默认配置仅 direct 出站可直接启动。启动时把配置中 0.0.0.0 监听替换为 LAN 地址（只绑 LAN），务必设 Clash API secret 且勿把端口转发到公网。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 31MB并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "smartdns",
+        "alias": "SmartDNS",
+        "manufacturer": "rrall",
+        "version": "1.1.4",
+        "type": "external",
+        "description": "SmartDNS：本地 DNS 加速/分流，监听 LAN 6053，配置在插件页编辑。",
+        "releasenotes": "1.1.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "SmartDNS（官方二进制 Release48.5，自带 musl 运行时）：本地 DNS 加速/分流，默认监听 LAN 6053（避开爱快 53 端口），配置文本在插件页编辑。把客户端或爱快上游 DNS 指向 LAN地址:6053 使用。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "socat",
+        "alias": "端口转发",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "TCP 端口转发：监听 LAN 端口转发到目标，支持 IPv6 目标。默认不启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "TCP 端口转发（用爱快系统自带 socat 实现）：监听 LAN 端口（默认 18080，与 nps Web 同口、同装改一个）转发到目标，目标可填 IPv6 地址实现 IPv6 转发。只绑 LAN、不监听 WAN，默认不启动。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "socks5",
+        "alias": "SK5代理",
+        "manufacturer": "rrall",
+        "version": "1.0.7",
+        "type": "external",
+        "description": "SOCKS5 代理服务：1080 只绑 LAN，必须设用户名密码。默认不启动。",
+        "releasenotes": "1.0.7：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "SOCKS5 代理服务（go-gost 官方静态二进制 3.3.3 实现）：只绑 LAN 1080、必须设用户名密码、默认不启动。注：原 SK5分流的策略分流请用爱快自带流控/分流配合，本插件只提供 SOCKS5 服务端。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "speedtest",
+        "alias": "定时测速",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "定时测速记录：下载测速 + ping，结果记 CSV。注意测速消耗流量。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：间隔下拉、测速目标预设/自定义 URL；保留高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "定时测速（自实现）：守护循环按间隔下载测速文件测速并 ping，结果记 CSV（持久目录 speedtest.csv）。注意每次测速消耗与测速文件等量的流量（默认 10MB/次），流量计费宽带慎开或调大间隔。启动后立即测一次。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "substore",
+        "alias": "Sub-Store订阅管理",
+        "manufacturer": "rrall",
+        "version": "1.0.3",
+        "type": "external",
+        "description": "Sub-Store 订阅管理：多订阅合并/过滤/转换，支持新协议，3001 只绑 LAN。默认关。",
+        "releasenotes": "1.0.3：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真修复 Node 启动：根因不是文件缺失，而是爱快 uClibc 无 musl 解释器 /lib/ld-musl-x86_64.so.1，musl 版 Node 执行报 No such file。ipk 内置 Alpine musl loader+libstdc++/libgcc，改用 loader 启动 Node。另修合并模式端口：实际监听改为表单端口（原误监听 3000）。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Sub-Store 订阅管理（官方后端 2.46.2 + 前端 2.35.1 + Node 22 musl）：替代久未更新的 SubConverter，支持 VLESS/Hysteria2/TUIC/AnyTLS 等新协议，多订阅合并/过滤/转换。默认 3001 合并端口，只绑 LAN，后端路径令牌必填（星号显示）。默认关、默认不自启。【安装需联网】Node+后端+前端安装时下载约 60MB 并校验 sha256，镜像优先。勿转发公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "syslog",
+        "alias": "日志推送",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "日志推送：系统日志实时以 UDP 推送到接收服务器。默认不启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）；默认推送目标改为空（原写死个人局域网 IP），需填接收端地址:端口保存后启动；默认推送目标改为空。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "日志推送（自实现）：把系统日志 /var/log/messages 实时以 UDP 推送到接收服务器（目标填接收端地址:端口，默认目标端口 514）。默认不启动；日志可能含内网地址，接收端注意保管。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "tailcat",
+        "alias": "Tailcat",
+        "manufacturer": "rrall",
+        "version": "1.0.6",
+        "type": "external",
+        "description": "Tailcat：无账号 WireGuard 隧道，暴露本地端口，地址即凭证。默认不启动。",
+        "releasenotes": "1.0.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：本地端口数值+常用端口预设下拉，高级文本双向同步；端口范围校验，错误不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Tailcat（Tailscale 官方二进制 0.8.0）：无账号的 WireGuard 加密隧道，把本地端口暴露给持有 tailcat 地址的人。默认不启动；启动后地址写在日志里（插件页可看），地址即凭证、切勿外泄。依赖公共 DERP 中继。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "tailscale",
+        "alias": "Tailscale",
+        "manufacturer": "rrall",
+        "version": "1.1.6",
+        "type": "external",
+        "description": "Tailscale 组网：填 Auth Key 启动自动登录，UDP 41641。安装需联网下载核心。",
+        "releasenotes": "1.1.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：UDP 端口、Auth Key（可清空）、设备名、接受路由/DNS 开关，高级文本双向同步；开关在每次启动时 tailscale up 应用。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Tailscale（官方静态二进制 1.106.6）：WireGuard 组网，TUN 接口 tailscale0，UDP 端口默认 41641。填 Auth Key 保存后启动自动登录（状态持久保存，之后可清空 Auth Key）；不填则需 SSH 进去手动 tailscale up。默认不接受路由、不做出口节点，避免与爱快路由冲突。【安装需联网】核心二进制不在插件包内（包体已拆小以便 CDN 镜像分发），安装/升级时自动下载上游官方文件约 40MB并校验 sha256：优先局域网镜像缓存，没有则直连上游，国内直连可能较慢甚至超时，失败会报错且不留残文件，检查网络后重新安装即可。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "traffic",
+        "alias": "流量统计",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "流量统计：接口流量与在线 IP 采样记 CSV，无监听端口。默认不启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：采样间隔下拉、统计目标接口选择（守护按目标接口过滤）；保留高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "流量统计（自实现）：守护循环采样 /proc/net/dev 接口流量与邻居表在线 IP、conntrack 连接数，记 CSV（持久目录 traffic.csv），无监听端口、默认不启动。局限：只有接口级总量和在线 IP，不是按域名/应用统计；重启后计数器清零，增量以采样差值为准。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "ttyd",
+        "alias": "Ttyd终端",
+        "manufacturer": "rrall",
+        "version": "1.0.7",
+        "type": "external",
+        "description": "网页终端：浏览器打开 root ash，7681 只绑 LAN，必须设访问密码。",
+        "releasenotes": "1.0.7：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。工具栏可左右滑动（pan-x+滑动不误触），加⏎回车/重连按钮，断连点回车重连。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "Ttyd 网页终端（官方静态二进制 1.7.7）：浏览器里打开 root ash。只绑 LAN 地址、必须设访问密码，不监听 0.0.0.0。默认端口 7681。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "upslink",
+        "alias": "UPS联动",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "UPS 联动：探测 UPS 状态并显示，断电动作默认全关。18083 只绑 LAN 必须设令牌。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "UPS 联动（自实现）：探测 UPSMonitor/NUT 状态并在面板/管理页显示。接口假设：MODE=nut 走 NUT upsd 协议（TCP 3493，LIST UPS / GET VAR，无账号时部分 upsd 可能拒绝）；MODE=http 走 GET http://HOST:UPS_PORT+HTTP_PATH 并按 OL/OB/市电/电池供电等关键字判断——UPSMonitor 无公开文档化 API，HTTP_PATH 需按实际抓包/页面接口填写，未验证前状态可能为未知。断电动作（停插件/发通知）默认全关，开启前务必先手动探测确认状态判断正确。只绑 LAN 18083，必须设令牌，不要转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "upsnap",
+        "alias": "UpSnap唤醒",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "UpSnap 网络唤醒：8090 只绑 LAN，数据持久保存。勿转发公网。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真机测试修复：启动子 shell 加 exec，pid 文件即守护进程本身，stop 可靠。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "UpSnap 网络唤醒 Web 应用（官方二进制 5.7.7）：只绑 LAN，默认 8090，数据持久保存。首次打开按向导创建管理员；不要把端口转发到公网。网络扫描依赖 nmap，爱快无 nmap 时扫描功能不可用，手动添加设备唤醒不受影响。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "vidblock",
+        "alias": "视频拦截",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "视频域名拦截：每行一个域名，启动时解析 IP 并丢弃转发流量。默认不启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。表单化：域名表格增删、预设分类一键加入；保留高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "视频域名拦截（自实现）：下方每行填一个要拦截的域名，启动时解析为 IP 并用 iptables 丢弃转发流量，停止时清除。无监听端口、默认不启动。基于 IP 拦截，域名 IP 变化需重启插件刷新；CDN 共享 IP 可能误伤。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "vlmcsd",
+        "alias": "Win激活",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "KMS 服务：监听 1688，仅供自有设备测试/学习。默认不启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。描述完善：补默认端口/默认不启动/安全提示（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源第四批。默认不自动启动，配置持久保存。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "vlmcsd KMS 服务（官方静态二进制 svn1113）：默认监听 1688、默认不启动。仅供自有设备测试/学习，请勿对外提供服务、勿转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "vnt",
+        "alias": "VNT 客户端",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "VNT 客户端：虚拟局域网组网，需 TUN，填服务器/网络编号/密码后启动。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：启动子 shell 加 exec：原 PID 为 bash 子 shell、cmdline 不含 vnt2_cli，start 误报失败且 stop 杀不掉进程留孤儿。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：协议下拉、服务器主机/端口拆分、网络编号、密码、设备名，高级文本双向同步；保存严格校验。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "VNT 客户端 vnt2（vnt-dev 官方 musl 静态二进制 2.0.13）：虚拟局域网组网，需 TUN。填服务器地址（如 tcp://服务器:29872）、网络编号和加密密码后启动；相同网络编号的设备在同一虚拟网段。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "vnts",
+        "alias": "VNTS 服务端",
+        "manufacturer": "rrall",
+        "version": "1.1.5",
+        "type": "external",
+        "description": "VNTS 服务端：组网中继/协调，服务 29872、Web 管理 29871。务必改管理密码。",
+        "releasenotes": "1.1.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。真机测试修复：启动子 shell 加 exec，pid 文件即守护进程本身（此前 is_running 误报启动失败、stop 杀不到子进程留孤儿占端口）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.1.0：管理页表单化（下拉/输入/开关/表格），保留高级文本模式且双向同步；保存时前后端校验（端口范围/必填/格式），校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "VNTS 服务端 vnts2（vnt-dev 官方 musl 静态二进制 2.0.9）：VNT 组网中继/协调服务端，默认服务端口 29872（TCP/QUIC/WSS）、Web 管理 29871。配置为 TOML 文本，启动前务必改 Web 管理密码；服务端端口监听所有网卡，注意防火墙。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "wanselect",
+        "alias": "多WAN选线",
+        "manufacturer": "rrall",
+        "version": "1.0.4",
+        "type": "external",
+        "description": "多WAN测速选线：逐线测速记 CSV，自动切换默认路由默认关。18087 必须设令牌。",
+        "releasenotes": "1.0.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。首版：rrall 自有插件源自实现插件。默认不自动启动，配置持久保存（权限600），面板只绑 LAN 需令牌。管理页表单化：关键字段表单（下拉/开关/输入/表格）+高级文本同步，保存校验失败不落盘。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "多WAN测速选线（自实现）：逐线 ping + 下载测速，结果写 CSV（持久目录 wanselect.csv）并显示最优线。自动切换默认路由默认关——开启后测速完成会 ip route replace 改默认路由，可能与爱快策略路由冲突甚至断网，开启前务必确认接口名与网关，面板/管理页可恢复切换前路由。测速消耗流量。只绑 LAN 18087，必须设令牌。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "wireguard",
+        "alias": "WireGuard",
+        "manufacturer": "rrall",
+        "version": "1.0.6",
+        "type": "external",
+        "description": "WireGuard 服务端+客户端：表单配置、peer 二维码/公钥导入、一键自测。默认关不自启。",
+        "releasenotes": "1.0.6：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。1.0.5：修复删除最后一个 peer 时 peers.conf 未更新（grep -v 无输出返回 1 导致 mv 不执行，真机实测发现）；删除 peer 时同步清理其二维码客户端配置（含私钥）。1.0.4：自测探针全部 timeout 硬限时（wget 无界重试曾阻塞安装自检约7分钟，已移除 wget）；同机出网可能被 rp_filter 丢弃而误报，NAT 检测增加规则校验兜底（nat=rules_only，真实外部 peer 出网已真机验证）。1.0.3：自测 NAT 检测改 IP 字面量多法（隧道 ping 223.5.5.5/wget/curl，免 DNS 依赖；真机实测真实 peer NAT 出网正常，原自测 curl --interface 在路由器上误报）。1.0.2：新增一键自测（管理页按钮+安装/升级自动自检一次，结果写插件日志，临时 peer/wg1 自动清理并恢复原运行状态）；新增 peer 公钥导入（客户端私钥不离开客户端）。1.0.1：管理页手机适配。首版：服务端/客户端双模式、peer 增删、二维码、密钥重生成。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "WireGuard 服务端+客户端（官方企业版功能的自研替代）：表单配置、密钥自动生成、peer 管理（二维码扫码导入/公钥导入）、NAT 转发可选、一键自测（临时 peer 握手+隧道 ping+NAT 出网，自动清理恢复）。优先内核模块，无模块自动用 wireguard-go 用户态。默认关闭、不自启；服务端需在主路由放行/转发 UDP 端口（默认 51820）。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "wol",
+        "alias": "网络唤醒",
+        "manufacturer": "rrall",
+        "version": "1.2.4",
+        "type": "external",
+        "description": "网络唤醒：18081 只绑 LAN 必须设令牌，逐台/全部唤醒，远程入口默认关。",
+        "releasenotes": "1.2.4：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：show 读取未保存的配置文件时不再往 stderr 报错（base64 重定向顺序，全新安装管理页加载更干净）。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。1.2.0：新增远程唤醒入口（表单配置、默认关）：企业微信机器人 webhook（接收端+结果推送+测试消息）与巴法云 MQTT（自实现 MQTT 3.1.1 守护，断线重连、保留消息不重复唤醒）；共享 lib 抽取，旧配置/旧缓存页保存不丢新字段。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "网络唤醒（自实现）：只绑 LAN 的小面板，默认 18081，必须设令牌。设备列表每行「名称 MAC 广播地址」；面板可逐台/全部唤醒，管理页「唤醒全部」不启动面板也能发包。远程入口默认关：企业微信机器人（webhook 接收端 POST /webhook 带令牌收指令、结果经群机器人 webhook 推回群）+ 巴法云 MQTT（私钥作 ClientID 连 bemfa.com:9501，主题收到 on/设备名唤醒，唤醒后云端状态置回 off）。借鉴 Sieeam 式远程唤醒思路，未抄代码。不要把端口转发到公网。",
+        "upgradetype": "upgrade"
+    },
+    {
+        "name": "zerotier",
+        "alias": "ZeroTier",
+        "manufacturer": "rrall",
+        "version": "1.0.5",
+        "type": "external",
+        "description": "ZeroTier 组网：填 Network ID 启动自动加入，UDP 9993，需在 Central 授权。",
+        "releasenotes": "1.0.5：说明改短：市场只显示一句话短说明，长文移入详情说明折叠展开，版本日志折叠展开（无功能变更）。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。批量真机/模拟测试修复：修复启动命令：home 改位置参数（-D 仅 CLI 模式可用，原写法打印 help 直接退出、插件无法启动），去掉 -d fork 使 PID 有效，加 -U 跳过降权。管理页 UI 统一美化：卡片/间距/按钮/表单对齐，深色模式跟随系统，窄屏防溢出（无功能变更）。管理页表单化：UDP 端口、Network ID 回填显示且可清空，高级文本双向同步；16 位十六进制校验。",
+        "build": "202701021748",
+        "compatibility": [
+            "x86_64"
+        ],
+        "detail": "ZeroTier One（官方二进制 1.16.1，自带 glibc 库适配爱快 uClibc）：虚拟局域网组网，UDP 端口默认 9993。填 Network ID 保存后启动自动加入（节点身份持久保存，需在 ZeroTier Central 授权）；TAP 接口由 zerotier 创建。",
+        "upgradetype": "upgrade"
+    }
+]

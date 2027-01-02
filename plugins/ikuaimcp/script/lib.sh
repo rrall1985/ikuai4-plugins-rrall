@@ -6,7 +6,9 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.4.8"
+# version follows metadata.json so metadata-only bumps never lag /status
+IKUAIMCP_VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${PLUGIN_DIR:-/nonexistent}/html/metadata.json" 2>/dev/null | head -1)
+[ -n "$IKUAIMCP_VERSION" ] || IKUAIMCP_VERSION="1.4.10"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)

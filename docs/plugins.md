@@ -1,4 +1,4 @@
-# 插件清单（56 个）
+# 插件清单（58 个）
 
 按发布批次分组，类别、默认端口与注意事项整理自各插件 `plugins/*/html/metadata.json`。通用规则：多数插件默认不自动启动，先填配置保存再启动；只绑 LAN 的管理端口不要转发到公网；服务端类插件监听所有网卡，务必改默认密码/令牌。安装源见[使用文档](README.md)。
 
@@ -32,7 +32,7 @@
 |---|---|---|---|
 | tailscale（Tailscale） | 组网 | UDP 41641 | WireGuard 组网 1.106.6，TUN 接口 tailscale0。填 Auth Key 启动自动登录（状态持久，之后可清空 Key）；不填需 SSH 手动 `tailscale up`。默认不接受路由、不做出口节点 |
 | zerotier（ZeroTier） | 组网 | UDP 9993 | 虚拟局域网 1.16.1（自带 glibc 库）。填 Network ID 自动加入，节点身份持久，需在 ZeroTier Central 授权 |
-| wireguard（WireGuard） | 组网 | UDP 51820 | 服务端+客户端双模式，密钥自动生成、peer 增删、客户端二维码、NAT 可选，默认关不自启；无内核模块自动 wireguard-go |
+| wireguard（WireGuard） | 组网 | UDP 51820 | 服务端+客户端双模式，密钥自动生成、peer 增删（二维码扫码/公钥导入）、NAT 可选、一键自测（安装时自动自检），默认关不自启；无内核模块自动 wireguard-go；2027-01-01 真机握手/NAT/二维码实测通过 |
 | easytier（EasyTier） | 组网 | 11010（tcp/udp）、15888（RPC，仅本机） | 去中心化组网 2.7.2，TOML 配置；默认示例含公共节点，务必改 network_name/secret |
 | openclash（OpenClash） | 代理 | 7890（混合）、9090（面板）、7893（TPROXY） | mihomo 1.19.36 + 可选透明代理。爱快无 nftables，透明代理用 iptables legacy TPROXY，**默认关**；开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突，先在测试机验证。面板 `http://LAN地址:9090/ui`（内置 zashboard/MetaCubeXD/yacd-meta 三选一） |
 
@@ -61,7 +61,8 @@
 | wol（网络唤醒） | 网络唤醒 | 18081（LAN） | 自实现唤醒面板，必须设令牌；设备列表每行「名称 MAC 广播地址」，可逐台/全部唤醒。远程入口默认关：企业微信机器人（`POST /webhook?token=` 收 `{"content":"唤醒 设备名"}`，结果经群机器人 webhook 推回群；群机器人本身只能发不能收，公网调用须自行反代防护）+ 巴法云 MQTT（私钥作 ClientID 连 bemfa.com:9501 明文，主题 on/设备名唤醒、off 忽略、唤醒后 `/up` 置回 off，保留消息不重复唤醒）。勿直接转发端口到公网 |
 | speedtest（定时测速） | 监控 | 无 | 按间隔下载测速文件+ping，结果记 CSV。每次消耗与测速文件等量流量（默认 10MB/次），计费宽带慎开或调大间隔 |
 | traffic（流量统计） | 监控 | 无 | 采样接口流量/在线 IP/连接数记 CSV。局限：只有接口级总量，不是按域名/应用统计；重启后计数器清零 |
-| subconverter（订阅转换） | 代理辅助 | 25500（LAN） | 订阅转换 0.9.0，pref.toml 在插件页编辑，listen/port 由插件强制为 LAN 地址与所设端口；可选访问令牌开启 api_mode，勿转发公网 |
+| substore（订阅转换） | 代理辅助 | 25500（LAN） | 订阅转换 0.9.0，pref.toml 在插件页编辑，listen/port 由插件强制为 LAN 地址与所设端口；可选访问令牌开启 api_mode，勿转发公网 |
+| shellcrash（ShellCrash 中心部署） | 代理 | 17890（混合）、19999（面板）、17893（透明） | 自研表单版中心部署：TPROXY/Redir/TUN 默认关，订阅默认经本地 substore 25500 转 clash 全配置，默认不自启 |
 | acme（ACME证书） | 证书 | 无常驻端口 | lego 5.10.3 签发/续期：DNS-01（支持泛域名，需 DNS 服务商 Token）或 HTTP-01（需公网 80 可达）。点启动执行一次，非守护进程；证书存持久目录，**卸载会删证书，先备份** |
 | alist（AList网盘） | 网盘 | 5244（LAN） | 网盘聚合 3.70.0，包体约 45MB（jsDelivr 源可能拉不动，换主源/镜像）。首次启动 admin 初始密码在插件日志，登录后立即改，勿转发公网 |
 | dockerpanel（Docker面板） | 容器 | 18082（LAN） | 自实现简易面板，必须设令牌；可启停/重启容器，拿到令牌≈可控制宿主机服务，切勿转发公网、令牌勿外泄 |

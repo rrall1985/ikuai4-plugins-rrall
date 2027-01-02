@@ -1,0 +1,35 @@
+{
+    "downloads": [
+        {
+            "url": "https://unofficial-builds.nodejs.org/download/release/v22.14.0/node-v22.14.0-linux-x64-musl.tar.gz",
+            "sha256": "6b50f327fd5053b5e4ba67de4bf93aa23653d8a9de39bd6f905f839069c7933d",
+            "install_time": true,
+            "members": [
+                {
+                    "member": "node-v22.14.0-linux-x64-musl/bin/node",
+                    "dest": "bin/node"
+                }
+            ],
+            "version": "22.14.0-musl",
+            "note": "Node.js unofficial musl build, sha256 verified."
+        },
+        {
+            "url": "https://github.com/sub-store-org/Sub-Store/releases/download/2.46.2/sub-store.bundle.js",
+            "sha256": "abb845a7f78141a565dc8dbce3c0de53441164d818af6a2307d82555083a4ed8",
+            "install_time": true,
+            "dest": "bin/sub-store.bundle.js",
+            "version": "2.46.2",
+            "note": "Official Sub-Store backend bundle."
+        },
+        {
+            "url": "https://github.com/sub-store-org/Sub-Store-Front-End/releases/download/2.35.1/dist.zip",
+            "sha256": "da0ed729a1d5135637f4b87b5eda152e0efdca92b7846dfa737944ed2aa6aef1",
+            "archive": "zip",
+            "extract_all": true,
+            "strip_prefix": "dist/",
+            "dest": "frontend",
+            "version": "2.35.1",
+            "note": "Official Sub-Store frontend dist."
+        }
+    ]
+}

@@ -2,6 +2,55 @@
 
 本源插件与文档的变更记录。插件版本以各插件 `metadata.json` 的 version/build 为准。
 
+## 2027-01-02
+
+### ShellCrash 中心部署 1.0.0 + substore 1.0.4 集成
+
+- 新增 substore（第 58 个插件）：官方后端 2.46.2+前端 2.35.1+Node musl，替代 SubConverter（正式版停 2024、不支持新协议），默认 3001 只绑 LAN、后端路径令牌必填、默认关不自启；ShellCrash 订阅改填 Sub-Store 下载链接。
+- 新增 shellcrash（第 57 个插件）：rrall 自研表单版中心部署（非 juewuy/ShellCrash 脚本移植，mihomo 1.19.36 核心 + zashboard），混合 17890、面板 19999/ui、DNS 11053；透明代理 TPROXY/Redir/TUN 下拉默认关，默认不自启。
+- substore 集成：订阅默认经本地 substore 插件 25500（tindy2013/substore 0.9.0）`/sub?target=clash` 转全配置，ACL 模板下拉、令牌星号；也可关转换直拉 clash 订阅。更新订阅 mihomo 校验后才落盘。
+- 本地验证：tests/shellcrash-test.sh（表单校验/模板拒绝/假 substore 拉取+apply_form+mihomo -t）ALL-OK；build ipk shellcrash 2.9MB、substore 3.6MB。
+
+## 2027-01-01
+
+### WireGuard 真机实测 + ikuaimcp plugin_call 1.4.5 / wireguard 1.0.5
+
+- ikuaimcp 1.4.5：新增写工具 plugin_start、plugin_call（工具总数 28）。plugin_call 调插件后端动作（与管理页 /Action/call 同函数），param 扁平对象键值白名单校验、env+stdin+$2 三路传参、审计只记 name+action、拒绝 ikuaimcp 自身与启停类动作。此前 MCP 无法调 wireguard show/add_peer，实测被卡。
+- wireguard 1.0.2→1.0.5：一键自测（临时 peer+wg1 握手/隧道 ping/NAT，自动清理恢复原状态；安装/升级自动自检一次写日志）、peer 公钥导入（私钥不离开客户端）；1.0.4 自测探针 timeout 硬限时（wget 无界重试曾阻塞安装自检约 7 分钟，已移除）、同机出网 rp_filter 误报时 NAT 规则校验兜底（nat=rules_only）；1.0.5 修删除最后一个 peer 时 peers.conf 未更新（grep -v 无输出返回 1）、删 peer 同步清理其二维码配置。
+- 生产实测（fix33，192.168.2.11）：内核 wireguard 模块可用（wg0 10.66.66.1/24、UDP 51820、NAT MASQUERADE+FORWARD 规则，无 wireguard-go 回退）；飞牛隔离 netns+slirp+wireguard-go 客户端经 LAN endpoint 握手成功、ping 隧道网关 3/3 约 1.4ms、NAT 出网 HTTP 1.1.1.1 301 与 DNS 223.5.5.5 应答均经隧道；二维码配置（add_peer 生成）字段正确、插件内嵌 qrcode 库编码后 jsQR 解码与原配置逐字一致、该配置真机握手成功。测完删测试 peer、停服务端恢复默认关不自启，51820/wg0/规则无残留。镜像已同步 ikuaimcp 1.4.5 + wireguard 1.0.5 并装生产；GitHub 推送待 rrall 批准。
+- 已知小问题：plugin_list 以 pid 文件判 running，内核模式 wireguard 无进程会误报 running=false（show 接口为准）。
+
+### 插件长跑监控：ikuaimcp plugin_health 1.4.4 + 飞牛侧巡检脚本（build 202701010820）
+
+- ikuaimcp 1.4.3/1.4.4：新增只读工具 plugin_health（工具总数 26）——已装插件逐个报 pid 文件进程及子进程存活、RSS/CPU ticks/fd/线程、主进程年龄、按 pid 归属监听端口、日志大小/年龄/尾部错误行计数与末条错误（截断脱敏）、观测重启计数（两次巡检间 pid 集变化计数，boot_id 变化自动重置基线，状态存自身配置目录 plugin-health.state 600）、异常标记 autostart_not_running/pidfile_dead/stale_pidfile/log_errors/high_rss/high_fds/log_huge/restarted_observed/young_pid；参数 plugin/log_lines/err_warn/rss_warn_mb。1.4.4 修真机发现的 netstat PID/program 端口归属解析与瞬时子进程误报 young_pid。
+- 新增 tools/plugin-longrun-check.py：飞牛/LAN 侧定时巡检（MCP token 只读 env IKUAIMCP_TOKEN，不落盘不打印），优先 plugin_health、旧版 ikuaimcp 自动回退 plugin_list+log_tail；告警接口 ALERT_WEBHOOK（JSON）/BARK_URL/WECOM_WEBHOOK（env 配置），状态文件去重（只推新增异常/恢复，重启增量一次性告警），另报 running_not_autostart；退出码 0 无异常/1 有异常/2 不可达，--self-test 覆盖去重逻辑。
+- 生产落地（fix33，未重启路由器/其他插件）：镜像注入 ikuaimcp 1.4.4 ipk 并只更新其 plugins.json 条目（version.json 保持 fix33，旧 plugins.json 备份 plugins.json.bak-longrun），plugin_update dry_run 校验后自更新 1.4.2→1.4.4 成功，tools/list=26、plugin_health 真机返回端口归属正确（ikuaimcp 18088/lucky 28081/ttyd 7681）；巡检脚本已放飞牛 ~/ikuai-longrun/ 并实跑两轮（状态文件 600，去重生效）。cron 定时与告警渠道待 rrall 把 token/渠道写进飞牛 600 env 文件后启用（脚本头有 cron 示例），或等 notify 填渠道后由 notify 守护关注常驻插件。
+- 首轮巡检异常（2027-01-01 08:0x）：ipv6multi log_errors（尾 200 行错误类 93 行，radvd 与 fe80::20c:29ff:fe7d:11bb 双 RA 参数不一致持续刷日志，日志已 1.37MB；观测重启计数 2、主进程年龄曾只有数秒，守护在反复重启）；lucky log_errors（防火墙状态同步失败 iptables INPUT jump verification failed，07:50 仍在重试；RSS 约 286MB/21 线程/fd 65 偏高需观察增长）；backup 运行中但未开自启（重启即丢）且日志有 NFS 挂载失败 1 条。系统本身健康：load 约 0.48、内存 7.2%、uptime 约 50 分钟。
+- 本地验证：tests/ikuaimcp-test.sh ALL PASS（工具数断言更新 24→26，新增 plugin_health 三项检查）；plugin-longrun-check.py --self-test OK。
+
+### notify 1.3.0 / backup 1.3.2 完善（build 202701010758/0813）
+
+- notify 1.3.0：推送/测试发送按 HTTP 状态码+响应体 errcode/ok/code 判定真成功（key 错不再假报，日志带 http 码不落响应体）；未填渠道时管理页待配置引导（Bark/企微/TG 各填什么）+状态文件提示+拒绝启动并说明；未保存修改时测试/启动先拦；校验收紧（企微官方 qyapi 地址、Bark 无 ? 参数、TG token ≥20 位、双探测目标不能相同、WATCH_PLUGINS 无空项、PING_GW yes/no）。
+- backup 1.2.0：新装默认种子即飞牛 NFS 异地（/mnt/ikuai-backup + 192.168.2.3:/fs/1000/nfs/data1/ikuai-backup、保留 14 份、校验开，自启默认关待首次验证）；飞牛预设一键填、未配目标预填、测试目标按钮（daemon check：挂载+写探针+已有份数+剩余空间不打包）、恢复说明（sha256 校验/先另备份/解包覆盖/重启确认）、保留策略说明；立即备份/测试/启动前校验配置与并发锁；备份包+sha256 权限 600；尾斜杠归一、挂载点禁系统目录、保留钳制 1-365。
+- 本地验证：tests/notify-backup-test.sh ALL PASS（新增 mock curl HTTP400/errcode 不假报、channel_count、backup check 不打包/尾斜杠）；set_config/validate_list 校验矩阵全过；两页 JS node --check 通过。
+- 生产实测修正：backup 1.2.0/1.2.1 装生产后 NFS 首挂失败，日志确诊爱快内核无 NFS 客户端（/proc/filesystems 无 nfs、mount No such device）；1.3.0 改 HTTP PUT 上传为默认（飞牛接收端 tools/ikuai-backup-receiver.py 只收路由器 IP/只 PUT/白名单/600/保留14），旧 NFS 默认种子自动迁移。接收端本地实测：探针 200、PUT 201 落盘 600、坏文件名 400、GET 405。
+- 生产验证：notify 1.3.0/backup 1.3.2 经 MCP 直推装生产（镜像合并两条目，version.json 保持 fix33）；backup 守护运行中，2027-01-01 08:08 首次异地备份成功落飞牛 /vol1/ikuai-backup/（15.7MB、492 条目、600、sha256 OK；接收目录特意放在 NFS 导出外）。途中修复残留备份锁挡后续备份（1.3.1/1.3.2）。notify 未填渠道/令牌拒绝启动已实测，待 rrall 填渠道+令牌→测试→启动+自启；backup 自启待 rrall 打开。镜像每小时从 GitHub gh-pages 同步，未推送前本地合并会被覆盖，须尽快推送本批。
+
+### 新项目批1：bypass_sync / halink（首版 1.0.0，build 202612312359）+ hy2scale 评估
+
+- 新增 bypass_sync（第 55 个）：分流规则同步自实现（思路参考 joyanhui/ikuai-bypass，未抄其 AGPL 代码）。IP(CIDR)/域名双源表单配置，下载校验去重分片；默认不启动、默认 dry-run 只生成预览 payload 不写路由器；MODE=apply 填管理员账号后经本机 /Action/login+/Action/call 同步 custom_isp/stream_domain，只删改备注 rrall_bypass_ 标记的自有规则，写前备份、写后回读，任一源失败整轮中止保留旧规则。
+- 新增 halink（第 56 个）：Home Assistant 接入自实现（只读）。MQTT Discovery 自动建 11 个实体（CPU/内存/负载/运行时长/在线终端/连接数/WAN 速率与累计/WAN 在线，保留消息+遗嘱离线）+ 只绑 LAN 18089 的 /state JSON 供 HA RESTful sensor；默认不启动、MQTT 默认关、必须设令牌，明文 MQTT 暂不支持 TLS。
+- hy2scale 评估结论：不打包进本源、不装生产（上游已有 iKuai v4 ipkg；GPL-3.0、默认 admin/admin、自升级、透明捕获改路由，与现有 wireguard/socks5/clash/singbox/tailscale 重叠；要试只在测试机用上游 ipkg）。详见 docs/新项目批1-bypass-HA-hy2scale.md。
+- 本地验证：bash tests/bypass-halink-test.sh 20/20（mock 爱快 API dry-run/apply/失败保留、mock MQTT broker、REST 鉴权）；框架模拟装/启/停/卸通过；build.py 打包 ipk 约 18KB/17KB。未真机验证：生产/测试机安装、真实 HA 实体、真实爱快 apply 写规则（首次先 dry-run、测试机 apply）。
+
+### 新项目批3：awesun 评估 / 图标描述完善 / patch 同步审计 / 生产巡检（build 202701010800）
+
+- awesun 向日葵评估：不打包、不装生产。图形版依赖桌面爱快无桌面直接排除；命令行版 sunloginclientshell 虽可按 ddnstod 模式打包，但等于把 root shell 交给贝锐云（闭源不可审计），与已有 SSH/ttyd/Tailscale/ikuaimcp 四条可控通道重叠；要试只在测试机手动验证绑定持久化。详见 docs/新项目批3-awesun-图标描述-patch审计-巡检.md。
+- 图标/描述：新增 tools/audit-plugin-meta.py（56 图标齐全/方形≥128/无重复/b64 同步，--check errors=0）；13 个插件描述补默认端口/默认不启动/安全提示（extapi 1.0.4/socks5 1.0.4/socat 1.0.4/syslog 1.0.4/vlmcsd 1.0.4/guestqr 1.0.4/ddnstod 1.0.4/fakesip 1.0.5/tailcat 1.0.5/traffic 1.0.4/vidblock 1.0.4/fnoslink 1.0.4/logcenter 1.0.4，无功能变更）；docs/plugins.md 补漏记 13 个、计数统一 56（README 原 41/docs 原 54）。
+- 固件 patch 同步审计：新增 tools/audit-firmware-sync.py（只读，--mirror 对照 version.json/plugins.json 漂移；本地口径镜像已到 fix32，未连镜像实测）；docs/firmware.md 由空文件补齐两变体+五步同步链+当前口径。未打包新固件、未升生产。
+- 生产巡检：新增 tools/prod-health-check.py（只读端口+未授权 401+可选镜像检查，基线=2026-12-31 安全审计，退出码 0/1/2）；本地 mock 验证通过，未对生产实际运行。
+- 验证：audit-plugin-meta --check errors=0（WARN 23，含 ikuaimcp 描述 791 字待下次精简）；改动插件 12/13 本地打包成功（tailcat 上游 403 已知，CI 构建）；巡检脚本 mock 开/关/镜像/漂移判定正确。
+
 ## 2026-12-31
 
 ### 监控告警+异地备份+B云文档+安全审计（notify 1.2.0 / backup 1.1.0，build 202612312315）
@@ -80,7 +129,7 @@
 
 ### 第 5 批插件（首版 1.0.0）
 
-- ddnsgo（DDNS-GO 7.0.2，19876 只绑 LAN）、mosdns（5.3.4，DNS 6054）、subconverter（0.9.0，25500 只绑 LAN）、alist（3.70.0，5244 只绑 LAN，包体约 45MB）、acme（lego 5.10.3，DNS-01/HTTP-01 一次性签发）。
+- ddnsgo（DDNS-GO 7.0.2，19876 只绑 LAN）、mosdns（5.3.4，DNS 6054）、substore（0.9.0，25500 只绑 LAN）、alist（3.70.0，5244 只绑 LAN，包体约 45MB）、acme（lego 5.10.3，DNS-01/HTTP-01 一次性签发）。
 - 自实现：wol（18081 需令牌）、speedtest（定时测速记 CSV）、traffic（接口流量统计记 CSV）、dockerpanel（18082 需令牌）、backup（定时打包插件/爱快配置）。
 - 实验性：dae（2.1.3，官方需内核 5.17+，爱快 5.10 大概率跑不了）、honk（v0.1.0-beta.8，TC 需内核 6.12+，默认 TUN 示例）。均默认关、未真机验证。
 

@@ -206,23 +206,29 @@ new Vue({
   },
   mounted(){this.load();},
   methods:{
-    call(action,param,ok){
-      this.loading=true;
+    call(action,param,ok,silent){
+      if(!silent) this.loading=true;
+      var done=false, self=this;
+      var timer=setTimeout(function(){
+        if(done) return; done=true; self.loading=false;
+        self.$message.error('请求超时（30秒），请刷新页面查看状态/日志，勿重复点击');
+      },30000);
       AjaxPost('/Action/call',{func_name:'plugin_ipv6multi',action:action,param:param||{}},
-        r=>{this.loading=false;
+        r=>{if(done) return; done=true; clearTimeout(timer); this.loading=false;
             if(r.Result%10000==0){ok&&ok(r.Data||{});}
             else this.$message.error(r.ErrMsg||'操作失败');},
-        e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
+        e=>{if(done) return; done=true; clearTimeout(timer); this.loading=false;
+            this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     b64d(s){ return s?decodeURIComponent(escape(atob(s))):''; },
-    load(){this.call('show',{},d=>{
+    load(silent){this.call('show',{},d=>{
       this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.opt=d.opt||'';
       this.log_text=this.b64d(d.log_b64);
       if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
       this.ifaces=this.b64d(d.ifaces_b64).split('\n').filter(Boolean).map(l=>{
         var p=l.split('|'); return {name:p[0],kind:p[1],addr:p[2]||'-'};});
       this.parseText();
-    });},
+    },silent);},
     // text -> form; returns false on unparseable content
     parseText(){
       var f={mode:'balance',wans:[],lan:'lan1',primary:'',ra:'on',pd:'on',fw6:'on',fw6_allow:'',devices:[]};
@@ -320,7 +326,7 @@ new Vue({
       var p={port:this.port,autostart:this.autostart,opt:this.opt};
       p.config_b64=btoa(unescape(encodeURIComponent(this.config_text)));
       this.call('set_config',p,
-        ()=>{this.$message({message:'已保存',type:'success'});this.load();});
+        ()=>{this.$message({message:'已保存',type:'success'});this.load(true);});
     },
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
   }

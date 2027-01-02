@@ -11,6 +11,8 @@ RADVD_PID="$LOG_DIR/radvd.pid"
 TABLE_BASE=6100
 CHAIN="IPV6MULTI_RRALL"
 FW6_CHAIN="IPV6MULTI_FW6"
+# bounded xtables lock wait: a stuck lock holder must not hang save/show/daemon
+ip6t() { ip6tables -w 5 "$@"; }
 PD_DIR="$CONFIG_DIR/pd"
 
 cfg() { grep -E "^$1=" "$LIST" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r'; }
@@ -23,7 +25,7 @@ resolve_lan() {
 }
 
 # --- IPv6 stateful firewall (FW6, default on; missing key in old config = on) ---
-# Official ip6tables INPUT/FORWARD default ACCEPT with empty reject chains, so
+# Official ip6t INPUT/FORWARD default ACCEPT with empty reject chains, so
 # WAN could reach LAN global addresses directly. IPV6MULTI_FW6 is hooked at
 # position 1 of INPUT/FORWARD: trusted/return traffic RETURNs to the official
 # chains, new inbound from WAN-like interfaces is DROPped, everything else
@@ -65,17 +67,17 @@ parse_fw6_allow() {
     done
     IFS=$oldifs; set +f
 }
-fw6_chain_exists() { ip6tables -S "$FW6_CHAIN" >/dev/null 2>&1; }
+fw6_chain_exists() { ip6t -S "$FW6_CHAIN" >/dev/null 2>&1; }
 fw6_hook_first() { # $1=INPUT|FORWARD: jump present near top (official LUCKY jump may sit first, harmless: only ACCEPTs its port)
-    ip6tables -S "$1" 2>/dev/null | awk -v c="$1" -v ch="$FW6_CHAIN" '
+    ip6t -S "$1" 2>/dev/null | awk -v c="$1" -v ch="$FW6_CHAIN" '
         $1=="-A" && $2==c { n++; if ($3=="-j" && $4==ch) { found=(n<=3); exit } }
         END { exit(found?0:1) }'
 }
 fw6_unhook() {
     local c n=0
     for c in INPUT FORWARD; do
-        while ip6tables -C "$c" -j "$FW6_CHAIN" 2>/dev/null; do
-            ip6tables -D "$c" -j "$FW6_CHAIN" 2>/dev/null || break
+        while ip6t -C "$c" -j "$FW6_CHAIN" 2>/dev/null; do
+            ip6t -D "$c" -j "$FW6_CHAIN" 2>/dev/null || break
             n=$((n+1)); [ "$n" -gt 20 ] && break
         done
     done
@@ -83,37 +85,37 @@ fw6_unhook() {
 fw6_clear() {
     command -v ip6tables >/dev/null 2>&1 || return 0
     fw6_unhook
-    ip6tables -F "$FW6_CHAIN" 2>/dev/null
-    ip6tables -X "$FW6_CHAIN" 2>/dev/null
+    ip6t -F "$FW6_CHAIN" 2>/dev/null
+    ip6t -X "$FW6_CHAIN" 2>/dev/null
     return 0
 }
-fw6_add() { ip6tables -A "$FW6_CHAIN" "$@" 2>/dev/null; }
+fw6_add() { ip6t -A "$FW6_CHAIN" "$@" 2>/dev/null; }
 # exact expected rule set present? (catches official flush/rewrite of chain)
 fw6_rules_ok() { # $1=lan; FW6_ALLOW_OK must be parsed
     local lan="$1" tok port proto pat count n=0
     fw6_chain_exists || return 1
-    ip6tables -C "$FW6_CHAIN" -i lo -j RETURN 2>/dev/null || return 1
-    ip6tables -C "$FW6_CHAIN" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN 2>/dev/null || \
-    ip6tables -C "$FW6_CHAIN" -m state --state ESTABLISHED,RELATED -j RETURN 2>/dev/null || return 1
-    ip6tables -C "$FW6_CHAIN" -p ipv6-icmp -j RETURN 2>/dev/null || return 1
-    ip6tables -C "$FW6_CHAIN" -i "$lan" -j RETURN 2>/dev/null || return 1
-    ip6tables -C "$FW6_CHAIN" -p udp --dport 546 -j RETURN 2>/dev/null || return 1
+    ip6t -C "$FW6_CHAIN" -i lo -j RETURN 2>/dev/null || return 1
+    ip6t -C "$FW6_CHAIN" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN 2>/dev/null || \
+    ip6t -C "$FW6_CHAIN" -m state --state ESTABLISHED,RELATED -j RETURN 2>/dev/null || return 1
+    ip6t -C "$FW6_CHAIN" -p ipv6-icmp -j RETURN 2>/dev/null || return 1
+    ip6t -C "$FW6_CHAIN" -i "$lan" -j RETURN 2>/dev/null || return 1
+    ip6t -C "$FW6_CHAIN" -p udp --dport 546 -j RETURN 2>/dev/null || return 1
     for tok in $FW6_ALLOW_OK; do
         n=$((n+1)); port=${tok%%/*}; proto=${tok#*/}
-        ip6tables -C "$FW6_CHAIN" -p "$proto" --dport "$port" -j RETURN 2>/dev/null || return 1
+        ip6t -C "$FW6_CHAIN" -p "$proto" --dport "$port" -j RETURN 2>/dev/null || return 1
     done
     for pat in wan+ adsl+ vwan+ pppoe+; do
-        ip6tables -C "$FW6_CHAIN" -i "$pat" -j DROP 2>/dev/null || return 1
+        ip6t -C "$FW6_CHAIN" -i "$pat" -j DROP 2>/dev/null || return 1
     done
-    ip6tables -C "$FW6_CHAIN" -j RETURN 2>/dev/null || return 1
-    count=$(ip6tables -S "$FW6_CHAIN" 2>/dev/null | awk '$1=="-A"{c++} END{print c+0}')
+    ip6t -C "$FW6_CHAIN" -j RETURN 2>/dev/null || return 1
+    count=$(ip6t -S "$FW6_CHAIN" 2>/dev/null | awk '$1=="-A"{c++} END{print c+0}')
     [ "$count" = "$((10+n))" ]
 }
 fw6_build() { # $1=lan; FW6_ALLOW_OK must be parsed
     local lan="$1" tok port proto pat c ok=1
     command -v ip6tables >/dev/null 2>&1 || { echo "警告: 无 ip6tables，IPv6防火墙未生效"; return 1; }
-    ip6tables -N "$FW6_CHAIN" 2>/dev/null
-    ip6tables -F "$FW6_CHAIN" 2>/dev/null || { echo "警告: 无法创建/清空 $FW6_CHAIN，IPv6防火墙未生效"; return 1; }
+    ip6t -N "$FW6_CHAIN" 2>/dev/null
+    ip6t -F "$FW6_CHAIN" 2>/dev/null || { echo "警告: 无法创建/清空 $FW6_CHAIN，IPv6防火墙未生效"; return 1; }
     # allow/return rules first, WAN DROP last: a half-built chain never breaks
     # return traffic; hooks are (re)inserted only once all rules are in.
     fw6_add -i lo -j RETURN || ok=0
@@ -140,10 +142,10 @@ fw6_build() { # $1=lan; FW6_ALLOW_OK must be parsed
     fi
     for c in INPUT FORWARD; do
         if ! fw6_hook_first "$c"; then
-            while ip6tables -C "$c" -j "$FW6_CHAIN" 2>/dev/null; do
-                ip6tables -D "$c" -j "$FW6_CHAIN" 2>/dev/null || break
+            while ip6t -C "$c" -j "$FW6_CHAIN" 2>/dev/null; do
+                ip6t -D "$c" -j "$FW6_CHAIN" 2>/dev/null || break
             done
-            ip6tables -I "$c" 1 -j "$FW6_CHAIN" 2>/dev/null || {
+            ip6t -I "$c" 1 -j "$FW6_CHAIN" 2>/dev/null || {
                 echo "警告: $c 钩子插入失败，已移除防火墙钩子，WAN IPv6 入站未拦截"
                 fw6_clear; return 1
             }
@@ -159,8 +161,8 @@ fw6_ensure() {
     local lan=$(resolve_lan) existed=0 now count
     if ! fw6_enabled; then
         if command -v ip6tables >/dev/null 2>&1 && { fw6_chain_exists || \
-            ip6tables -C INPUT -j "$FW6_CHAIN" 2>/dev/null || \
-            ip6tables -C FORWARD -j "$FW6_CHAIN" 2>/dev/null; }; then
+            ip6t -C INPUT -j "$FW6_CHAIN" 2>/dev/null || \
+            ip6t -C FORWARD -j "$FW6_CHAIN" 2>/dev/null; }; then
             fw6_clear
             echo "$(date) IPv6防火墙 FW6=off，已清理 $FW6_CHAIN"
         fi
@@ -177,7 +179,7 @@ fw6_ensure() {
     # a flushed chain (0 rules) or lost hook still restores immediately.
     if [ "$FW6_MISMATCH" = 1 ] && [ $((now-FW6_LAST_REBUILD)) -lt 600 ] && \
        fw6_chain_exists && fw6_hook_first INPUT && fw6_hook_first FORWARD; then
-        count=$(ip6tables -S "$FW6_CHAIN" 2>/dev/null | awk '$1=="-A"{c++} END{print c+0}')
+        count=$(ip6t -S "$FW6_CHAIN" 2>/dev/null | awk '$1=="-A"{c++} END{print c+0}')
         [ "$count" -gt 0 ] && return 0
     fi
     fw6_chain_exists && existed=1
@@ -187,7 +189,7 @@ fw6_ensure() {
             FW6_MISMATCH=0
         else
             FW6_MISMATCH=1
-            echo "警告: $FW6_CHAIN 已写入但自检不匹配（ip6tables 规则表示差异？），守护 10 分钟内不重复重建；请核查 ip6tables -S $FW6_CHAIN"
+            echo "警告: $FW6_CHAIN 已写入但自检不匹配（ip6t 规则表示差异？），守护 10 分钟内不重复重建；请核查 ip6t -S $FW6_CHAIN"
         fi
         if [ "$existed" = 1 ]; then
             echo "$(date) IPv6防火墙钩子/规则与配置不一致（疑被官方刷新或配置变更），已自动恢复 $FW6_CHAIN（INPUT/FORWARD 首位，放行=${FW6_ALLOW_OK:-无}）"
@@ -276,11 +278,9 @@ official_dhcp6c() {
     # official iKuai odhcp6c already serving this iface?
     local pf="/var/run/odhcp6c.$1.pid"
     if [ -f "$pf" ] && kill -0 "$(cat "$pf" 2>/dev/null)" 2>/dev/null; then return 0; fi
-    local c
-    for c in /proc/[0-9]*/cmdline; do
-        if tr '\0' ' ' < "$c" 2>/dev/null | grep -q "odhcp6c-cb.sh.* $1 "; then return 0; fi
-    done
-    return 1
+    # one grep over all cmdlines (quiet on /proc races, far fewer forks than
+    # tr+grep per process -- that scan every 20s x8 WANs starved the web UI)
+    grep -a -l "odhcp6c-cb\.sh.* $1 " /proc/[0-9]*/cmdline >/dev/null 2>&1
 }
 own_dhcp6c_pid() {
     local pf="$LOG_DIR/odhcp6c-$1.pid" pid=""
@@ -293,13 +293,11 @@ cleanup_orphan_pd() {
     for pf in "$LOG_DIR"/odhcp6c-*.pid; do
         [ -f "$pf" ] && keep="$keep$(cat "$pf" 2>/dev/null) "
     done
-    for c in /proc/[0-9]*/cmdline; do
+    for c in $(grep -a -l "ipv6multi/script/dhcp6c-cb\.sh" /proc/[0-9]*/cmdline 2>/dev/null); do
         pid=$(echo "$c" | cut -d/ -f3)
         case "$keep" in *" $pid "*) continue;; esac
-        if tr '\0' ' ' < "$c" 2>/dev/null | grep -q "ipv6multi/script/dhcp6c-cb.sh"; then
-            kill "$pid" 2>/dev/null
-            echo "$(date) 清理孤儿 odhcp6c pid=$pid" >> "$LOG_DIR/dhcp6c.log"
-        fi
+        kill "$pid" 2>/dev/null
+        echo "$(date) 清理孤儿 odhcp6c pid=$pid" >> "$LOG_DIR/dhcp6c.log"
     done
 }
 
@@ -307,15 +305,22 @@ start_pd() {
     local pd=$(cfg PD); pd=${pd:-on}
     [ "$pd" = "on" ] || return 0
     mkdir -p "$PD_DIR" "$LOG_DIR"
-    cleanup_orphan_pd
+    # orphan cleanup is for upgrades; throttle it (daemon calls start_pd/20s)
+    local _now=$(date +%s 2>/dev/null) _last=0
+    [ -f "$LOG_DIR/.orphan-clean" ] && _last=$(cat "$LOG_DIR/.orphan-clean" 2>/dev/null)
+    case "$_last" in ''|*[!0-9]*) _last=0;; esac
+    if [ $((_now-_last)) -ge 600 ]; then
+        echo "$_now" > "$LOG_DIR/.orphan-clean" 2>/dev/null
+        cleanup_orphan_pd
+    fi
     local iface
     for iface in $(detect_wans); do
         ip link show dev "$iface" >/dev/null 2>&1 || continue
+        [ -n "$(own_dhcp6c_pid "$iface")" ] && continue
         if official_dhcp6c "$iface"; then
             echo "$iface 官方 odhcp6c 已在跑，跳过自带 PD" >> "$LOG_DIR/dhcp6c.log"
             continue
         fi
-        [ -n "$(own_dhcp6c_pid "$iface")" ] && continue
         # accept RA default route while plugin runs (forwarding=1 needs 2)
         local sys="/proc/sys/net/ipv6/conf/$iface/accept_ra"
         if [ -w "$sys" ]; then
@@ -404,9 +409,9 @@ clear_rules() {
         done < "$STATE"
         rm -f "$STATE"
     fi
-    ip6tables -t mangle -D PREROUTING -j "$CHAIN" 2>/dev/null
-    ip6tables -t mangle -F "$CHAIN" 2>/dev/null
-    ip6tables -t mangle -X "$CHAIN" 2>/dev/null
+    ip6t -t mangle -D PREROUTING -j "$CHAIN" 2>/dev/null
+    ip6t -t mangle -F "$CHAIN" 2>/dev/null
+    ip6t -t mangle -X "$CHAIN" 2>/dev/null
     fw6_clear
     if [ -f "$RADVD_PID" ]; then kill "$(cat "$RADVD_PID" 2>/dev/null)" 2>/dev/null; rm -f "$RADVD_PID"; fi
     echo "$(date) cleared" 
@@ -432,8 +437,8 @@ apply_rules() {
     parse_fw6_allow
     echo "模式=$mode LAN=$lan RA=$ra IPv6防火墙=$(fw6_enabled && echo on || echo off) 放行=${FW6_ALLOW_OK:-无} 时间=$(date)" >> "$STATUS"
     # mangle chain for device mode
-    ip6tables -t mangle -N "$CHAIN" 2>/dev/null
-    ip6tables -t mangle -A PREROUTING -i "$lan" -j "$CHAIN" 2>/dev/null
+    ip6t -t mangle -N "$CHAIN" 2>/dev/null
+    ip6t -t mangle -A PREROUTING -i "$lan" -j "$CHAIN" 2>/dev/null
     # radvd config
     {
         echo "interface $lan {"
@@ -472,7 +477,7 @@ apply_rules() {
             [ -n "$mac" ] && [ -n "$wiface" ] || continue
             local didx=$(awk -v w="$wiface" '$2==w{print $1}' "$STATE")
             [ -n "$didx" ] || continue
-            ip6tables -t mangle -A "$CHAIN" -m mac --mac-source "$mac" -j MARK --set-mark $((0x6100+didx)) 2>/dev/null
+            ip6t -t mangle -A "$CHAIN" -m mac --mac-source "$mac" -j MARK --set-mark $((0x6100+didx)) 2>/dev/null
             echo "设备 $mac -> $wiface (mark $((0x6100+didx)))" >> "$STATUS"
         done
     fi

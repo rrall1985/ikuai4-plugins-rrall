@@ -27,7 +27,10 @@ is_running() {
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
-iface_exists() { ip link show dev "$1" >/dev/null 2>&1; }
+iface_exists() {
+    if command -v timeout >/dev/null 2>&1; then timeout 3 ip link show dev "$1" >/dev/null 2>&1
+    else ip link show dev "$1" >/dev/null 2>&1; fi
+}
 valid_iface_name() {
     case "$1" in ''|*[!A-Za-z0-9._-]*) return 1;; esac
     [ "${#1}" -le 15 ]
@@ -142,7 +145,10 @@ __show_data() {
     is_running && running=yes
     local port=$PORT autostart=$AUTOSTART opt=$OPT
     local config_b64=$(base64 2>/dev/null < "$CONFIG_DIR/list.txt" | tr -d "\n")
-    local log_b64=$({ export PLUGIN_DIR CONFIG_DIR LOG_DIR; /bin/bash "$PLUGIN_DIR/script/apply.sh" status 2>/dev/null; echo "--- 日志 ---"; tail -n 30 "$LOG_FILE" 2>/dev/null; } | base64 | tr -d "\n")
+    local log_b64=$({ export PLUGIN_DIR CONFIG_DIR LOG_DIR
+        if command -v timeout >/dev/null 2>&1; then timeout 10 /bin/bash "$PLUGIN_DIR/script/apply.sh" status 2>/dev/null || echo "（状态查询超时10秒，已跳过；守护/ip6tables 可能繁忙，稍后刷新）"
+        else /bin/bash "$PLUGIN_DIR/script/apply.sh" status 2>/dev/null; fi
+        echo "--- 日志 ---"; tail -n 30 "$LOG_FILE" 2>/dev/null; } | base64 | tr -d "\n")
     local ifaces_b64=$(list_ifaces | base64 | tr -d "\n")
     json_append __json_result__ running:str
     json_append __json_result__ port:int

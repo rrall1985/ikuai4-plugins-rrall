@@ -4,6 +4,11 @@
 
 ## 2027-01-02
 
+### ipv6multi 1.2.3 修保存转圈
+
+- rrall 反馈点保存一直转圈、日志刷 `/proc/<pid>/cmdline: No such file or directory`：守护每 20 秒对每条 WAN 全量扫描 /proc（逐进程 tr+grep，8 条 WAN 上千次 fork，进程退出竞态还把报错刷进日志），与保存后的状态刷新（多次 ip6tables 调用）叠加把页面拖住。
+- 修复：/proc 扫描改单次 `grep -a -l` 静默扫描；孤儿 odhcp6c 清理节流 10 分钟；自带 PD 已运行时先判 pidfile、不再扫描官方进程；ip6tables 统一 `-w 5` 锁等待上限；show 状态查询 10 秒、接口校验 3 秒超时兜底；管理页请求 30 秒超时提示（不再无限转圈），保存后静默刷新日志区。
+
 ### 全插件短说明 + 折叠详情/版本日志（59 个插件 patch+1）
 
 - rrall 反馈市场详情弹窗说明文字太长：全部 59 个插件 `description` 改一句话短说明（≤90 字），原长文移入新字段 `detail`，`build.py` 将 detail 写入 plugins.json；固件 fix41 市场弹窗只显示短说明，「详情说明」与「版本日志」（releasenotes）默认折叠展开，右上角加关闭 X。旧固件只显示短说明，不受影响。

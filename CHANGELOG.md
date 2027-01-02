@@ -4,6 +4,10 @@
 
 ## 2027-01-02
 
+### 删除 subconverter（57 个插件）
+
+- 从源删除 subconverter 插件（正式版停 2024-04 v0.9.0、不支持 VLESS/Hysteria2/TUIC），由 substore（Sub-Store）替代；homeproxy 文案改指 Sub-Store 并升 1.1.6。已装设备上的 subconverter 不受影响，可自行卸载。
+
 ### ShellCrash 中心部署 1.0.0 + substore 1.0.4 集成
 
 - 新增 substore（第 58 个插件）：官方后端 2.46.2+前端 2.35.1+Node musl，替代 SubConverter（正式版停 2024、不支持新协议），默认 3001 只绑 LAN、后端路径令牌必填、默认关不自启；ShellCrash 订阅改填 Sub-Store 下载链接。

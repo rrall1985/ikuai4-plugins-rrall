@@ -192,6 +192,8 @@ __show_data() {
     local ipdb_v4=$(ipdb_file_state "$IPDB_DIR/ip2region_v4.xdb")
     local ipdb_v6=$(ipdb_file_state "$IPDB_DIR/ipv6wry.db")
     local ipdb_7z=$(ipdb_file_state "$IPDB_DIR/ip.7z")
+    local lucky_version=$(cat "$PLUGIN_DIR/.downloaded/lucky-version.txt" 2>/dev/null)
+    [ -n "$lucky_version" ] || lucky_version="未知（旧版安装）"
     json_append __json_result__ running:str
     json_append __json_result__ port:int
     json_append __json_result__ autostart:str
@@ -200,6 +202,7 @@ __show_data() {
     json_append __json_result__ ipdb_v4:str
     json_append __json_result__ ipdb_v6:str
     json_append __json_result__ ipdb_7z:str
+    json_append __json_result__ lucky_version:str
     return 0
 }
 
@@ -257,3 +260,33 @@ stop() {
 }
 
 restart() { stop; start; }
+
+# --- update to latest wanji (beta included), on demand from plugin page ---
+update_latest() {
+    local check_out latest_dir cur_dir was_running=no
+    check_out=$(bash "$PLUGIN_DIR/script/fetch-latest.sh" "$PLUGIN_DIR" "$LOG_DIR" --check 2>/dev/null)         || { echo "探测官方最新版失败（网络或官方源异常），未做任何改动"; return 1; }
+    latest_dir=$(printf '%s\n' "$check_out" | sed -n 's/^LATEST_DIR=//p')
+    cur_dir=$(awk '{print $2}' "$PLUGIN_DIR/.downloaded/lucky-version.txt" 2>/dev/null)
+    if [ -n "$latest_dir" ] && [ "$latest_dir" = "$cur_dir" ] && [ -x "$PLUGIN_DIR/bin/lucky" ]; then
+        echo "已是官方最新版 $latest_dir，无需更新"
+        return 0
+    fi
+    is_running && was_running=yes
+    [ -f "$PLUGIN_DIR/bin/lucky" ] && cp -f "$PLUGIN_DIR/bin/lucky" "$PLUGIN_DIR/bin/lucky.bak"
+    if ! bash "$PLUGIN_DIR/script/fetch-latest.sh" "$PLUGIN_DIR" "$LOG_DIR"; then
+        echo "下载最新版失败，未做任何改动"
+        return 1
+    fi
+    if [ "$was_running" = "yes" ]; then
+        restart
+        if ! is_running; then
+            # rollback to previous binary and try to bring service back
+            [ -f "$PLUGIN_DIR/bin/lucky.bak" ] && cp -f "$PLUGIN_DIR/bin/lucky.bak" "$PLUGIN_DIR/bin/lucky"
+            start
+            echo "新版启动失败，已回滚旧版二进制"
+            return 1
+        fi
+    fi
+    echo "已更新到官方最新版 $latest_dir（wanji 非 Docker 版）"
+    return 0
+}

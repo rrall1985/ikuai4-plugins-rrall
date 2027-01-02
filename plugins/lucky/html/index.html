@@ -116,8 +116,9 @@
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>
        <span v-if="running=='yes'">　<a :href="svcUrl" target="_blank">打开管理页面 {{ svcUrl }}</a></span>
     </p>
+    <p>当前 Lucky 版本：<b>{{ lucky_version }}</b>（wanji 非 Docker 版，安装/更新时抓官方最新，含 beta）</p>
     <p>防火墙自动放行：<b>{{ fw_jump=='yes' ? '正常（LUCKY 链已挂 INPUT）' : '未挂载（启动 Lucky 后自动预置并守护）' }}</b></p>
-    <p style="color:#888">Lucky 万吉版（wanji 非 Docker 版，官方二进制 3.10.0 beta）：DDNS、端口转发、反向代理、STUN、ACME、WOL 等。管理端口默认 16601，配置持久保存。Lucky 自身监听所有网卡，请勿把管理端口转发到公网，首次登录后请改默认密码。</p>
+    <p style="color:#888">Lucky 万吉版（wanji 非 Docker 版，官方二进制，自动拉最新版）：DDNS、端口转发、反向代理、STUN、ACME、WOL 等。管理端口默认 16601，配置持久保存。Lucky 自身监听所有网卡，请勿把管理端口转发到公网，首次登录后请改默认密码。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
@@ -127,6 +128,7 @@
     <p style="color:#888">点下面按钮把库文件下载到路由器配置目录 ipdb/；然后到 Lucky 后台「安全中心 → IP 地址库」导入 ip2region_v4.xdb 与 ipv6wry.db 并启用，再给实例填在线更新 URL、计划任务加「IP 地址库更新」（建议每月）。在线更新 URL：ip2region 用 <code>https://cdn.jsdelivr.net/gh/lionsoul2014/ip2region@master/data/ip2region_v4.xdb</code>，zxipv6wry 用 <code>https://ip.zxinc.org/ip.7z</code>。IP 库只识别归属地，拦截需另在 IP 过滤建地区规则并留白名单。</p>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="act('ipdb_download')">一键下载 IP 库</button>
+      <button class="btn btn_green margin-l-10" @click="act('update_latest')">检查并更新到最新版（含 beta）</button>
     </div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
@@ -139,7 +141,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:16601,autostart:'no',ip:'',fw_jump:'no',ipdb_v4:'no',ipdb_v6:'no',ipdb_7z:'no',config_text:''},
+  data:{loading:false,running:'no',port:16601,autostart:'no',ip:'',fw_jump:'no',ipdb_v4:'no',ipdb_v6:'no',ipdb_7z:'no',lucky_version:'',config_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{
@@ -152,7 +154,7 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});
     },
     load(){this.call('show',{},d=>{
-      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.fw_jump=d.fw_jump||'no'; this.ipdb_v4=d.ipdb_v4||'no'; this.ipdb_v6=d.ipdb_v6||'no'; this.ipdb_7z=d.ipdb_7z||'no';
+      this.running=d.running; this.port=d.port; this.autostart=d.autostart; this.ip=d.ip; this.fw_jump=d.fw_jump||'no'; this.ipdb_v4=d.ipdb_v4||'no'; this.ipdb_v6=d.ipdb_v6||'no'; this.ipdb_7z=d.ipdb_7z||'no'; this.lucky_version=d.lucky_version||'';
       if(d.config_b64!==undefined) this.config_text=decodeURIComponent(escape(atob(d.config_b64)));
     });},
     save(){

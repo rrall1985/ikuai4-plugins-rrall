@@ -11,9 +11,13 @@
   3.10.0 beta wanji 包（sha256 校验、镜像缓存优先）；开机不下载不变。
 - 万吉与万吉 Docker 只差 Docker 管理模块，官方说明同版本配置通用，升级不丢配置；
   其余模块（DDNS/反代/STUN/ACME/WAF/FileBrowser/Rclone/消息中心等）不变。
-- 本地验证：官方 wanji 3.10.0 tarball 下载校验通过（ELF 静态二进制）；插件构建与
-  install.sh 最新版探测逻辑按 wanji 命名更新。未真机验证，待 rrall 更新插件后确认
-  Lucky 版本显示 wanji 且规则/DDNS/证书都在。
+- 安装/升级每次抓官方最新 wanji 版（含 beta）：版本目录按数值从高到低逐个试
+  （同版本号正式版优先于 beta，最高版缺 wanji 包时试次高版，不低于固定版 3.10.0），
+  全部失败才回退固定版；开机不下载。插件页新增当前版本显示与
+  「检查并更新到最新版（含 beta）」按钮（备份旧二进制、启动失败自动回滚）。
+- 本地验证：官方 wanji 3.10.0 tarball 下载校验通过（ELF 静态二进制）；mock 发布站
+  实测版本排序/跳过缺包版本/下载落盘；插件构建通过。未真机验证，待 rrall 更新
+  插件后确认 Lucky 版本显示 wanji 且规则/DDNS/证书都在。
 
 ### 在线自定义规则编辑：acl4ssr 1.1.0 / shellcrash 1.2.0 / passwall 1.2.0
 

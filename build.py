@@ -25,7 +25,7 @@ ipk naming (framework plugin_pgstore.sh): compatibility contains "all" ->
   ipk/plugin-<name>-v<version>-Build<build>.ipk
 else per arch -> ipk/plugin-<name>-<arch>-v<version>-Build<build>.ipk
 """
-import argparse, base64, gzip, hashlib, io, json, lzma, os, re, shlex, sys, tarfile, urllib.request, zipfile
+import argparse, base64, gzip, hashlib, io, json, lzma, os, re, shlex, sys, tarfile, time, urllib.error, urllib.request, zipfile
 
 REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 IPK_WARN_BYTES = 20_000_000  # jsDelivr single-file limit is ~20MB
@@ -34,7 +34,18 @@ INSTALL_TIME_KINDS = ("tar.gz", "gzip", "raw", "zip")
 def _download_verified(url, sha256):
     print(f"downloading {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) ikuai4-plugins-build"})
-    data = urllib.request.urlopen(req, timeout=180).read()
+    # Upstream release downloads intermittently 403/timeout from CI runners;
+    # retry with backoff instead of failing the whole source publish.
+    for attempt in range(6):
+        try:
+            data = urllib.request.urlopen(req, timeout=180).read()
+            break
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt == 5:
+                raise
+            wait = 5 * (attempt + 1)
+            print(f"download failed ({e}), retry {attempt + 1}/5 in {wait}s: {url}")
+            time.sleep(wait)
     digest = hashlib.sha256(data).hexdigest()
     if digest != sha256:
         sys.exit(f"sha256 mismatch for {url}: {digest} != {sha256}")

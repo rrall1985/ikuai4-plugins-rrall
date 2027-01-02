@@ -6,7 +6,7 @@
 # Config comes from $CONFIG_DIR/config.sh (PORT/AUTOSTART/WRITE/OPT),
 # sourced by handler.sh before this file. OPT is the access token.
 
-IKUAIMCP_VERSION="1.4.2"
+IKUAIMCP_VERSION="1.4.8"
 
 # ---------- JSON helpers ----------
 jesc() { # stdin/arg text -> JSON-escaped string content (no quotes)
@@ -200,6 +200,229 @@ tool_plugin_list() {
         out="$out{\"name\":$(jstr "$name"),\"alias\":$(jstr "$alias"),\"version\":$(jstr "$ver"),\"running\":$running,\"autostart\":$(jbool "$autostart")}"
     done
     printf '{"plugins":[%s]}' "$out"
+}
+
+# plugin_health: long-run inspection of installed plugins (read-only wrt
+# plugins; only writes its own restart-tracking state in $CONFIG_DIR).
+# Per plugin: pidfile processes (+1 level children), comm, RSS, CPU ticks,
+# fd/thread counts, process age, listening ports owned by those pids,
+# log size/age, error-like lines in the log tail, and anomalies.
+# Restart count is observed, not kernel truth: each call compares the
+# pid set with the previous call's state file; a changed pid set (or
+# down->up) counts one restart. State is keyed by boot_id, so a router
+# reboot resets the baseline instead of counting as a plugin restart.
+# Poll it regularly (e.g. tools/plugin-longrun-check.py from fnOS) or
+# restarts between polls collapse into a single count.
+ph_file_size() { # FILE -> bytes (0 if unknown)
+    local s
+    s=$(stat -c %s "$1" 2>/dev/null) || s=$(wc -c < "$1" 2>/dev/null | tr -d ' ')
+    case "$s" in ''|*[!0-9]*) s=0;; esac
+    printf %s "$s"
+}
+ph_file_mtime() { # FILE -> epoch (0 if unknown)
+    local s
+    s=$(stat -c %Y "$1" 2>/dev/null) || s=$(date -r "$1" +%s 2>/dev/null)
+    case "$s" in ''|*[!0-9]*) s=0;; esac
+    printf %s "$s"
+}
+tool_plugin_health() { # ARGS_JSON: plugin? log_lines? err_warn? rss_warn_mb?
+    local want lines err_warn rss_warn_mb
+    want=$(jget_str "$1" plugin)
+    lines=$(jget_raw "$1" log_lines); err_warn=$(jget_raw "$1" err_warn)
+    rss_warn_mb=$(jget_raw "$1" rss_warn_mb)
+    case "$want" in *[!A-Za-z0-9_-]*)
+        printf '{"error":"invalid plugin name"}'; return 1;; esac
+    case "$lines" in ''|*[!0-9]*) lines=200;; esac
+    [ "$lines" -ge 1 ] || lines=1; [ "$lines" -le 500 ] || lines=500
+    case "$err_warn" in ''|*[!0-9]*) err_warn=3;; esac
+    [ "$err_warn" -ge 1 ] || err_warn=1
+    case "$rss_warn_mb" in ''|*[!0-9]*) rss_warn_mb=512;; esac
+    [ "$rss_warn_mb" -ge 16 ] || rss_warn_mb=16
+
+    local uptime_s hz now boot state_file listeners
+    uptime_s=$(cut -d. -f1 /proc/uptime 2>/dev/null)
+    case "$uptime_s" in ''|*[!0-9]*) uptime_s=0;; esac
+    hz=$(getconf CLK_TCK 2>/dev/null)
+    case "$hz" in ''|*[!0-9]*|0) hz=100;; esac
+    now=$(date +%s 2>/dev/null); case "$now" in ''|*[!0-9]*) now=0;; esac
+    boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
+    [ -n "$boot" ] || boot=unknown
+    state_file="$CONFIG_DIR/plugin-health.state"
+    listeners=$(netstat -lntup 2>/dev/null)
+    [ -n "$listeners" ] || listeners=$(ss -lntup 2>/dev/null)
+
+    local out="" first=1 new_state="" processed=""
+    local n_installed=0 n_running=0 n_anomaly_plugins=0 n_anomalies=0
+    local d name alias ver autostart
+    for d in "$EXT_PLUGIN_INSTALL_DIR"/*/; do
+        [ -d "$d" ] || continue
+        name=$(basename "$d")
+        case "$name" in *[!A-Za-z0-9_-]*) continue;; esac
+        [ -z "$want" ] || [ "$want" = "$name" ] || continue
+        processed="$processed $name"
+        n_installed=$((n_installed+1))
+        alias=$(meta_field "$d/html/metadata.json" alias)
+        ver=$(meta_field "$d/html/metadata.json" version)
+        autostart=$(grep '^AUTOSTART=' "$EXT_PLUGIN_CONFIG_DIR/$name/config.sh" 2>/dev/null | head -n1 | cut -d= -f2)
+
+        # pidfile processes, then one level of children (wrapper shells
+        # often exec/fork the real daemon, which owns the port)
+        local pids="" dead_pidfiles=0 pidf pid p
+        for pidf in "$EXT_PLUGIN_LOG_DIR/$name"/*.pid; do
+            [ -f "$pidf" ] || continue
+            pid=$(cat "$pidf" 2>/dev/null | tr -d ' \r\n')
+            case "$pid" in ''|*[!0-9]*) dead_pidfiles=$((dead_pidfiles+1)); continue;; esac
+            if kill -0 "$pid" 2>/dev/null; then
+                case " $pids " in *" $pid "*) ;; *) pids="$pids $pid";; esac
+            else
+                dead_pidfiles=$((dead_pidfiles+1))
+            fi
+        done
+        local all_pids="$pids" st rest
+        for p in $pids; do
+            for st in /proc/[0-9]*/stat; do
+                [ -r "$st" ] || continue
+                rest=$(cat "$st" 2>/dev/null); rest=${rest##*) }
+                set -- $rest
+                [ "$2" = "$p" ] || continue
+                pid=${st#/proc/}; pid=${pid%/stat}
+                case " $all_pids " in *" $pid "*) ;; *) all_pids="$all_pids $pid";; esac
+            done
+        done
+
+        local running=false proc_json="" rss_sum=0 cpu_ticks=0 fds_sum=0
+        local min_age="" ports="" port
+        [ -n "$pids" ] && running=true
+        [ "$running" = true ] && n_running=$((n_running+1))
+        for p in $all_pids; do
+            [ -d "/proc/$p" ] || continue
+            local comm rss thr fds age starttime utime stime
+            comm=$(cat "/proc/$p/comm" 2>/dev/null)
+            rss=$(awk '/^VmRSS:/{print $2; exit}' "/proc/$p/status" 2>/dev/null)
+            thr=$(awk '/^Threads:/{print $2; exit}' "/proc/$p/status" 2>/dev/null)
+            case "$rss" in ''|*[!0-9]*) rss=0;; esac
+            case "$thr" in ''|*[!0-9]*) thr=0;; esac
+            fds=$(ls "/proc/$p/fd" 2>/dev/null | grep -c .)
+            case "$fds" in ''|*[!0-9]*) fds=0;; esac
+            rest=$(cat "/proc/$p/stat" 2>/dev/null); rest=${rest##*) }
+            set -- $rest
+            utime=${12:-0}; stime=${13:-0}; starttime=${20:-0}
+            case "$utime" in ''|*[!0-9]*) utime=0;; esac
+            case "$stime" in ''|*[!0-9]*) stime=0;; esac
+            case "$starttime" in ''|*[!0-9]*) starttime=0;; esac
+            age=$((uptime_s - starttime / hz)); [ "$age" -ge 0 ] || age=0
+            case " $pids " in *" $p "*)
+                if [ -z "$min_age" ] || [ "$age" -lt "$min_age" ]; then min_age=$age; fi;;
+            esac
+            rss_sum=$((rss_sum+rss)); fds_sum=$((fds_sum+fds))
+            cpu_ticks=$((cpu_ticks+utime+stime))
+            [ -n "$proc_json" ] && proc_json="$proc_json,"
+            proc_json="$proc_json{\"pid\":$p,\"comm\":$(jstr "$comm"),\"rss_kb\":$rss,\"threads\":$thr,\"fds\":$fds,\"age_s\":$age,\"cpu_ticks\":$((utime+stime))}"
+            for port in $(printf %s "$listeners" | awk -v pid="$p" '
+                $0 ~ ("(^| )" pid "/") { print $1 ":" $4 }
+                $0 ~ ("pid=" pid ",")  { print $1 ":" $5 }'); do
+                case " $ports " in *" $port "*) ;; *) ports="$ports $port";; esac
+            done
+        done
+        local ports_json="" 
+        for port in $ports; do
+            [ -n "$ports_json" ] && ports_json="$ports_json,"
+            ports_json="$ports_json$(jstr "$port")"
+        done
+
+        # logs: size, newest mtime, error-like lines in the tail
+        local log_bytes=0 log_files=0 log_mtime=0 lf sz mt
+        for lf in "$EXT_PLUGIN_LOG_DIR/$name"/*.log; do
+            [ -f "$lf" ] || continue
+            log_files=$((log_files+1))
+            sz=$(ph_file_size "$lf"); log_bytes=$((log_bytes+sz))
+            mt=$(ph_file_mtime "$lf"); [ "$mt" -gt "$log_mtime" ] && log_mtime=$mt
+        done
+        local err_count=0 last_error="" err_pat
+        err_pat='error|fail|fatal|panic|exception|denied|refused|out of memory|oom|killed|doesn.t agree|失败|异常'
+        if [ "$log_files" -gt 0 ]; then
+            err_count=$(cat "$EXT_PLUGIN_LOG_DIR/$name"/*.log 2>/dev/null | \
+                tail -n "$lines" | grep -ciE "$err_pat")
+            case "$err_count" in ''|*[!0-9]*) err_count=0;; esac
+            if [ "$err_count" -gt 0 ]; then
+                last_error=$(cat "$EXT_PLUGIN_LOG_DIR/$name"/*.log 2>/dev/null | \
+                    tail -n "$lines" | grep -iE "$err_pat" | tail -n 1 | \
+                    cut -c1-200 | sed -E 's/((token|password|passwd|secret|key|authorization)[=: ]+)[^ ,;]+/\1***/Ig')
+            fi
+        fi
+        local log_age=-1
+        [ "$log_mtime" -gt 0 ] && [ "$now" -gt 0 ] && log_age=$((now-log_mtime))
+
+        # observed restart count from the previous call's state
+        local pidset prev prev_pidset prev_count prev_last prev_boot
+        pidset=$(printf %s "$pids" | sed 's/^ //; s/ /,/g')
+        [ -n "$pidset" ] || pidset="-"
+        prev=$(grep "^$name " "$state_file" 2>/dev/null | head -n1)
+        set -- $prev
+        prev_pidset=${2:-}; prev_count=${3:-0}; prev_last=${4:-0}; prev_boot=${5:-}
+        case "$prev_count" in ''|*[!0-9]*) prev_count=0;; esac
+        case "$prev_last" in ''|*[!0-9]*) prev_last=0;; esac
+        local restart_count=$prev_count last_restart=$prev_last restarted_now=false
+        if [ "$prev_boot" != "$boot" ]; then
+            restart_count=0; last_restart=0
+        elif [ -n "$prev_pidset" ] && [ "$prev_pidset" != "$pidset" ] && [ "$pidset" != "-" ]; then
+            restart_count=$((restart_count+1)); last_restart=$now; restarted_now=true
+        fi
+        new_state="$new_state$name $pidset $restart_count $last_restart $boot
+"
+
+        local anomalies="" 
+        _ph_anomaly() {
+            [ -n "$anomalies" ] && anomalies="$anomalies,"
+            anomalies="$anomalies$(jstr "$1")"; n_anomalies=$((n_anomalies+1))
+        }
+        [ "$autostart" = yes ] && [ "$running" = false ] && _ph_anomaly autostart_not_running
+        [ "$dead_pidfiles" -gt 0 ] && [ "$running" = false ] && _ph_anomaly pidfile_dead
+        [ "$dead_pidfiles" -gt 0 ] && [ "$running" = true ] && _ph_anomaly stale_pidfile
+        if [ "$err_count" -ge "$err_warn" ] && { [ "$running" = true ] || [ "$autostart" = yes ]; }; then
+            _ph_anomaly log_errors
+        fi
+        [ "$rss_sum" -gt $((rss_warn_mb*1024)) ] && _ph_anomaly high_rss
+        [ "$fds_sum" -gt 1024 ] && _ph_anomaly high_fds
+        [ "$log_bytes" -gt 52428800 ] && _ph_anomaly log_huge
+        [ "$restarted_now" = true ] && _ph_anomaly restarted_observed
+        if [ "$running" = true ] && [ "$autostart" = yes ] && [ -n "$min_age" ] && \
+           [ "$min_age" -lt 300 ] && [ "$uptime_s" -gt 3600 ]; then
+            _ph_anomaly young_pid
+        fi
+        [ -n "$anomalies" ] && n_anomaly_plugins=$((n_anomaly_plugins+1))
+
+        [ $first -eq 1 ] || out="$out,"
+        first=0
+        out="$out{\"name\":$(jstr "$name"),\"alias\":$(jstr "$alias"),\"version\":$(jstr "$ver"),\"running\":$running,\"autostart\":$(jbool "$autostart"),\"processes\":[$proc_json],\"rss_kb\":$rss_sum,\"cpu_ticks\":$cpu_ticks,\"fds\":$fds_sum,\"min_pid_age_s\":${min_age:--1},\"ports\":[$ports_json],\"dead_pidfiles\":$dead_pidfiles,\"restart_count\":$restart_count,\"last_restart_epoch\":$last_restart,\"log_files\":$log_files,\"log_bytes\":$log_bytes,\"log_age_s\":$log_age,\"log_tail_lines\":$lines,\"log_error_count\":$err_count,\"last_error\":$(jstr "$last_error"),\"anomalies\":[$anomalies]}"
+    done
+
+    # persist restart state (merge: keep unprocessed plugins' lines)
+    if [ -n "$CONFIG_DIR" ] && [ -d "$CONFIG_DIR" ]; then
+        local merged="$new_state" line lname
+        if [ -n "$want" ] && [ -f "$state_file" ]; then
+            while IFS= read -r line; do
+                lname=${line%% *}
+                case " $processed " in *" $lname "*) ;; *) merged="$merged$line
+";; esac
+            done < "$state_file"
+        fi
+        printf %s "$merged" > "$state_file.tmp.$$" 2>/dev/null && \
+            chmod 600 "$state_file.tmp.$$" 2>/dev/null && \
+            mv "$state_file.tmp.$$" "$state_file" 2>/dev/null || \
+            rm -f "$state_file.tmp.$$" 2>/dev/null
+    fi
+
+    local load1 load5 load15 mt ma mem_pct=0
+    set -- $(cat /proc/loadavg 2>/dev/null); load1=${1:-0}; load5=${2:-0}; load15=${3:-0}
+    mt=$(awk '/^MemTotal:/{print $2; exit}' /proc/meminfo 2>/dev/null)
+    ma=$(awk '/^MemAvailable:/{print $2; exit}' /proc/meminfo 2>/dev/null)
+    [ -n "$mt" ] && [ "$mt" -gt 0 ] 2>/dev/null && \
+        mem_pct=$(awk -v t="$mt" -v a="${ma:-0}" 'BEGIN{printf "%.1f",(t-a)*100/t}')
+    printf '{"time":%s,"uptime_s":%s,"load":[%s,%s,%s],"mem_used_pct":%s,"summary":{"installed":%s,"running":%s,"anomaly_plugins":%s,"anomalies":%s},"plugins":[%s]}' \
+        "$(jnum "$now")" "$(jnum "$uptime_s")" "$(jnum "$load1")" "$(jnum "$load5")" \
+        "$(jnum "$load15")" "$(jnum "$mem_pct")" "$n_installed" "$n_running" \
+        "$n_anomaly_plugins" "$n_anomalies" "$out"
 }
 
 tool_route_table() {
@@ -527,7 +750,7 @@ require_write() { # TOOL CONFIRM_VALUE
     return 0
 }
 
-tool_plugin_control() { # ACTION(restart|stop) ARGS_JSON
+tool_plugin_control() { # ACTION(start|restart|stop) ARGS_JSON
     local action=$1 name confirm script out rc
     name=$(jget_str "$2" name); confirm=$(jget_raw "$2" confirm)
     require_write "plugin_$action" "$confirm" || return 1
@@ -545,6 +768,95 @@ tool_plugin_control() { # ACTION(restart|stop) ARGS_JSON
     audit_log "EXEC plugin_$action name=$name"
     out=$("$script" "$action" </dev/null 2>&1); rc=$?
     out=$(printf %s "$out" | tail -c 4096)
+    printf '{"plugin":%s,"action":%s,"exit_code":%s,"output":%s}' \
+        "$(jstr "$name")" "$(jstr "$action")" "$rc" "$(jstr "$out")"
+    [ $rc -eq 0 ]
+}
+
+tool_plugin_call() { # ARGS_JSON: name action param{flat} confirm
+    # Invoke a plugin backend action (the same functions its web page
+    # calls via /Action/call, e.g. wireguard show/add_peer/selftest).
+    # Params are passed three ways for framework compatibility: as
+    # environment variables, as JSON on stdin, and as $2. Param keys and
+    # values are whitelist-validated; audit logs name+action only, never
+    # param values (they may contain secrets). Refuses ikuaimcp itself
+    # (its show would expose the MCP token) and lifecycle actions.
+    local args=$1 name action confirm script out rc param_obj env_lines head
+    head=$(printf %s "$args" | awk '{s=s $0} END{i=index(s,"\"param\""); if(i) printf "%s", substr(s,1,i-1); else printf "%s", s}')
+    name=$(jget_str "$head" name); action=$(jget_str "$head" action)
+    confirm=$(jget_raw "$args" confirm)
+    require_write "plugin_call" "$confirm" || return 1
+    case "$name" in ''|*[!A-Za-z0-9_-]*)
+        printf '{"error":"invalid plugin name"}'; return 1;; esac
+    case "$action" in ''|*[!A-Za-z0-9_-]*)
+        printf '{"error":"invalid action"}'; return 1;; esac
+    if [ "$name" = "ikuaimcp" ]; then
+        printf '{"error":"refusing to call ikuaimcp itself; use the plugin page"}'
+        return 1
+    fi
+    case "$action" in start|stop|restart|boot|install|uninstall)
+        printf '{"error":"use plugin_start/plugin_stop/plugin_restart for lifecycle actions"}'
+        return 1;; esac
+    script="/usr/ikuai/script/plugin_$name.sh"
+    [ -x "$script" ] || script="$EXT_PLUGIN_INSTALL_DIR/$name/script/service.sh"
+    if [ ! -x "$script" ]; then
+        printf '{"error":"plugin not found: %s"}' "$(jesc "$name")"; return 1
+    fi
+    param_obj=$(printf %s "$args" | awk '{s=s $0} END{
+        i=index(s,"\"param\""); if(!i){print "{}"; exit}
+        s=substr(s,i+7); j=index(s,"{"); if(!j){print "{}"; exit}
+        s=substr(s,j); depth=0; instr=0
+        for(k=1;k<=length(s);k++){c=substr(s,k,1)
+            if(instr){ if(c=="\\") k++; else if(c=="\"") instr=0 }
+            else if(c=="\"") instr=1
+            else if(c=="{") depth++
+            else if(c=="}"){ depth--; if(depth==0){ print substr(s,1,k); exit } } }
+        print "{}" }')
+    env_lines=$(printf %s "$param_obj" | awk '{
+        s=s $0 } END{
+        n=length(s); i=2; count=0
+        while(i<=n){
+            while(i<=n && substr(s,i,1) ~ /[ \t,]/) i++
+            if(i>n || substr(s,i,1)=="}") break
+            if(substr(s,i,1)!="\""){ print "ERROR bad param key"; exit }
+            i++; key=""
+            while(i<=n && substr(s,i,1)!="\""){ key=key substr(s,i,1); i++ }
+            i++
+            while(i<=n && substr(s,i,1) ~ /[ \t:]/) i++
+            if(substr(s,i,1)=="\""){
+                i++; val=""
+                while(i<=n && substr(s,i,1)!="\""){
+                    c=substr(s,i,1)
+                    if(c=="\\"){ i++; val=val substr(s,i,1) } else val=val c
+                    i++ }
+                i++
+            } else {
+                val=""
+                while(i<=n && substr(s,i,1) ~ /[A-Za-z0-9.+-]/){ val=val substr(s,i,1); i++ }
+            }
+            if(key !~ /^[A-Za-z_][A-Za-z0-9_]*$/){ print "ERROR bad param key"; exit }
+            if(val ~ /[^A-Za-z0-9._:\/,=+-]/){ print "ERROR bad param value for " key; exit }
+            if(length(val)>512){ print "ERROR param value too long for " key; exit }
+            count++; if(count>32){ print "ERROR too many params"; exit }
+            print key "=" val
+        } }')
+    case "$env_lines" in ERROR*)
+        printf '{"error":"%s"}' "$(jesc "$env_lines")"; return 1;; esac
+    audit_log "EXEC plugin_call name=$name action=$action"
+    set --
+    if [ -n "$env_lines" ]; then
+        while IFS= read -r kv; do
+            [ -n "$kv" ] && set -- "$@" "$kv"
+        done <<EOF
+$env_lines
+EOF
+    fi
+    if command -v timeout >/dev/null 2>&1; then
+        out=$(printf %s "$param_obj" | timeout 60 env "$@" "$script" "$action" "$param_obj" 2>&1); rc=$?
+    else
+        out=$(printf %s "$param_obj" | env "$@" "$script" "$action" "$param_obj" 2>&1); rc=$?
+    fi
+    out=$(printf %s "$out" | tail -c 16384)
     printf '{"plugin":%s,"action":%s,"exit_code":%s,"output":%s}' \
         "$(jstr "$name")" "$(jstr "$action")" "$rc" "$(jstr "$out")"
     [ $rc -eq 0 ]
@@ -712,9 +1024,9 @@ tool_firmware_upgrade() { # ARGS_JSON
 # Download ipk from a plugin source (default fnOS mirror), verify tar +
 # metadata name/version, stage-extract, backup old, swap in, run
 # install.sh new|upgrade, restart if it was running. Self-update of
-# ikuaimcp works without restart: socat EXECs handler.sh per connection,
-# so the next request already runs the new code; a detached restart is
-# still scheduled to refresh the listener/service copy.
+# ikuaimcp: install.sh itself schedules a detached (setsid) restart when
+# the old listener is running, so the listener/service copy refresh to
+# the new code automatically; no second restart is scheduled here.
 pkg_field() { # FILE KEY -> first "KEY": "value"
     sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" "$1" 2>/dev/null | head -n1
 }
@@ -884,12 +1196,10 @@ tool_plugin_install() { # MODE(install|update) ARGS_JSON
     rmdir "$lockdir" 2>/dev/null
     local restarted=false
     if [ "$name" = ikuaimcp ]; then
-        # Detached restart after this response is sent; new code is already
-        # live for new connections even if the restart fails.
+        # install.sh (run above) already scheduled the detached auto-
+        # restart of the old listener; scheduling another here would
+        # bounce it twice.
         restarted=true
-        ( trap '' HUP; sleep 3
-          /usr/ikuai/script/plugin_ikuaimcp.sh restart </dev/null >/dev/null 2>&1
-        ) </dev/null >/dev/null 2>&1 3>&- 4>&- 5>&- &
     elif [ "$was_running" = true ]; then
         restarted=true
         local script="/usr/ikuai/script/plugin_$name.sh"

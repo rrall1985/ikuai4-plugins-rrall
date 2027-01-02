@@ -19,7 +19,7 @@ cat > "$TMP/install/demo/html/metadata.json" <<'EOF'
 EOF
 cat > "$TMP/install/demo/script/service.sh" <<'EOF'
 #!/bin/bash
-echo "demo $1 ok"
+echo "demo $1 ok name=${name:-}"
 EOF
 chmod +x "$TMP/install/demo/script/service.sh"
 printf 'AUTOSTART=yes\n' > "$TMP/config/demo/config.sh"
@@ -74,7 +74,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer wrong-to
 
 echo "-- GET /status"
 curl -s -H "Authorization: Bearer $TOKEN" "$BASE/status" | \
-  check "status ok+system" "d['ok'] and d['service']=='ikuaimcp' and d['write_ops']==False and d['system']['mem_total_kb']>0 and 'cpu_used_pct' in d['system']"
+  check "status ok+system" "d['ok'] and d['service']=='ikuaimcp' and d['version']=='1.4.8' and d['write_ops']==False and d['system']['mem_total_kb']>0 and 'cpu_used_pct' in d['system']"
 curl -s "$BASE/status?token=$TOKEN" | check "status via ?token=" "d['ok']"
 
 echo "-- MCP initialize / ping / tools/list"
@@ -84,7 +84,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/mcp" -H "Authorizat
         -d '{"jsonrpc":"2.0","method":"notifications/initialized"}')
 [ "$code" = 202 ] && echo "ok   notification -> 202" || { echo "FAIL notification -> $code"; fail=1; }
 rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | \
-  check "tools/list 24 tools" "len(d['result']['tools'])==24 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','route_table','dhcp_leases','arp_table','iface_traffic','dns_status','firewall_rules','plugin_restart','firmware_upgrade'}"
+  check "tools/list 28 tools" "len(d['result']['tools'])==28 and {t['name'] for t in d['result']['tools']} >= {'system_status','online_devices','log_tail','wan_status','plugin_list','plugin_health','route_table','dhcp_leases','arp_table','iface_traffic','dns_status','firewall_rules','plugin_start','plugin_restart','plugin_call','firmware_upgrade'}"
 
 echo "-- read-only tools/call"
 call system_status 3 '{}' | check "system_status" "not d['result']['isError'] and d['result']['structuredContent']['uptime_s']>0"
@@ -92,6 +92,9 @@ call online_devices 4 '{}' | check "online_devices dhcp lease" "d['result']['str
 call log_tail 5 '{"plugin":"demo","lines":2}' | check "log_tail plugin" "'line3' in d['result']['structuredContent']['text']"
 call wan_status 6 '{}' | check "wan_status" "'interfaces' in d['result']['structuredContent']"
 call plugin_list 7 '{}' | check "plugin_list demo running" "any(p['name']=='demo' and p['running'] and p['version']=='9.9.9' for p in d['result']['structuredContent']['plugins'])"
+call plugin_health 46 '{}' | check "plugin_health demo" "d['result']['structuredContent']['summary']['installed']>=1 and any(p['name']=='demo' and p['running'] and p['rss_kb']>=0 and 'restart_count' in p and isinstance(p['anomalies'],list) and isinstance(p['ports'],list) for p in d['result']['structuredContent']['plugins'])"
+call plugin_health 47 '{"plugin":"demo"}' | check "plugin_health filter+stable restart" "len(d['result']['structuredContent']['plugins'])==1 and d['result']['structuredContent']['plugins'][0]['restart_count']==0"
+call plugin_health 48 '{"plugin":"bad;name"}' | check "plugin_health bad name" "d['result']['isError']"
 call route_table 8 '{}' | check "route_table" "'ipv4' in d['result']['structuredContent']"
 call dhcp_leases 20 '{"limit":1}' | check "dhcp_leases limit+total" "d['result']['structuredContent']['total']==2 and d['result']['structuredContent']['count']==1 and d['result']['structuredContent']['leases'][0]['hostname']=='myphone'"
 call arp_table 21 '{"device":"lan1"}' | check "arp_table filter" "d['result']['structuredContent']['arp'][0]['mac']=='aa:bb:cc:dd:ee:ff' and d['result']['structuredContent']['arp'][0]['device']=='lan1'"
@@ -123,6 +126,16 @@ call plugin_restart 13 '{"name":"demo","confirm":true}' | \
   check "plugin_restart demo ok" "not d['result']['isError'] and 'demo restart ok' in d['result']['structuredContent']['output']"
 call plugin_restart 14 '{"name":"ikuaimcp","confirm":true}' | \
   check "self restart refused" "d['result']['isError']"
+call plugin_start 50 '{"name":"demo","confirm":true}' | \
+  check "plugin_start demo ok" "not d['result']['isError'] and 'demo start ok' in d['result']['structuredContent']['output']"
+call plugin_call 51 '{"name":"demo","action":"add_peer","param":{"name":"peer1"},"confirm":true}' | \
+  check "plugin_call env param" "not d['result']['isError'] and 'demo add_peer ok name=peer1' in d['result']['structuredContent']['output']"
+call plugin_call 52 '{"name":"ikuaimcp","action":"show","param":{},"confirm":true}' | \
+  check "plugin_call self refused" "d['result']['isError']"
+call plugin_call 53 '{"name":"demo","action":"start","param":{},"confirm":true}' | \
+  check "plugin_call lifecycle refused" "d['result']['isError']"
+call plugin_call 54 '{"name":"demo","action":"show","param":{"x":"a;rm"},"confirm":true}' | \
+  check "plugin_call bad param value" "d['result']['isError']"
 call clear_arp_cache 15 '{"device":"no_such_iface0","confirm":true}' | \
   check "clear_arp_cache bad device" "d['result']['isError']"
 call plugin_uninstall 46 '{"name":"demo","confirm":true,"dry_run":true}' | \
@@ -194,6 +207,42 @@ echo "-- set_config validation (service.sh)"
     grep -q '^WRITE=yes$' "$CONFIG_FILE" || { echo "FAIL WRITE not persisted"; exit 1; }
     echo "ok   set_config validation + 600 persistence"
 ) || fail=1
+
+echo "-- install.sh upgrade auto-restart scheduling"
+mkdir -p "$TMP/install/ikuaimcp" "$TMP/sysroot"
+cp -r "$REPO/plugins/ikuaimcp/install.sh" "$REPO/plugins/ikuaimcp/uninstall.sh" \
+      "$REPO/plugins/ikuaimcp/html" "$REPO/plugins/ikuaimcp/script" "$TMP/install/ikuaimcp/"
+cat > "$TMP/stub-restart.sh" <<EOS
+#!/bin/sh
+echo "\$1" >> "$TMP/auto-restarted"
+EOS
+chmod +x "$TMP/stub-restart.sh"
+sleep 30 & OLD_LISTENER_PID=$!
+echo $OLD_LISTENER_PID > "$TMP/log/ikuaimcp/ikuaimcp.pid"
+IKUAIMCP_SYSROOT="$TMP/sysroot" IKUAIMCP_RESTART_SCRIPT="$TMP/stub-restart.sh" \
+    sh "$TMP/install/ikuaimcp/install.sh" upgrade
+sleep 4
+grep -q '^restart$' "$TMP/auto-restarted" 2>/dev/null \
+    && echo "ok   upgrade schedules auto-restart when running" \
+    || { echo "FAIL upgrade did not schedule auto-restart"; fail=1; }
+grep -q 'auto-restart scheduled after upgrade' "$TMP/log/ikuaimcp/ikuaimcp.log" \
+    && echo "ok   auto-restart logged" || { echo "FAIL auto-restart not logged"; fail=1; }
+rm -f "$TMP/auto-restarted"
+IKUAIMCP_SYSROOT="$TMP/sysroot" IKUAIMCP_RESTART_SCRIPT="$TMP/stub-restart.sh" \
+    sh "$TMP/install/ikuaimcp/install.sh" boot
+sleep 3
+[ ! -f "$TMP/auto-restarted" ] \
+    && echo "ok   boot does not schedule auto-restart" \
+    || { echo "FAIL boot scheduled auto-restart"; fail=1; }
+kill $OLD_LISTENER_PID 2>/dev/null
+kill "$SOCAT_PID" 2>/dev/null; sleep 1; SOCAT_PID=""
+rm -f "$TMP/log/ikuaimcp/ikuaimcp.pid" "$TMP/auto-restarted"
+IKUAIMCP_SYSROOT="$TMP/sysroot" IKUAIMCP_RESTART_SCRIPT="$TMP/stub-restart.sh" \
+    sh "$TMP/install/ikuaimcp/install.sh" upgrade
+sleep 3
+[ ! -f "$TMP/auto-restarted" ] \
+    && echo "ok   upgrade while stopped does not restart" \
+    || { echo "FAIL upgrade while stopped restarted"; fail=1; }
 
 kill $DEMO_PID 2>/dev/null
 [ -f "$TMP/failed" ] && fail=1

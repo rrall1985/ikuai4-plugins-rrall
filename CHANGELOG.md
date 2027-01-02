@@ -4,6 +4,13 @@
 
 ## 2027-01-02
 
+### ikuaimcp 1.4.8 更新后自动重启 + handler/lib 全文件推送
+
+- rrall 问能否更新完自动重启：查生产日志，MCP 自更新的延迟重启其实一直正常执行（每次更新后都有新 socat listening 记录），真因是 1.4.3-1.4.7 的 `script/handler.sh`/`script/lib.sh` 没随版本推送到 GitHub，源上 ipk 包内仍是 1.4.2/25 工具，重启后仍加载旧代码。本版全文件推送，工具恢复 28 个，`/status` 版本与包版本一致（1.4.8）。
+- 自动重启做实到 install.sh：`new|upgrade` 时若旧监听运行中，以 setsid 分离调度 2 秒后重启（市场更新/一键更新/MCP 自更新都覆盖，连接关闭不影响）；未运行时不重启，boot 不调度。lib.sh 不再重复调度第二次重启。
+- service.sh restart 加锁串行（手动与自动不交错），自动重启 15 秒内已重启过则跳过不重复弹跳；stop 清理同端口全部 socat 监听；handler 每请求刷新框架路径，防旧 PLUGIN_DIR 残留加载旧代码。
+- 本地验证：tests/ikuaimcp-test.sh 新增 upgrade 调度/boot 不调度/停机不重启三用例 + status 版本断言。
+
 ### 密码/令牌显示改眼睛图标内嵌：16 个插件
 
 - rrall 反馈整行「显示」按钮太大：原生密码框的显示/隐藏改为输入框内嵌眼睛图标（与 el-input 的 show-password 一致，点眼睛切换明文/星号），涉及 adguard_rules 1.0.5、backup 1.3.4、bypass_sync 1.0.2、clash 1.2.6、dockerpanel 1.0.5、extapi 1.0.6、fnoslink 1.0.6、guestqr 1.0.5（原勾选框一并改）、halink 1.0.2、ikuaimcp 1.4.7、openclash 1.2.6、shellcrash 1.2.2、singbox 1.1.7、socks5 1.0.6、tailscale 1.1.5、ttyd 1.0.6，共 19 个字段。未真机验证。

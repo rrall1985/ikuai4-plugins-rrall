@@ -149,17 +149,51 @@ start() {
 }
 stop() {
     load_config
-    local pid=""
-    pid=$(socat_pid "$PORT" 2>/dev/null)
-    [ -n "$pid" ] || pid=$(cat "$PID_FILE" 2>/dev/null)
-    case "$pid" in ''|*[!0-9]*) pid="";; esac
-    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    # Kill every socat listener on our port, not just the first: a stale
+    # duplicate listener would otherwise keep serving the old handler.
+    local pids="" pid=""
+    if command -v pgrep >/dev/null 2>&1; then
+        pids=$(pgrep -f "TCP-LISTEN:$PORT," 2>/dev/null)
+    fi
+    [ -n "$pids" ] || pids=$(cat "$PID_FILE" 2>/dev/null)
+    for pid in $pids; do
+        case "$pid" in ''|*[!0-9]*) continue;; esac
+        kill -0 "$pid" 2>/dev/null || continue
         command -v pkill >/dev/null 2>&1 && pkill -P "$pid" 2>/dev/null
         kill "$pid" 2>/dev/null
-        sleep 1
+    done
+    sleep 1
+    for pid in $pids; do
+        case "$pid" in ''|*[!0-9]*) continue;; esac
         kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null
-    fi
+    done
     rm -f "$PID_FILE"
     return 0
 }
-restart() { stop; start; }
+restart() {
+    # Serialize restarts (auto-restart after update vs manual page restart)
+    # so stop/start pairs cannot interleave. An auto-restart that finds a
+    # restart already completed seconds ago (e.g. market + MCP both fired)
+    # skips instead of bouncing the listener twice; manual restart always runs.
+    load_config
+    local lock=/tmp/ikuaimcp-restart.lock stamp="$LOG_DIR/.last-restart"
+    local i=0 now=0 last=0 rc=0
+    while ! mkdir "$lock" 2>/dev/null; do
+        i=$((i+1))
+        if [ $i -gt 20 ]; then rm -rf "$lock"; mkdir "$lock" 2>/dev/null; break; fi
+        sleep 1
+    done
+    now=$(date +%s 2>/dev/null); case "$now" in ''|*[!0-9]*) now=0;; esac
+    last=$(cat "$stamp" 2>/dev/null); case "$last" in ''|*[!0-9]*) last=0;; esac
+    if [ "${IKUAIMCP_AUTO_RESTART:-}" = "1" ] && [ "$now" -gt 0 ] \
+       && [ $((now-last)) -lt 15 ] && is_running; then
+        printf '%s auto-restart skipped: restarted %ss ago\n' \
+            "$(date '+%F %T' 2>/dev/null)" "$((now-last))" >> "$LOG_FILE" 2>/dev/null
+        rmdir "$lock" 2>/dev/null
+        return 0
+    fi
+    stop; start; rc=$?
+    [ "$now" -gt 0 ] && printf %s "$(date +%s 2>/dev/null)" > "$stamp" 2>/dev/null
+    rmdir "$lock" 2>/dev/null
+    return $rc
+}

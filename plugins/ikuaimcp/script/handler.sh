@@ -4,9 +4,22 @@
 #   GET  /status simple HTTP status JSON
 # Auth (all endpoints): Authorization: Bearer <token> | X-API-Token: <token>
 #                      | ?token=<token>   (token = OPT in config, required)
-[ -n "$EXT_PLUGIN_INSTALL_DIR" ] || { [ -f /etc/mnt/plugins/configs/config.sh ] && . /etc/mnt/plugins/configs/config.sh; }
+# Refresh framework paths on every request: env inherited from the socat
+# listener may predate an update/migration, and a stale PLUGIN_DIR would
+# keep serving the old handler/lib. Prefer the current install dir when
+# it really contains ikuaimcp; fall back to inherited env (tests).
+[ -f /etc/mnt/plugins/configs/config.sh ] && . /etc/mnt/plugins/configs/config.sh
+if [ -n "$EXT_PLUGIN_INSTALL_DIR" ] && [ -f "$EXT_PLUGIN_INSTALL_DIR/ikuaimcp/script/lib.sh" ]; then
+    PLUGIN_DIR="$EXT_PLUGIN_INSTALL_DIR/ikuaimcp"
+fi
 PLUGIN_DIR=${PLUGIN_DIR:-$EXT_PLUGIN_INSTALL_DIR/ikuaimcp}
+if [ -n "$EXT_PLUGIN_CONFIG_DIR" ] && [ -d "$EXT_PLUGIN_CONFIG_DIR/ikuaimcp" ]; then
+    CONFIG_DIR="$EXT_PLUGIN_CONFIG_DIR/ikuaimcp"
+fi
 CONFIG_DIR=${CONFIG_DIR:-$EXT_PLUGIN_CONFIG_DIR/ikuaimcp}
+if [ -n "$EXT_PLUGIN_LOG_DIR" ] && [ -d "$EXT_PLUGIN_LOG_DIR/ikuaimcp" ]; then
+    LOG_DIR="$EXT_PLUGIN_LOG_DIR/ikuaimcp"
+fi
 LOG_DIR=${LOG_DIR:-$EXT_PLUGIN_LOG_DIR/ikuaimcp}
 [ -f "$CONFIG_DIR/config.sh" ] && . "$CONFIG_DIR/config.sh" 2>/dev/null
 PORT=${PORT:-18088}; WRITE=${WRITE:-no}
@@ -33,6 +46,7 @@ tools_list_json() {
 {"name":"log_tail","description":"Tail of system log, or of a plugin log when plugin is given (read-only)","inputSchema":{"type":"object","properties":{"lines":{"type":"integer","minimum":1,"maximum":500,"default":100},"plugin":{"type":"string","description":"plugin name, e.g. lucky; omit for system log"}}},"annotations":{"readOnlyHint":true}},
 {"name":"wan_status","description":"WAN/LAN interface status: state, IPv4, MAC, rx/tx bytes, default gateway (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"plugin_list","description":"Installed iKuaiPatch plugins with version, running state and autostart flag (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"plugin_health","description":"Long-run health inspection of installed plugins: pidfile processes (+children), RSS/CPU ticks/fds/threads, process age, listening ports per pid, log size/age and error-like lines in tail, observed restart count (pid-set changes between polls, reset on reboot), anomalies (autostart_not_running/pidfile_dead/log_errors/high_rss/high_fds/log_huge/restarted_observed/young_pid). Args: plugin, log_lines, err_warn, rss_warn_mb (read-only)","inputSchema":{"type":"object","properties":{"plugin":{"type":"string","description":"plugin name; omit for all installed"},"log_lines":{"type":"integer","minimum":1,"maximum":500,"default":200},"err_warn":{"type":"integer","minimum":1,"default":3},"rss_warn_mb":{"type":"integer","minimum":16,"default":512}}},"annotations":{"readOnlyHint":true}},
 {"name":"route_table","description":"IPv4/IPv6 routing tables (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"dhcp_leases","description":"DHCP leases from dnsmasq lease file: mac/ip/hostname/expiry (read-only)","inputSchema":{"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":500,"default":200}}},"annotations":{"readOnlyHint":true}},
 {"name":"arp_table","description":"ARP table plus neighbour table, optionally filtered by device (read-only)","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1; omit for all"}}},"annotations":{"readOnlyHint":true}},
@@ -45,8 +59,10 @@ tools_list_json() {
 {"name":"conntrack_status","description":"Connection tracking count/max and protocol mix from nf_conntrack (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"listening_ports","description":"Listening TCP/UDP ports via ss/netstat (read-only)","inputSchema":{"type":"object","properties":{"protocol":{"type":"string","enum":["tcp","udp","all"],"default":"all"},"limit":{"type":"integer","minimum":1,"maximum":500,"default":200}}},"annotations":{"readOnlyHint":true}},
 {"name":"systool_get","description":"Control-panel system-tool settings effective values from systool.conf via iksystool get: fix_version, cloud/fwupdate toggles, plugin_autoupdate, web_whitelist, plugins_disabled, SSH enabled/block-WAN/banned IPs/running/listen, audit, auto_check_updates (read-only)","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"plugin_start","description":"Start a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"plugin_restart","description":"Restart a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"plugin_stop","description":"Stop a plugin by name. Write operation: needs write switch ON in plugin page and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
+{"name":"plugin_call","description":"Call a plugin backend action (same functions its web page uses, e.g. wireguard show/add_peer/add_peer_pubkey/del_peer/selftest/set_config). Args: name, action, param (flat object, values [A-Za-z0-9._:/,=+-] only), confirm. Refuses ikuaimcp itself and lifecycle actions (use plugin_start/stop/restart). Write operation: needs write switch ON and confirm=true; audit logs name+action only","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"action":{"type":"string"},"param":{"type":"object"},"confirm":{"type":"boolean"}},"required":["name","action","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"clear_arp_cache","description":"Flush neighbour/ARP cache of one interface (entries relearn automatically). Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"device":{"type":"string","description":"interface name, e.g. lan1"},"confirm":{"type":"boolean"}},"required":["device","confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"plugin_install","description":"Install a plugin from a plugin source (default fnOS mirror http://192.168.2.3:18080): fetch plugins.json, download ipk, verify tar/metadata, backup+swap, run install.sh, restart if was running. Args: name (default ikuaimcp), source, version, build, dry_run. Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"source":{"type":"string"},"version":{"type":"string"},"build":{"type":"string"},"dry_run":{"type":"boolean"},"confirm":{"type":"boolean"}},"required":["confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
 {"name":"plugin_update","description":"Update an installed plugin to the source latest (or given version/build); ikuaimcp can update itself, new code serves next request and a detached restart follows. Args: name (default ikuaimcp), source, version, build, dry_run. Write operation: needs write switch ON and confirm=true","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"source":{"type":"string"},"version":{"type":"string"},"build":{"type":"string"},"dry_run":{"type":"boolean"},"confirm":{"type":"boolean"}},"required":["confirm"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
@@ -64,6 +80,7 @@ call_tool() { # NAME ARGS_JSON -> prints tool JSON, rc!=0 means tool error
         log_tail)         tool_log_tail "$2" ;;
         wan_status)       tool_wan_status ;;
         plugin_list)      tool_plugin_list ;;
+        plugin_health)    tool_plugin_health "$2" ;;
         route_table)      tool_route_table ;;
         dhcp_leases)      tool_dhcp_leases "$2" ;;
         arp_table)        tool_arp_table "$2" ;;
@@ -76,8 +93,10 @@ call_tool() { # NAME ARGS_JSON -> prints tool JSON, rc!=0 means tool error
         conntrack_status) tool_conntrack_status ;;
         listening_ports)  tool_listening_ports "$2" ;;
         systool_get)      tool_systool_get ;;
+        plugin_start)     tool_plugin_control start "$2" ;;
         plugin_restart)   tool_plugin_control restart "$2" ;;
         plugin_stop)      tool_plugin_control stop "$2" ;;
+        plugin_call)      tool_plugin_call "$2" ;;
         clear_arp_cache)  tool_clear_arp_cache "$2" ;;
         plugin_install)   tool_plugin_install install "$2" ;;
         plugin_update)    tool_plugin_install update "$2" ;;

@@ -74,7 +74,10 @@ validate_list() {
                 [ -n "$mac" ] && [ -n "$wiface" ] && [ -z "$extra" ] || { echo "DEVICE 格式应为: DEVICE=MAC WAN接口名"; return 1; }
                 echo "$mac" | grep -qiE '^([0-9a-f]{2}:){5}[0-9a-f]{2}$' || { echo "MAC 地址格式错误: $mac"; return 1; }
                 valid_iface_name "$wiface" || { echo "DEVICE 接口名不合法: $wiface"; return 1; }
-                iface_exists "$wiface" || { echo "DEVICE 接口不存在: $wiface"; return 1; }
+                # WAN iface may be temporarily absent (disabled dial line);
+                # keep it in config, it is picked up again when it returns.
+                # Rejecting here made every save (e.g. toggling autostart)
+                # fail while a disabled line was still listed.
                 ;;
         esac
     done < "$f"
@@ -106,14 +109,14 @@ validate_list() {
         for w in $wans; do
             IFS=$oldifs
             valid_iface_name "$w" || { echo "WAN 接口名不合法: $w"; return 1; }
-            iface_exists "$w" || { echo "WAN 接口不存在: $w（请从多选列表勾选）"; return 1; }
+            # absent WAN (disabled dial line, e.g. adsl2_wan4) is allowed:
+            # collect/start_pd skip missing ifaces and rejoin when it returns
             IFS=,
         done
         IFS=$oldifs
     fi
     if [ -n "$primary" ]; then
         valid_iface_name "$primary" || { echo "主线接口名不合法: $primary"; return 1; }
-        iface_exists "$primary" || { echo "主线接口不存在: $primary"; return 1; }
         if [ -n "$wans" ]; then
             case ",$wans," in *",$primary,"*) ;; *) echo "主线 $primary 不在已选 WAN 列表中"; return 1;; esac
         fi
@@ -200,10 +203,21 @@ start() {
     grep -qvE '^[[:space:]]*(#|$)' "$CONFIG_DIR/list.txt" 2>/dev/null || { echo "请先填写设备列表并保存"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
     export PLUGIN_DIR CONFIG_DIR LOG_DIR PORT OPT
-    ( /bin/bash "$PLUGIN_DIR/script/apply.sh" daemon ) </dev/null >>"$LOG_FILE" 2>&1 &
+    # setsid + close inherited fds: a daemon holding the /Action/call pipe
+    # makes the web page spin forever (same fix as ikuaimcp/wol).
+    if command -v setsid >/dev/null 2>&1; then
+        setsid /bin/bash "$PLUGIN_DIR/script/apply.sh" daemon </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
+    else
+        /bin/bash "$PLUGIN_DIR/script/apply.sh" daemon </dev/null >>"$LOG_FILE" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
+    fi
     echo $! > "$PID_FILE"
     sleep 1
-    is_running || { echo "启动失败，见日志 $LOG_FILE"; return 1; }
+    if ! is_running; then
+        # setsid may fork: $! is then not the daemon; look it up by name
+        local pid=$(pgrep -f "ipv6multi/script/apply\.sh daemon" 2>/dev/null | head -n 1)
+        case "$pid" in ''|*[!0-9]*) echo "启动失败，见日志 $LOG_FILE"; return 1;; esac
+        echo "$pid" > "$PID_FILE"
+    fi
     return 0
 }
 stop() {
@@ -212,6 +226,11 @@ stop() {
         kill "$pid" 2>/dev/null
         sleep 1
         is_running && kill -9 "$pid" 2>/dev/null
+    fi
+    # orphan daemon from older versions (pidfile dead but loop still running
+    # and reapplying every 20s): kill by exact script+arg pattern only
+    if command -v pkill >/dev/null 2>&1; then
+        pkill -f "ipv6multi/script/apply\.sh daemon" 2>/dev/null
     fi
     rm -f "$PID_FILE"
     load_config

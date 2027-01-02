@@ -331,10 +331,10 @@ start_pd() {
         if [ -x "$PLUGIN_DIR/bin/odhcp6c" ] && [ -x "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" ]; then
             "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" --library-path "$PLUGIN_DIR/bin/lib" \
                 "$PLUGIN_DIR/bin/odhcp6c" -s "$PLUGIN_DIR/script/dhcp6c-cb.sh" -N try -P 0 -t 120 \
-                -p "$LOG_DIR/odhcp6c-$iface.pid" "$iface" >>"$LOG_DIR/dhcp6c-$iface.log" 2>&1 &
+                -p "$LOG_DIR/odhcp6c-$iface.pid" "$iface" >>"$LOG_DIR/dhcp6c-$iface.log" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
         elif command -v odhcp6c >/dev/null 2>&1; then
             odhcp6c -s "$PLUGIN_DIR/script/dhcp6c-cb.sh" -N try -P 0 -t 120 \
-                -p "$LOG_DIR/odhcp6c-$iface.pid" "$iface" >>"$LOG_DIR/dhcp6c-$iface.log" 2>&1 &
+                -p "$LOG_DIR/odhcp6c-$iface.pid" "$iface" >>"$LOG_DIR/dhcp6c-$iface.log" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
         else
             echo "$iface 无 odhcp6c 可用" >> "$LOG_DIR/dhcp6c.log"; continue
         fi
@@ -484,10 +484,10 @@ apply_rules() {
     # start radvd (bundled musl, fallback system)
     if [ "$ra" = "on" ]; then
         if [ -x "$PLUGIN_DIR/bin/radvd" ] && [ -x "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" ]; then
-            "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" "$PLUGIN_DIR/bin/radvd" -C "$RADVD_CONF" -p "$RADVD_PID" -m logfile -l "$LOG_DIR/radvd.log" 2>>"$LOG_DIR/radvd.log" &
+            "$PLUGIN_DIR/bin/lib/ld-musl-x86_64.so.1" "$PLUGIN_DIR/bin/radvd" -C "$RADVD_CONF" -p "$RADVD_PID" -m logfile -l "$LOG_DIR/radvd.log" 2>>"$LOG_DIR/radvd.log" 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
             echo "radvd 已启动(内置)" >> "$STATUS"
         elif command -v radvd >/dev/null 2>&1; then
-            radvd -C "$RADVD_CONF" -p "$RADVD_PID" -m logfile -l "$LOG_DIR/radvd.log" &
+            radvd -C "$RADVD_CONF" -p "$RADVD_PID" -m logfile -l "$LOG_DIR/radvd.log" </dev/null >>"$LOG_DIR/radvd.log" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
             echo "radvd 已启动(系统)" >> "$STATUS"
         else
             echo "警告: 无 radvd，SLAAC 多前缀分发未生效，策略路由仍已应用" >> "$STATUS"
@@ -506,7 +506,10 @@ apply_rules() {
     return $fw6_rc
 }
 
-snap() { { collect; cat "$LIST" 2>/dev/null; cat "$PD_DIR"/*.env 2>/dev/null; } | md5sum 2>/dev/null | cut -d' ' -f1; }
+# exclude UPDATED= timestamps: odhcp6c callbacks rewrite .env on every
+# RA refresh, which made snap() change every cycle and the daemon fully
+# clear+reapply all rules every 20s (log churn, ip6tables lock contention)
+snap() { { collect; cat "$LIST" 2>/dev/null; grep -hv '^UPDATED=' "$PD_DIR"/*.env 2>/dev/null; } | md5sum 2>/dev/null | cut -d' ' -f1; }
 daemon() {
     local last=""
     apply_rules

@@ -4,6 +4,11 @@
 
 ## 2027-01-02
 
+### ipv6multi 1.2.4 修关自启保存卡转圈
+
+- rrall 反馈关闭开机自启点保存一直转圈：生产配置 WAN 列表含已禁用拨号线 adsl2_wan4（接口暂不存在），保存校验直接拒绝；且守护/odhcp6c/radvd 后台进程未关继承 fd，可能占住 Action/call 管道。已先替 rrall 把生产自启关掉（autostart=no，0.19 秒落盘验证）。
+- 修复：保存校验允许暂不存在的 WAN/主线/设备接口保留在配置（接口恢复自动纳入，LAN 仍须存在）；守护及子进程改 setsid+关闭继承 fd，停止时清理孤儿守护；守护快照排除 PD 的 UPDATED 时间戳，不再每 20 秒全量清除重应用全部规则（生产日志实测每周期重应用）。
+
 ### ipv6multi 1.2.3 修保存转圈
 
 - rrall 反馈点保存一直转圈、日志刷 `/proc/<pid>/cmdline: No such file or directory`：守护每 20 秒对每条 WAN 全量扫描 /proc（逐进程 tr+grep，8 条 WAN 上千次 fork，进程退出竞态还把报错刷进日志），与保存后的状态刷新（多次 ip6tables 调用）叠加把页面拖住。

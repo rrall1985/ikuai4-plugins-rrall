@@ -29,7 +29,7 @@ valid_port() { case "$1" in ''|*[!0-9]*) return 1;; esac; [ "$1" -ge 1024 ] && [
 
 load_config() {
     PORT=17890; PANEL_PORT=19999; TRANS_PORT=17893; AUTOSTART=no
-    TRANS=off; MODE=rule; IPV6=yes; DNS_MODE=fake-ip
+    TRANS=off; MODE=rule; IPV6=yes; DNS_MODE=fake-ip; RULESET=meta; ADS=no
     USE_SUB=no; SUB_PORT=3001; TEMPLATE=ACL4SSR_Online_Full.ini
     SUB_URL=""; SUB_TOKEN=""; SECRET=""
     [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
@@ -39,8 +39,8 @@ save_config() {
     mkdir -p "$CONFIG_DIR"; umask 077
     {
         printf 'PORT=%s\nPANEL_PORT=%s\nTRANS_PORT=%s\nAUTOSTART=%s\n' "$PORT" "$PANEL_PORT" "$TRANS_PORT" "$AUTOSTART"
-        printf 'TRANS=%s\nMODE=%s\nIPV6=%s\nDNS_MODE=%s\nUSE_SUB=%s\nSUB_PORT=%s\nTEMPLATE=%s\n' \
-            "$TRANS" "$MODE" "$IPV6" "$DNS_MODE" "$USE_SUB" "$SUB_PORT" "$TEMPLATE"
+        printf 'TRANS=%s\nMODE=%s\nIPV6=%s\nDNS_MODE=%s\nUSE_SUB=%s\nSUB_PORT=%s\nTEMPLATE=%s\nRULESET=%s\nADS=%s\n' \
+            "$TRANS" "$MODE" "$IPV6" "$DNS_MODE" "$USE_SUB" "$SUB_PORT" "$TEMPLATE" "$RULESET" "$ADS"
         printf "SUB_URL='%s'\nSUB_TOKEN='%s'\nSECRET='%s'\n" "$SUB_URL" "$SUB_TOKEN" "$SECRET"
     } > "$CONFIG_FILE.tmp"
     chmod 600 "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
@@ -53,6 +53,7 @@ __show_data() {
     local port=$PORT panel_port=$PANEL_PORT trans_port=$TRANS_PORT autostart=$AUTOSTART
     local trans=$TRANS mode=$MODE ipv6=$IPV6 dns_mode=$DNS_MODE use_sub=$USE_SUB
     local sub_port=$SUB_PORT template=$TEMPLATE sub_url=$SUB_URL sub_token=$SUB_TOKEN secret=$SECRET
+    local ruleset=$RULESET ads=$ADS
     local extra="混合 $port，面板 http://$ip:$panel_port/ui，透明代理 $trans"
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
@@ -70,6 +71,8 @@ __show_data() {
     json_append __json_result__ sub_url:str
     json_append __json_result__ sub_token:str
     json_append __json_result__ secret:str
+    json_append __json_result__ ruleset:str
+    json_append __json_result__ ads:str
     json_append __json_result__ ip:str
     json_append __json_result__ extra:str
     json_append __json_result__ log_b64:str
@@ -116,6 +119,82 @@ tun:
     - any:53
 EOF
     fi
+    apply_ruleset "$f"
+}
+
+# 规则预设注入（对比选型见 acl4ssr 插件页）：meta 主源 / dustin 国内优化 /
+# acl4ssr 经典碎片 / loyalsoldier 极简 / none 不注入。jsDelivr 直链冷启动更稳。
+# 只在 rules 头部插入 rrall-* 规则（去广告/AI/Telegram/流媒体走首个代理组，
+# Apple/MS/国内直连），其余落回订阅自带规则；重复 apply 先删旧注入，幂等。
+apply_ruleset() {
+    local f=$1 grp prov="$CONFIG_DIR/.rr-prov" rules="$CONFIG_DIR/.rr-rules"
+    sed -i '/RULE-SET,rrall-/d; /^  rrall-[a-z-]*: {type: http/d' "$f"
+    [ "$RULESET" = none ] && return 0
+    grp=$(awk '/^proxy-groups:/{g=1;next} g&&/name:/{sub(/.*name:[[:space:]]*/,""); gsub(/["'"'"',}]/,""); print $1; exit}' "$f")
+    [ -n "$grp" ] || grp=PROXY
+    mkdir -p "$CONFIG_DIR"; : > "$prov"; : > "$rules"
+    rp() { # name behavior format url target [no-resolve]
+        printf '  %s: {type: http, behavior: %s, format: %s, interval: 86400, path: ./ruleset/%s.%s, url: "%s"}\n' \
+            "$1" "$2" "$3" "$1" "$3" "$4" >> "$prov"
+        printf '  - RULE-SET,%s,%s%s\n' "$1" "$5" "${6:+,$6}" >> "$rules"
+    }
+    case "$RULESET" in
+    meta)
+        B="https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta"
+        [ "$ADS" = yes ] && rp rrall-ads domain mrs "$B/geo/geosite/category-ads-all.mrs" REJECT
+        rp rrall-ai domain mrs "$B/geo/geosite/category-ai-%21cn.mrs" "$grp"
+        rp rrall-tg domain mrs "$B/geo/geosite/telegram.mrs" "$grp"
+        rp rrall-tgip ipcidr mrs "$B/geo/geoip/telegram.mrs" "$grp" no-resolve
+        rp rrall-netflix domain mrs "$B/geo/geosite/netflix.mrs" "$grp"
+        rp rrall-youtube domain mrs "$B/geo/geosite/youtube.mrs" "$grp"
+        rp rrall-apple domain mrs "$B/geo/geosite/apple.mrs" DIRECT
+        rp rrall-ms domain mrs "$B/geo/geosite/microsoft.mrs" DIRECT
+        rp rrall-cn domain mrs "$B/geo/geosite/cn.mrs" DIRECT
+        rp rrall-cnip ipcidr mrs "$B/geo/geoip/cn.mrs" DIRECT no-resolve
+        ;;
+    dustin)
+        B="https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset"
+        [ "$ADS" = yes ] && rp rrall-ads domain mrs "$B/ads.mrs" REJECT
+        rp rrall-ai domain mrs "$B/ai.mrs" "$grp"
+        rp rrall-gamescn domain mrs "$B/games-cn.mrs" DIRECT
+        rp rrall-applecn domain mrs "$B/apple-cn.mrs" DIRECT
+        rp rrall-mscn domain mrs "$B/microsoft-cn.mrs" DIRECT
+        rp rrall-cn domain mrs "$B/cn.mrs" DIRECT
+        rp rrall-cnip ipcidr mrs "$B/cnip.mrs" DIRECT no-resolve
+        rp rrall-privateip ipcidr mrs "$B/privateip.mrs" DIRECT no-resolve
+        ;;
+    acl4ssr)
+        B="https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash"
+        [ "$ADS" = yes ] && rp rrall-ads classical text "$B/BanAD.list" REJECT
+        rp rrall-tg classical text "$B/Telegram.list" "$grp"
+        rp rrall-netflix classical text "$B/Netflix.list" "$grp"
+        rp rrall-apple classical text "$B/Apple.list" DIRECT
+        rp rrall-ms classical text "$B/Microsoft.list" DIRECT
+        rp rrall-cn classical text "$B/ChinaDomain.list" DIRECT
+        rp rrall-cnip classical text "$B/ChinaCompanyIp.list" DIRECT no-resolve
+        rp rrall-lan classical text "$B/LocalAreaNetwork.list" DIRECT
+        ;;
+    loyalsoldier)
+        B="https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release"
+        [ "$ADS" = yes ] && rp rrall-ads domain text "$B/reject.txt" REJECT
+        rp rrall-proxy domain text "$B/proxy.txt" "$grp"
+        rp rrall-tgip ipcidr text "$B/telegramcidr.txt" "$grp" no-resolve
+        rp rrall-private domain text "$B/private.txt" DIRECT
+        rp rrall-direct domain text "$B/direct.txt" DIRECT
+        rp rrall-cnip ipcidr text "$B/cncidr.txt" DIRECT no-resolve
+        ;;
+    esac
+    if grep -q '^rule-providers:' "$f"; then
+        sed -i "/^rule-providers:/r $prov" "$f"
+    else
+        printf 'rule-providers:\n' >> "$f"; cat "$prov" >> "$f"
+    fi
+    if grep -q '^rules:' "$f"; then
+        sed -i "/^rules:/r $rules" "$f"
+    else
+        printf 'rules:\n' >> "$f"; cat "$rules" >> "$f"; printf '  - MATCH,%s\n' "$grp" >> "$f"
+    fi
+    rm -f "$prov" "$rules"
 }
 
 gen_minimal() {
@@ -183,6 +262,8 @@ set_config() {
     case "$ipv6" in yes|no) ;; *) echo "IPv6 参数不合法"; return 1;; esac
     case "$dns_mode" in fake-ip|redir-host) ;; *) echo "DNS 模式不合法"; return 1;; esac
     case "$use_sub" in yes|no) ;; *) echo "Sub-Store 参数不合法"; return 1;; esac
+    case "$ruleset" in none|meta|dustin|acl4ssr|loyalsoldier) ;; *) echo "规则预设不合法"; return 1;; esac
+    case "$ads" in yes|no) ;; *) echo "去广告参数不合法"; return 1;; esac
     case "$template" in ACL4SSR.ini|ACL4SSR_Online.ini|ACL4SSR_Online_Full.ini|ACL4SSR_Online_Mini.ini|ACL4SSR_Mini.ini|ACL4SSR_NoAuto.ini) ;;
         *) echo "转换模板不合法"; return 1;; esac
     case "$sub_url" in ''|http://*|https://*) ;; *) echo "订阅链接须以 http(s):// 开头"; return 1;; esac
@@ -193,6 +274,7 @@ set_config() {
     PORT=$port; PANEL_PORT=$panel_port; TRANS_PORT=$trans_port; AUTOSTART=$autostart
     TRANS=$trans; MODE=$mode; IPV6=$ipv6; DNS_MODE=$dns_mode; USE_SUB=$use_sub
     SUB_PORT=$sub_port; TEMPLATE=$template; SUB_URL=$sub_url; SUB_TOKEN=$sub_token; SECRET=$secret
+    RULESET=$ruleset; ADS=$ads
     save_config
     [ -f "$YAML" ] && apply_form "$YAML"
     return 0

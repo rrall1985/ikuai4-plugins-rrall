@@ -30,7 +30,7 @@ jesc() { printf %s "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
 load_config() {
     PORT=7894; PANEL_PORT=9094; TRANS_PORT=7895; AUTOSTART=no
-    TRANS=off; MODE=rule; CHINA_DIRECT=yes; SOURCE=manual
+    TRANS=off; MODE=rule; CHINA_DIRECT=yes; SOURCE=manual; RULESET=meta; ADS=no
     SUB_URL=""; SECRET=""; ACL=""
     NODE_TYPE=vless; SERVER=""; NODE_PORT=443; UUID=""; PASSWORD=""
     METHOD=aes-128-gcm; SNI=""; TLS=yes; TRANSPORT=tcp
@@ -42,7 +42,7 @@ save_config() {
     mkdir -p "$CONFIG_DIR"; umask 077
     {
         printf 'PORT=%s\nPANEL_PORT=%s\nTRANS_PORT=%s\nAUTOSTART=%s\n' "$PORT" "$PANEL_PORT" "$TRANS_PORT" "$AUTOSTART"
-        printf 'TRANS=%s\nMODE=%s\nCHINA_DIRECT=%s\nSOURCE=%s\n' "$TRANS" "$MODE" "$CHINA_DIRECT" "$SOURCE"
+        printf 'TRANS=%s\nMODE=%s\nCHINA_DIRECT=%s\nSOURCE=%s\nRULESET=%s\nADS=%s\n' "$TRANS" "$MODE" "$CHINA_DIRECT" "$SOURCE" "$RULESET" "$ADS"
         printf 'NODE_TYPE=%s\nNODE_PORT=%s\nMETHOD=%s\nTLS=%s\nTRANSPORT=%s\nINSECURE=%s\nCONGESTION=%s\n' \
             "$NODE_TYPE" "$NODE_PORT" "$METHOD" "$TLS" "$TRANSPORT" "$INSECURE" "$CONGESTION"
         printf "SUB_URL='%s'\nSECRET='%s'\nACL='%s'\nSERVER='%s'\nUUID='%s'\nPASSWORD='%s'\nSNI='%s'\nWS_PATH='%s'\nWS_HOST='%s'\n" \
@@ -56,14 +56,14 @@ __show_data() {
     local running=no ip=$(lan_ip)
     is_running && running=yes
     local port=$PORT panel_port=$PANEL_PORT trans_port=$TRANS_PORT autostart=$AUTOSTART
-    local trans=$TRANS mode=$MODE china_direct=$CHINA_DIRECT source=$SOURCE
+    local trans=$TRANS mode=$MODE china_direct=$CHINA_DIRECT source=$SOURCE ruleset=$RULESET ads=$ADS
     local sub_url=$SUB_URL secret=$SECRET acl=$ACL node_type=$NODE_TYPE server=$SERVER
     local node_port=$NODE_PORT uuid=$UUID password=$PASSWORD method=$METHOD sni=$SNI
     local tls=$TLS transport=$TRANSPORT ws_path=$WS_PATH ws_host=$WS_HOST
     local insecure=$INSECURE congestion=$CONGESTION
     local extra="混合 $port，面板 http://$ip:$panel_port/ui，透明代理 $trans"
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
-    for f in running port panel_port trans_port autostart trans mode china_direct source \
+    for f in running port panel_port trans_port autostart trans mode china_direct source ruleset ads \
              sub_url secret acl node_type server node_port uuid password method sni tls \
              transport ws_path ws_host insecure congestion ip extra log_b64; do
         case "$f" in port|panel_port|trans_port|node_port) json_append __json_result__ $f:int;;
@@ -102,6 +102,8 @@ set_config() {
     case "$trans" in off|tproxy|redirect) ;; *) echo "透明代理模式不合法"; return 1;; esac
     case "$mode" in rule|global|direct) ;; *) echo "运行模式不合法"; return 1;; esac
     case "$china_direct" in yes|no) ;; *) echo "国内直连参数不合法"; return 1;; esac
+    case "$ruleset" in none|meta|sagernet) ;; *) echo "规则预设不合法"; return 1;; esac
+    case "$ads" in yes|no) ;; *) echo "去广告参数不合法"; return 1;; esac
     case "$source" in manual|subscription) ;; *) echo "配置来源不合法"; return 1;; esac
     case "$node_type" in shadowsocks|vmess|vless|trojan|hysteria2|tuic) ;; *) echo "节点类型不合法"; return 1;; esac
     case "$tls" in yes|no) ;; *) echo "TLS 参数不合法"; return 1;; esac
@@ -133,7 +135,7 @@ set_config() {
         esac
     fi
     PORT=$port; PANEL_PORT=$panel_port; TRANS_PORT=$trans_port; AUTOSTART=$autostart
-    TRANS=$trans; MODE=$mode; CHINA_DIRECT=$china_direct; SOURCE=$source
+    TRANS=$trans; MODE=$mode; CHINA_DIRECT=$china_direct; SOURCE=$source; RULESET=$ruleset; ADS=$ads
     SUB_URL=$sub_url; SECRET=$secret; ACL=$acl; NODE_TYPE=$node_type; SERVER=$server
     NODE_PORT=$node_port; UUID=$uuid; PASSWORD=$password; METHOD=$method; SNI=$sni
     TLS=$tls; TRANSPORT=$transport; WS_PATH=$ws_path; WS_HOST=$ws_host
@@ -185,6 +187,32 @@ gen_manual() {
         china_rule=',{"domain_suffix":[".cn"],"outbound":"direct"}'
         china_dns='{"domain_suffix":[".cn"],"server":"dns-direct"},'
     fi
+    # 规则预设（手动节点模式）：meta=MetaCubeX sing 分支 srs（与 ShellCrash 同分类），
+    # sagernet=sing-box 官方 srs；订阅模式用 Sub-Store 自带规则，不注入。
+    local rule_set="" rs_rules=""
+    if [ "$RULESET" != none ]; then
+        local B ai_tag=rrall-ai
+        if [ "$RULESET" = meta ]; then B="https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo"; else B="https://cdn.jsdelivr.net/gh/SagerNet"; fi
+        rs() { # tag path
+            rule_set="$rule_set${rule_set:+,}{\"tag\":\"$1\",\"type\":\"remote\",\"format\":\"binary\",\"update_interval\":\"1d\",\"download_detour\":\"direct\",\"url\":\"$B/$2\"}"
+        }
+        if [ "$RULESET" = meta ]; then
+            [ "$ADS" = yes ] && rs rrall-ads "geosite/category-ads-all.srs"
+            rs rrall-ai "geosite/category-ai-%21cn.srs"; rs rrall-tg "geosite/telegram.srs"
+            rs rrall-netflix "geosite/netflix.srs"; rs rrall-youtube "geosite/youtube.srs"
+            rs rrall-apple "geosite/apple.srs"; rs rrall-ms "geosite/microsoft.srs"
+            rs rrall-cn "geosite/cn.srs"; rs rrall-cnip "geoip/cn.srs"
+        else
+            [ "$ADS" = yes ] && rs rrall-ads "sing-geosite@rule-set/geosite-category-ads-all.srs"
+            rs rrall-ai "sing-geosite@rule-set/geosite-openai.srs"; rs rrall-tg "sing-geosite@rule-set/geosite-telegram.srs"
+            rs rrall-netflix "sing-geosite@rule-set/geosite-netflix.srs"; rs rrall-youtube "sing-geosite@rule-set/geosite-youtube.srs"
+            rs rrall-apple "sing-geosite@rule-set/geosite-apple.srs"; rs rrall-ms "sing-geosite@rule-set/geosite-microsoft.srs"
+            rs rrall-cn "sing-geosite@rule-set/geosite-cn.srs"; rs rrall-cnip "sing-geoip@rule-set/geoip-cn.srs"
+        fi
+        [ "$ADS" = yes ] && rs_rules=',{"rule_set":"rrall-ads","action":"reject"}'
+        rs_rules="$rs_rules,{\"rule_set\":[\"rrall-ai\",\"rrall-tg\",\"rrall-netflix\",\"rrall-youtube\"],\"outbound\":\"proxy\"},{\"rule_set\":[\"rrall-apple\",\"rrall-ms\",\"rrall-cn\",\"rrall-cnip\"],\"outbound\":\"direct\"}"
+        rule_set=",\"rule_set\":[$rule_set]"
+    fi
     cat > "$JSON.tmp" <<EOF
 {
   "log": {"level": "info", "timestamp": true},
@@ -208,8 +236,8 @@ gen_manual() {
   "route": {
     "rules": [
       {"action": "sniff"},
-      {"ip_is_private": true, "outbound": "direct"}$china_rule
-    ],
+      {"ip_is_private": true, "outbound": "direct"}$china_rule$rs_rules
+    ]$rule_set,
     "final": "proxy",
     "auto_detect_interface": true,
     "default_domain_resolver": "dns-direct"

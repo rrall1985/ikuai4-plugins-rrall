@@ -4,6 +4,15 @@
 
 ## 2027-01-02
 
+### 新增 acl4ssr 规则集（59 个插件）+ shellcrash/passwall 1.1.0 规则集成
+
+- 多家规则对比（MetaCubeX/DustinWin/Loyalsoldier/ACL4SSR/blackmatrix7/SagerNet/v2fly）：主源选 MetaCubeX/meta-rules-dat（每日更新、mihomo .mrs 与 sing-box .srs 同分类、二进制小）；DustinWin 国内精选、ACL4SSR 经典碎片、Loyalsoldier 极简为可选预设；blackmatrix7 疑似停更不作主源。对比表在 acl4ssr 插件页。
+- 新增 acl4ssr 1.0.0（第 59 个插件）：预设/镜像（jsDelivr 默认/raw）/去广告开关表单，生成 mihomo-rules.yaml 与 singbox-rules.json 片段，一键校验全部规则直链。默认不自启，规则只远程引用不打包。
+- shellcrash 1.1.0：分流规则预设下拉（meta 默认/dustin/acl4ssr/loyalsoldier/none）+去广告开关（默认关）；apply 时幂等注入 rule-providers 与头部规则（AI/Telegram/流媒体走首个代理组，国内/Apple/MS 直连），其余落回订阅规则。老用户升级后默认 meta 注入，可选 none 关闭。
+- passwall 1.1.0：规则预设下拉（meta srs 默认/sagernet 官方/none）+去广告开关；手动节点模式注入 route.rule_set，订阅模式不注入（用 Sub-Store 自带规则）。
+- 本地验证：tests/ruleset-test.sh ALL-OK（四预设片段、注入幂等/none 清除、YAML 合法、mihomo -t、sing-box JSON 合法）。未真机验证，规则直链待 rrall 在 acl4ssr 页点校验或更新后启动确认。
+
+
 ### substore 1.0.2 真修复 Node 启动 + passwall 1.0.1 启动修复
 
 - substore 根因更正：bin/node 文件其实存在（fetch 显示 already present、-x 通过），真因是爱快 uClibc 无 musl 解释器 `/lib/ld-musl-x86_64.so.1`，musl 版 Node（动态链接，DT_NEEDED libstdc++/libgcc/libc.musl）执行报 No such file or directory。ipk 内置 Alpine musl loader+libstdc++/libgcc（构建时下载 sha256 校验），改用 loader --library-path 启动 Node；飞牛实测 loader 跑 node v22.14.0、本地模拟路由器布局 Sub-Store 后端启动成功。另修合并模式端口误监听 3000，改为表单端口 3001。

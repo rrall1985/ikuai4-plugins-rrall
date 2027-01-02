@@ -120,6 +120,17 @@
     <div class="line_edit" v-show="use_sub=='yes'"><span class="input_tit">Sub-Store 端口 / 令牌：</span>
       <input class="inptText textfield rounded" type="number" v-model.number="sub_port" style="width:100px">
       <input class="inptText textfield rounded" type="password" v-model="sub_token" style="width:220px" placeholder="令牌（未设留空）"></div>
+    <div class="line_edit"><span class="input_tit">分流规则预设：</span>
+      <select v-model="ruleset" class="inptText textfield rounded">
+        <option value="meta">MetaCubeX 主源（推荐，mrs）</option>
+        <option value="dustin">DustinWin 国内优化</option>
+        <option value="acl4ssr">ACL4SSR 经典碎片</option>
+        <option value="loyalsoldier">Loyalsoldier 极简</option>
+        <option value="none">不注入（只用订阅规则）</option>
+      </select>
+      <span class="input_tit">去广告：</span>
+      <el-switch v-model="ads" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">对比见 ACL4SSR 规则集插件；保存后更新订阅/重启生效</span></div>
     <div class="line_edit"><span class="input_tit">透明代理模式：</span>
       <select v-model="trans" class="inptText textfield rounded">
         <option value="off">关（仅混合端口）</option>
@@ -161,7 +172,7 @@ new Vue({
   el:'#app',
   data:{loading:false,loaded:false,running:'no',port:17890,panel_port:19999,trans_port:17893,
     autostart:'no',trans:'off',mode:'rule',ipv6:'yes',dns_mode:'fake-ip',use_sub:'no',
-    sub_port:3001,template:'ACL4SSR_Online_Full.ini',sub_url:'',sub_token:'',secret:'',
+    sub_port:3001,template:'ACL4SSR_Online_Full.ini',sub_url:'',sub_token:'',secret:'',ruleset:'meta',ads:'no',
     ip:'',extra:'',log_text:''},
   mounted(){this.load();},
   methods:{
@@ -176,7 +187,7 @@ new Vue({
     load(){this.call('show',{},d=>{
       this.running=d.running; this.ip=d.ip; this.extra=d.extra||'';
       ['port','panel_port','trans_port','autostart','trans','mode','ipv6','dns_mode',
-       'use_sub','sub_port','template','sub_url','sub_token','secret'].forEach(k=>{
+       'use_sub','sub_port','template','sub_url','sub_token','secret','ruleset','ads'].forEach(k=>{
         if(d[k]!==undefined&&d[k]!==null&&d[k]!=='') this[k]=d[k];});
       if(d.log_b64) this.log_text=decodeURIComponent(escape(atob(d.log_b64)));
       this.loaded=true;
@@ -187,7 +198,7 @@ new Vue({
       var p={port:this.port,panel_port:this.panel_port,trans_port:this.trans_port,
         autostart:this.autostart,trans:this.trans,mode:this.mode,ipv6:this.ipv6,
         dns_mode:this.dns_mode,use_sub:this.use_sub,sub_port:this.sub_port,
-        template:this.template,sub_url:this.sub_url,sub_token:this.sub_token,secret:this.secret};
+        template:this.template,sub_url:this.sub_url,sub_token:this.sub_token,secret:this.secret,ruleset:this.ruleset,ads:this.ads};
       this.call('set_config',p,()=>{this.$message({message:'已保存，更新订阅/重启后生效',type:'success'});this.load();});
     },
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}

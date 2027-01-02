@@ -2,11 +2,11 @@
     "name": "passwall",
     "alias": "PassWall分流",
     "manufacturer": "rrall",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "type": "external",
-    "description": "PassWall 形态分流（rrall 自研表单版，sing-box 核心 1.14.12，非 OpenWrt LuCI 版移植——爱快无 LuCI/UCI，原版无法直装）：手动节点表单（SS/VMess/VLESS/Trojan/Hysteria2/TUIC）或 Sub-Store sing-box 订阅链接，规则/全局/直连、国内域名直连、DNS 分流、透明代理 TPROXY/Redirect 默认关、访问控制 ACL（只代理指定内网 IP/网段）。混合 7894、面板 9094/ui（zashboard）。默认关、默认不自启。【安装需联网】核心安装时下载约 31MB 并校验 sha256，镜像优先。务必设面板 secret，勿转发公网。",
-    "releasenotes": "启动修复：核心缺失时启动自动下载/修复组件（镜像优先 sha256 校验）；启动失败原因写入日志（含 sing-box 校验输出）；启动等待改为轮询并快速判定进程退出。",
-    "build": "202701020955",
+    "description": "PassWall 形态分流（rrall 自研表单版，sing-box 核心 1.14.12，非 OpenWrt LuCI 版移植——爱快无 LuCI/UCI，原版无法直装）：手动节点表单（SS/VMess/VLESS/Trojan/Hysteria2/TUIC）或 Sub-Store sing-box 订阅链接，规则/全局/直连、国内域名直连、DNS 分流、透明代理 TPROXY/Redirect 默认关、访问控制 ACL（只代理指定内网 IP/网段）。分流规则预设下拉（MetaCubeX srs 主源默认/SagerNet 官方/不注入，去广告默认关，手动节点模式注入）。混合 7894、面板 9094/ui（zashboard）。默认关、默认不自启。【安装需联网】核心安装时下载约 31MB 并校验 sha256，镜像优先。务必设面板 secret，勿转发公网。",
+    "releasenotes": "规则集成：手动节点模式注入 srs rule_set（AI/Telegram/流媒体走 proxy，国内/Apple/MS 直连，去广告可选 reject）。启动修复：核心缺失时启动自动下载/修复组件（镜像优先 sha256 校验）；启动失败原因写入日志（含 sing-box 校验输出）；启动等待改为轮询并快速判定进程退出。",
+    "build": "202701021010",
     "compatibility": [
         "x86_64"
     ],

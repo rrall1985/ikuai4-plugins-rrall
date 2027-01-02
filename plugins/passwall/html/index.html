@@ -178,6 +178,15 @@
       </el-select>
       <span class="input_tit">国内域名直连：</span>
       <el-switch v-model="china_direct" active-value="yes" inactive-value="no"></el-switch></div>
+    <div class="line_edit"><span class="input_tit">分流规则预设：</span>
+      <el-select v-model="ruleset" style="width:300px">
+        <el-option label="MetaCubeX 主源 srs（推荐）" value="meta"></el-option>
+        <el-option label="SagerNet 官方 srs" value="sagernet"></el-option>
+        <el-option label="不注入" value="none"></el-option>
+      </el-select>
+      <span class="input_tit">去广告：</span>
+      <el-switch v-model="ads" active-value="yes" inactive-value="no"></el-switch>
+      <span style="color:#888">手动节点模式生效；订阅模式用 Sub-Store 自带规则。对比见 ACL4SSR 规则集插件</span></div>
     <div class="line_edit"><span class="input_tit">透明代理：</span>
       <el-select v-model="trans" style="width:220px">
         <el-option label="关（默认）" value="off"></el-option>
@@ -213,7 +222,7 @@ new Vue({
   el:'#app',
   data:{loading:false,loaded:false,running:'no',ip:'',log_text:'',
     port:7894,panel_port:9094,trans_port:7895,autostart:'no',trans:'off',mode:'rule',
-    china_direct:'yes',source:'manual',sub_url:'',secret:'',acl:'',
+    china_direct:'yes',source:'manual',ruleset:'meta',ads:'no',sub_url:'',secret:'',acl:'',
     node_type:'vless',server:'',node_port:443,uuid:'',password:'',method:'aes-128-gcm',
     sni:'',tls:'yes',transport:'tcp',ws_path:'/',ws_host:'',insecure:'no',congestion:'bbr',
     methods:['aes-128-gcm','aes-256-gcm','chacha20-ietf-poly1305','2022-blake3-aes-128-gcm','2022-blake3-aes-256-gcm']},
@@ -227,7 +236,7 @@ new Vue({
     b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{Object.assign(this,d);this.log_text=this.b64d(d.log_b64);this.loaded=true;});},
     save(){if(!this.loaded)return;
-      const p={};['port','panel_port','trans_port','autostart','trans','mode','china_direct','source','sub_url','secret','acl','node_type','server','node_port','uuid','password','method','sni','tls','transport','ws_path','ws_host','insecure','congestion'].forEach(k=>p[k]=this[k]);
+      const p={};['port','panel_port','trans_port','autostart','trans','mode','china_direct','source','ruleset','ads','sub_url','secret','acl','node_type','server','node_port','uuid','password','method','sni','tls','transport','ws_path','ws_host','insecure','congestion'].forEach(k=>p[k]=this[k]);
       this.call('set_config',p,()=>{this.$message({message:'已保存，重启后生效',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
   }

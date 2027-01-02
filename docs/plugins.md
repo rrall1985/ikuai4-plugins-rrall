@@ -1,4 +1,4 @@
-# 插件清单（58 个）
+# 插件清单（59 个）
 
 按发布批次分组，类别、默认端口与注意事项整理自各插件 `plugins/*/html/metadata.json`。通用规则：多数插件默认不自动启动，先填配置保存再启动；只绑 LAN 的管理端口不要转发到公网；服务端类插件监听所有网卡，务必改默认密码/令牌。安装源见[使用文档](README.md)。
 
@@ -62,8 +62,9 @@
 | speedtest（定时测速） | 监控 | 无 | 按间隔下载测速文件+ping，结果记 CSV。每次消耗与测速文件等量流量（默认 10MB/次），计费宽带慎开或调大间隔 |
 | traffic（流量统计） | 监控 | 无 | 采样接口流量/在线 IP/连接数记 CSV。局限：只有接口级总量，不是按域名/应用统计；重启后计数器清零 |
 | substore（Sub-Store订阅管理） | 代理辅助 | 3001（LAN） | 官方后端 2.46.2+前端 2.35.1，替代 SubConverter，支持新协议多订阅合并/过滤；后端路径令牌必填，默认关不自启，勿转发公网 |
-| shellcrash（ShellCrash 中心部署） | 代理 | 17890（混合）、19999（面板）、17893（透明） | 自研表单版中心部署：TPROXY/Redir/TUN 默认关，订阅填 Sub-Store 下载链接或 clash 订阅直拉，默认不自启 |
-| passwall（PassWall分流） | 代理 | 7894（混合）、9094（面板）、7895（透明） | 自研表单版 sing-box（非 LuCI 原版）：手动节点（SS/VMess/VLESS/Trojan/Hysteria2/TUIC）或 Sub-Store sing-box 订阅，国内域名直连、TPROXY/Redirect 与 ACL 默认关，默认不自启 |
+| shellcrash（ShellCrash 中心部署） | 代理 | 17890（混合）、19999（面板）、17893（透明） | 自研表单版中心部署：TPROXY/Redir/TUN 默认关，订阅填 Sub-Store 下载链接或 clash 订阅直拉，规则预设下拉（MetaCubeX 默认），默认不自启 |
+| passwall（PassWall分流） | 代理 | 7894（混合）、9094（面板）、7895（透明） | 自研表单版 sing-box（非 LuCI 原版）：手动节点（SS/VMess/VLESS/Trojan/Hysteria2/TUIC）或 Sub-Store sing-box 订阅，国内域名直连、规则预设 srs（MetaCubeX 默认）、TPROXY/Redirect 与 ACL 默认关，默认不自启 |
+| acl4ssr（ACL4SSR规则集） | 代理辅助 | 无 | 多家规则对比（MetaCubeX/DustinWin/ACL4SSR/Loyalsoldier/SagerNet/blackmatrix7），预设生成 mihomo rule-providers / sing-box rule_set 片段并校验直链，默认不自启 |
 | acme（ACME证书） | 证书 | 无常驻端口 | lego 5.10.3 签发/续期：DNS-01（支持泛域名，需 DNS 服务商 Token）或 HTTP-01（需公网 80 可达）。点启动执行一次，非守护进程；证书存持久目录，**卸载会删证书，先备份** |
 | alist（AList网盘） | 网盘 | 5244（LAN） | 网盘聚合 3.70.0，包体约 45MB（jsDelivr 源可能拉不动，换主源/镜像）。首次启动 admin 初始密码在插件日志，登录后立即改，勿转发公网 |
 | dockerpanel（Docker面板） | 容器 | 18082（LAN） | 自实现简易面板，必须设令牌；可启停/重启容器，拿到令牌≈可控制宿主机服务，切勿转发公网、令牌勿外泄 |

@@ -4,6 +4,17 @@
 
 ## 2027-01-02
 
+### Lucky 1.1.7 切换万吉非 Docker 版
+
+- rrall 决定不要 Docker 管理模块：插件安装从 wanji_docker 改为 wanji（非 Docker 版），
+  安装时自动探测官方最新 wanji 版下载（当前最新仍为 3.10.0 beta），失败回退固定
+  3.10.0 beta wanji 包（sha256 校验、镜像缓存优先）；开机不下载不变。
+- 万吉与万吉 Docker 只差 Docker 管理模块，官方说明同版本配置通用，升级不丢配置；
+  其余模块（DDNS/反代/STUN/ACME/WAF/FileBrowser/Rclone/消息中心等）不变。
+- 本地验证：官方 wanji 3.10.0 tarball 下载校验通过（ELF 静态二进制）；插件构建与
+  install.sh 最新版探测逻辑按 wanji 命名更新。未真机验证，待 rrall 更新插件后确认
+  Lucky 版本显示 wanji 且规则/DDNS/证书都在。
+
 ### 在线自定义规则编辑：acl4ssr 1.1.0 / shellcrash 1.2.0 / passwall 1.2.0
 
 - 三插件管理页新增「自定义规则（在线编辑）」textarea：一行一条 `DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6,值,PROXY|DIRECT|REJECT[,no-resolve]`，`#` 注释、最多 500 条；base64 传输、后端逐行校验（非法行报错不落盘）、存配置目录 `custom-rules.txt`（600），清空即删除注入。

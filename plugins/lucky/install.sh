@@ -27,7 +27,7 @@ fetch_binaries() {
 }
 
 # Install-time latest: probe official release dir for highest vX.Y.Z[beta],
-# download its wanji_docker x86_64 tarball. Any failure -> return 1 and the
+# download its wanji (non-Docker) x86_64 tarball. Any failure -> return 1 and the
 # caller falls back to the pinned 3.10.0 (sha256-verified, mirror first).
 # Boot never downloads. Set LUCKY_LATEST=0 to disable.
 fetch_latest() {
@@ -51,11 +51,11 @@ fetch_latest() {
     [ -n "$dir" ] || { log_latest "no version dir, fallback pinned"; rm -rf "$tmp"; return 1; }
     ver="$(printf '%s' "$dir" | sed -e 's/^v//' -e 's/[a-z]*$//')"
     if ! dl "$base/$dir/" "$tmp/ver.html" 30; then log_latest "version listing failed, fallback pinned"; rm -rf "$tmp"; return 1; fi
-    sub="$(grep -oE 'href="\./[0-9]+\.[0-9]+\.[0-9]+_wanji_docker/"' "$tmp/ver.html" 2>/dev/null | head -n1 | sed -e 's|href="\./||' -e 's|/"$||')"
-    [ -n "$sub" ] || { log_latest "no wanji_docker subdir in $dir, fallback pinned"; rm -rf "$tmp"; return 1; }
+    sub="$(grep -oE 'href="\./[0-9]+\.[0-9]+\.[0-9]+_wanji/"' "$tmp/ver.html" 2>/dev/null | head -n1 | sed -e 's|href="\./||' -e 's|/"$||')"
+    [ -n "$sub" ] || { log_latest "no wanji subdir in $dir, fallback pinned"; rm -rf "$tmp"; return 1; }
     if ! dl "$base/$dir/$sub/" "$tmp/sub.html" 30; then log_latest "subdir listing failed, fallback pinned"; rm -rf "$tmp"; return 1; fi
-    file="$(grep -oE 'lucky_[0-9]+\.[0-9]+\.[0-9]+_Linux_x86_64_wanji_docker\.tar\.gz' "$tmp/sub.html" 2>/dev/null | head -n1)"
-    [ -n "$file" ] || { log_latest "no x86_64 wanji_docker tarball, fallback pinned"; rm -rf "$tmp"; return 1; }
+    file="$(grep -oE 'lucky_[0-9]+\.[0-9]+\.[0-9]+_Linux_x86_64_wanji\.tar\.gz' "$tmp/sub.html" 2>/dev/null | head -n1)"
+    [ -n "$file" ] || { log_latest "no x86_64 wanji tarball, fallback pinned"; rm -rf "$tmp"; return 1; }
     url="$base/$dir/$sub/$file"
     log_latest "latest $dir -> $url"
     if ! dl "$url" "$tmp/pkg.tar.gz" 900; then log_latest "download failed, fallback pinned"; rm -rf "$tmp"; return 1; fi
@@ -78,7 +78,7 @@ fetch_latest() {
     chmod 755 "$PLUGIN_DIR/bin/lucky.fetch-new"
     mv -f "$PLUGIN_DIR/bin/lucky.fetch-new" "$PLUGIN_DIR/bin/lucky" || { rm -rf "$tmp"; return 1; }
     printf '%s\n%s\n' "$url" "$(date '+%F %T' 2>/dev/null)" > "$PLUGIN_DIR/.downloaded/lucky-latest-$ver"
-    log_latest "installed latest wanji_docker $ver ($dir)"
+    log_latest "installed latest wanji $ver ($dir)"
     rm -rf "$tmp"
     return 0
 }

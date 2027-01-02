@@ -20,7 +20,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | 插件 | 说明 |
 |---|---|
 | ttyd | 网页终端（官方静态二进制 1.7.7），只绑 LAN、必须设密码，默认端口 7681 |
-| lucky | Lucky 万吉 3.5.0，管理端口 16601 |
+| lucky | Lucky 万吉（wanji 非 Docker 版，安装时拉官方最新），管理端口 16601 |
 | adguard | AdGuard Home v1.0.3，管理页 3000（只绑 LAN）；DNS 端口向导里避开 53 冲突 |
 | frpc | frp 客户端 0.73.0，TOML 配置文本编辑 |
 | frps | frp 服务端 0.73.0，默认 7000，TOML 配置文本编辑，务必改 token |

@@ -1,6 +1,6 @@
 {
-    "url": "https://release.66666.host/v3.10.0beta/3.10.0_wanji_docker/lucky_3.10.0_Linux_x86_64_wanji_docker.tar.gz",
-    "sha256": "00152b414af6b08ac0088e9354175bad31a848c0bc34244dd1e567a8e2ed47ca",
+    "url": "https://release.66666.host/v3.10.0beta/3.10.0_wanji/lucky_3.10.0_Linux_x86_64_wanji.tar.gz",
+    "sha256": "a4c2ae3f3c8fae596f08762791a9aee7122900e6c3bd4870ffdd34c6a511c68a",
     "install_time": true,
     "members": [
         {
@@ -9,5 +9,5 @@
         }
     ],
     "version": "3.10.0",
-    "note": "Official Lucky wanji_docker v3.10.0 beta tarball from release.66666.host; sha256 verified at build/install, binary not committed, install-time download (mirror cache first)."
+    "note": "Official Lucky wanji (non-Docker) v3.10.0 beta tarball from release.66666.host; sha256 verified at build/install, binary not committed, install-time download (mirror cache first)."
 }

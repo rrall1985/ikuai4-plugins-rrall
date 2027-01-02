@@ -113,7 +113,7 @@
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
     <h3>Sub-Store 订阅管理</h3>
-    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
+    <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b>；组件：<b>{{ node_ready=='yes' ? 'Node 已就绪' : 'Node 缺失，点一键下载/修复' }}</b></p>
     <p style="color:#888">替代 SubConverter：支持 VLESS/Hysteria2/TUIC/AnyTLS 等新协议，多订阅合并/过滤/转换。只绑 LAN，默认 3001，后端路径相当于访问令牌，勿转发公网。ShellCrash 订阅链接填 Sub-Store 里订阅/组合的下载链接（target=ClashMeta）即可。</p>
     <div class="line_edit"><span class="input_tit">端口：</span>
       <input class="inptText textfield rounded" v-model.number="port" style="width:120px"></div>
@@ -127,6 +127,7 @@
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <button class="btn margin-l-10" @click="act('fetch_components')">一键下载/修复组件</button>
       <a v-if="running=='yes'" class="btn margin-l-10" :href="svcUrl" target="_blank">打开 Sub-Store</a>
     </div>
     <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
@@ -136,7 +137,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,loaded:false,running:'no',port:3001,autostart:'no',ip:'',backend_path:'',log_text:''},
+  data:{loading:false,loaded:false,running:'no',node_ready:'no',port:3001,autostart:'no',ip:'',backend_path:'',log_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?api=http://'+(this.ip||location.hostname)+':'+this.port+'/'+this.backend_path;}},
   mounted(){this.load();},
   methods:{
@@ -145,7 +146,7 @@ new Vue({
         r=>{this.loading=false; if(r.Result%10000==0){ok&&ok(r.Data||{});} else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
     b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
-    load(){this.call('show',{},d=>{this.running=d.running;this.port=d.port;this.autostart=d.autostart;this.ip=d.ip;this.backend_path=d.backend_path||'';this.log_text=this.b64d(d.log_b64);this.loaded=true;});},
+    load(){this.call('show',{},d=>{this.running=d.running;this.node_ready=d.node_ready||'no';this.port=d.port;this.autostart=d.autostart;this.ip=d.ip;this.backend_path=d.backend_path||'';this.log_text=this.b64d(d.log_b64);this.loaded=true;});},
     save(){if(!this.loaded)return;
       if(!/^\d+$/.test(String(this.port))||+this.port<1024||+this.port>65535){this.$message.error('端口须为 1024-65535');return;}
       if(!/^[A-Za-z0-9_-]{12,}$/.test(this.backend_path)){this.$message.error('后端路径至少12位字母数字_-');return;}

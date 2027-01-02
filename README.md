@@ -11,7 +11,7 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 ## 文档
 
 - [使用文档](docs/README.md)：安装源（GitHub Pages / jsDelivr / 飞牛镜像）、镜像与公网转发/Lucky 反代说明
-- [插件清单](docs/plugins.md)：57 个插件按批次/类别、默认端口与注意事项
+- [插件清单](docs/plugins.md)：58 个插件按批次/类别、默认端口与注意事项
 - [FAQ](docs/faq.md)：图标不显示、更新按钮、9090 面板、53 冲突、dae/honk 内核限制、国内访问慢
 - [更新日志](CHANGELOG.md)
 
@@ -56,7 +56,8 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | wol | 网络唤醒面板（自实现），18081 需 token；企业微信机器人 webhook + 巴法云 MQTT 远程唤醒入口默认关 |
 | speedtest | 定时测速记录（自实现） |
 | traffic | 流量统计（自实现，非按域名） |
-| substore | 订阅转换 v0.9.0，25500 只绑 LAN |
+| substore | Sub-Store 订阅管理（后端 2.46.2+前端 2.35.1+Node musl），3001 只绑 LAN，后端路径令牌必填 |
+| passwall | PassWall 分流（自研表单版 sing-box，非 LuCI 原版），7894/9094，手动节点或 Sub-Store 订阅，透明代理/ACL 默认关 |
 | shellcrash | ShellCrash 中心部署（自研表单版 mihomo），17890/19999，TPROXY/Redir/TUN 默认关，订阅经本地 substore 转换 |
 | acme | 证书管理 lego 5.10.3，DNS-01/HTTP-01 |
 | alist | AList v3.70.0，5244 只绑 LAN |

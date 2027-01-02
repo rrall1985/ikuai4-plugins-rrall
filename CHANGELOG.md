@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+### substore 1.0.1 修复 Node 缺失 + 新增 passwall（58 个插件）
+
+- substore 升 1.0.1：根因是飞牛镜像缓存未预热 Node/后端包，安装时直连上游失败导致 bin/node 缺失。管理页显示组件状态并新增「一键下载/修复组件」，启动时缺组件自动下载（镜像优先、sha256 校验）；镜像缓存预热 Node+后端包。
+- 新增 passwall 1.0.0（第 58 个插件）：OpenWrt 原版 PassWall 依赖 LuCI/UCI，爱快无法直装；自研表单版 sing-box 1.14.12，手动节点（SS/VMess/VLESS/Trojan/Hysteria2/TUIC）或 Sub-Store sing-box 订阅，规则/全局/直连、国内域名直连、DNS 分流、TPROXY/Redirect 透明代理与 ACL 访问控制默认关，混合 7894、面板 9094/ui，默认关不自启。
+- 本地验证：tests/passwall-test.sh（六协议手动节点生成/ACL 拒绝/订阅拉取注入）ALL-OK；substore 启动自动修复 mock 测试通过。未真机验证。
+
 ### 删除 subconverter（57 个插件）
 
 - 从源删除 subconverter 插件（正式版停 2024-04 v0.9.0、不支持 VLESS/Hysteria2/TUIC），由 substore（Sub-Store）替代；homeproxy 文案改指 Sub-Store 并升 1.1.6。已装设备上的 subconverter 不受影响，可自行卸载。

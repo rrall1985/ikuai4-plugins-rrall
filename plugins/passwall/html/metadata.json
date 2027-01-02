@@ -1,0 +1,17 @@
+{
+    "name": "passwall",
+    "alias": "PassWall分流",
+    "manufacturer": "rrall",
+    "version": "1.0.0",
+    "type": "external",
+    "description": "PassWall 形态分流（rrall 自研表单版，sing-box 核心 1.14.12，非 OpenWrt LuCI 版移植——爱快无 LuCI/UCI，原版无法直装）：手动节点表单（SS/VMess/VLESS/Trojan/Hysteria2/TUIC）或 Sub-Store sing-box 订阅链接，规则/全局/直连、国内域名直连、DNS 分流、透明代理 TPROXY/Redirect 默认关、访问控制 ACL（只代理指定内网 IP/网段）。混合 7894、面板 9094/ui（zashboard）。默认关、默认不自启。【安装需联网】核心安装时下载约 31MB 并校验 sha256，镜像优先。务必设面板 secret，勿转发公网。",
+    "releasenotes": "首版：表单配置（节点/订阅二选一、模式、透明代理、ACL、端口、secret 星号、自启，保存加载锁+后端校验），默认关；订阅经 Sub-Store 生成 sing-box 配置并校验后落盘。",
+    "build": "202701020930",
+    "compatibility": [
+        "x86_64"
+    ],
+    "upgradetype": "upgrade",
+    "scripts": [
+        "service"
+    ]
+}

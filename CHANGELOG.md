@@ -4,6 +4,16 @@
 
 ## 2027-01-02
 
+### 在线自定义规则编辑：acl4ssr 1.1.0 / shellcrash 1.2.0 / passwall 1.2.0
+
+- 三插件管理页新增「自定义规则（在线编辑）」textarea：一行一条 `DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6,值,PROXY|DIRECT|REJECT[,no-resolve]`，`#` 注释、最多 500 条；base64 传输、后端逐行校验（非法行报错不落盘）、存配置目录 `custom-rules.txt`（600），清空即删除注入。
+- acl4ssr 1.1.0：生成片段时自定义规则排预设之前（mihomo rules 头部；sing-box 片段新增 custom_rules，DOMAIN-SUFFIX 拆 domain+domain_suffix 与 Clash 语义一致）。
+- shellcrash 1.2.0：注入订阅 rules 头部（PROXY 自动换首个代理组，行尾 `# rrall-custom` 标记幂等删除）；规则预设选「不注入」时自定义规则仍生效。
+- passwall 1.2.0：手动模式注入 route.rules 头部（sniff 之后、预设之前）；订阅模式保留原始订阅副本 `.sub-base.json`，保存/启动时重新生成并注入 route.rules（PROXY/DIRECT 对应出站 tag proxy/direct，订阅里须有同名出站否则校验失败不落盘；改规则/清空不重复注入）。
+- 顺带修复：shellcrash/passwall set_config 缺 ruleset/ads 参数（旧缓存页面）时沿用当前配置，不再报「规则预设不合法」。
+- 本地验证：tests/ruleset-test.sh ALL-OK（新增自定义规则片段/注入幂等/清空/非法拒绝/订阅注入与替换，mihomo -t、YAML/JSON 合法）；tests/shellcrash-test.sh、tests/passwall-test.sh ALL-OK。未真机验证，待 rrall 更新后在三页填规则保存确认。
+
+
 ### 新增 acl4ssr 规则集（59 个插件）+ shellcrash/passwall 1.1.0 规则集成
 
 - 多家规则对比（MetaCubeX/DustinWin/Loyalsoldier/ACL4SSR/blackmatrix7/SagerNet/v2fly）：主源选 MetaCubeX/meta-rules-dat（每日更新、mihomo .mrs 与 sing-box .srs 同分类、二进制小）；DustinWin 国内精选、ACL4SSR 经典碎片、Loyalsoldier 极简为可选预设；blackmatrix7 疑似停更不作主源。对比表在 acl4ssr 插件页。

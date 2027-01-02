@@ -24,6 +24,87 @@ is_running() {
     local pid=$(cat "$PID_FILE" 2>/dev/null)
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && grep -qa "sing-box" "/proc/$pid/cmdline" 2>/dev/null
 }
+
+# 在线自定义规则：配置目录 custom-rules.txt，页面 textarea 编辑（base64 传输），
+# 一行一条，优先于预设/订阅规则。语法（PROXY=代理组/proxy 出站）：
+#   DOMAIN,example.com,DIRECT
+#   DOMAIN-SUFFIX,example.com,PROXY
+#   DOMAIN-KEYWORD,ads,REJECT
+#   IP-CIDR,1.2.3.0/24,DIRECT[,no-resolve]   IP-CIDR6,2001:db8::/32,PROXY
+# # 开头为注释，空行忽略，最多 500 条。
+CUSTOM_FILE="$CONFIG_DIR/custom-rules.txt"
+validate_custom_file() {
+    awk '
+    function trim(s){gsub(/^[ \t]+|[ \t]+$/,"",s); return s}
+    function bad(m){printf "自定义规则第 %d 行不合法：%s（%s）", NR, m, $0; exit 1}
+    {
+        sub(/\r$/,""); line=trim($0)
+        if(line=="" || line ~ /^#/) next
+        if(++n>500) bad("超过 500 条")
+        if(length(line)>253) bad("单行过长")
+        k=split(line,a,","); if(k<3||k>4) bad("须为 类型,值,目标[,no-resolve]")
+        for(i=1;i<=k;i++) a[i]=trim(a[i])
+        t=toupper(a[1]); v=a[2]; g=toupper(a[3])
+        if(g!="PROXY"&&g!="DIRECT"&&g!="REJECT") bad("目标须为 PROXY/DIRECT/REJECT")
+        if(k==4 && (tolower(a[4])!="no-resolve" || (t!="IP-CIDR"&&t!="IP-CIDR6"))) bad("第 4 段只允许 IP 规则的 no-resolve")
+        if(t=="DOMAIN"||t=="DOMAIN-SUFFIX"){
+            if(v !~ /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/) bad("域名不合法")
+        } else if(t=="DOMAIN-KEYWORD"){
+            if(v !~ /^[A-Za-z0-9._-]+$/) bad("关键词不合法")
+        } else if(t=="IP-CIDR"){
+            if(split(v,b,"/")!=2) bad("IP-CIDR 须带 /前缀")
+            if(b[2] !~ /^[0-9]+$/ || b[2]+0>32) bad("IPv4 前缀须 0-32")
+            if(split(b[1],o,".")!=4) bad("IPv4 地址不合法")
+            for(i=1;i<=4;i++) if(o[i] !~ /^[0-9]+$/ || o[i]+0>255) bad("IPv4 地址不合法")
+        } else if(t=="IP-CIDR6"){
+            if(split(v,b,"/")!=2 || index(b[1],":")==0) bad("IP-CIDR6 须带 /前缀")
+            if(b[2] !~ /^[0-9]+$/ || b[2]+0>128) bad("IPv6 前缀须 0-128")
+            if(b[1] !~ /^[0-9A-Fa-f:.]+$/) bad("IPv6 地址不合法")
+        } else bad("类型须为 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6")
+    }' "$1"
+}
+# set_config 里调用：页面带 custom_rules_b64 才更新（空串=清空）；校验不过不落盘。
+save_custom_rules() {
+    [ -n "${custom_rules_b64+x}" ] || return 0
+    case "$custom_rules_b64" in *[!A-Za-z0-9+/=]*) echo "自定义规则编码不合法"; return 1;; esac
+    [ "${#custom_rules_b64}" -le 90000 ] || { echo "自定义规则过大（上限约 64KB）"; return 1; }
+    mkdir -p "$CONFIG_DIR"; umask 077
+    printf %s "$custom_rules_b64" | base64 -d > "$CONFIG_DIR/.custom-rules.tmp" 2>/dev/null \
+        || { rm -f "$CONFIG_DIR/.custom-rules.tmp"; echo "自定义规则解码失败"; return 1; }
+    local msg
+    msg=$(validate_custom_file "$CONFIG_DIR/.custom-rules.tmp") \
+        || { rm -f "$CONFIG_DIR/.custom-rules.tmp"; echo "$msg"; return 1; }
+    chmod 600 "$CONFIG_DIR/.custom-rules.tmp" && mv "$CONFIG_DIR/.custom-rules.tmp" "$CUSTOM_FILE"
+}
+custom_rules_b64() { base64 2>/dev/null < "$CUSTOM_FILE" | tr -d "\n"; }
+# mihomo 规则行到 stdout：$1=PROXY 对应的代理组名；行尾标记便于幂等删除。
+custom_mihomo_rules() {
+    [ -f "$CUSTOM_FILE" ] || return 0
+    awk -v grp="$1" '
+    function trim(s){gsub(/^[ \t]+|[ \t]+$/,"",s); return s}
+    { sub(/\r$/,""); line=trim($0); if(line==""||line~/^#/) next
+      split(line,a,","); for(i=1;i<=4;i++) a[i]=trim(a[i])
+      g=toupper(a[3]); if(g=="PROXY") g=grp
+      printf "  - %s,%s,%s%s # rrall-custom\n", toupper(a[1]), a[2], g, (a[4]!=""?",no-resolve":"") }' "$CUSTOM_FILE"
+}
+# sing-box route 规则对象到 stdout，每行一个、行首带逗号（拼进 rules 数组用）。
+# DOMAIN-SUFFIX 拆 domain+domain_suffix 两条，语义与 Clash 一致（本体+子域）。
+custom_singbox_rules() {
+    [ -f "$CUSTOM_FILE" ] || return 0
+    awk '
+    function trim(s){gsub(/^[ \t]+|[ \t]+$/,"",s); return s}
+    function out(cond,g){
+        if(g=="REJECT") printf ",{%s,\"action\":\"reject\"}\n", cond
+        else printf ",{%s,\"outbound\":\"%s\"}\n", cond, (g=="PROXY"?"proxy":"direct") }
+    { sub(/\r$/,""); line=trim($0); if(line==""||line~/^#/) next
+      split(line,a,","); for(i=1;i<=3;i++) a[i]=trim(a[i])
+      t=toupper(a[1]); v=a[2]; g=toupper(a[3])
+      if(t=="DOMAIN") out("\"domain\":[\"" v "\"]",g)
+      else if(t=="DOMAIN-SUFFIX"){ out("\"domain\":[\"" v "\"]",g); out("\"domain_suffix\":[\"." v "\"]",g) }
+      else if(t=="DOMAIN-KEYWORD") out("\"domain_keyword\":[\"" v "\"]",g)
+      else if(t=="IP-CIDR"||t=="IP-CIDR6") out("\"ip_cidr\":[\"" v "\"]",g) }' "$CUSTOM_FILE"
+}
+
 show() { Show __json_result__; }
 valid_port() { case "$1" in ''|*[!0-9]*) return 1;; esac; [ "$1" -ge 1024 ] && [ "$1" -le 65535 ]; }
 jesc() { printf %s "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
@@ -61,11 +142,12 @@ __show_data() {
     local node_port=$NODE_PORT uuid=$UUID password=$PASSWORD method=$METHOD sni=$SNI
     local tls=$TLS transport=$TRANSPORT ws_path=$WS_PATH ws_host=$WS_HOST
     local insecure=$INSECURE congestion=$CONGESTION
+    local custom_rules_b64=$(custom_rules_b64)
     local extra="混合 $port，面板 http://$ip:$panel_port/ui，透明代理 $trans"
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     for f in running port panel_port trans_port autostart trans mode china_direct source ruleset ads \
              sub_url secret acl node_type server node_port uuid password method sni tls \
-             transport ws_path ws_host insecure congestion ip extra log_b64; do
+             transport ws_path ws_host insecure congestion ip extra log_b64 custom_rules_b64; do
         case "$f" in port|panel_port|trans_port|node_port) json_append __json_result__ $f:int;;
                      *) json_append __json_result__ $f:str;; esac
     done
@@ -93,6 +175,8 @@ valid_acl() {
 
 set_config() {
     load_config
+    [ -n "${ruleset+x}" ] || ruleset=$RULESET
+    [ -n "${ads+x}" ] || ads=$ADS
     valid_port "$port" || { echo "混合端口不合法"; return 1; }
     valid_port "$panel_port" || { echo "面板端口不合法"; return 1; }
     valid_port "$trans_port" || { echo "透明代理端口不合法"; return 1; }
@@ -140,8 +224,14 @@ set_config() {
     NODE_PORT=$node_port; UUID=$uuid; PASSWORD=$password; METHOD=$method; SNI=$sni
     TLS=$tls; TRANSPORT=$transport; WS_PATH=$ws_path; WS_HOST=$ws_host
     INSECURE=$insecure; CONGESTION=$congestion
+    if [ "$source" = subscription ] && [ ! -f "$CONFIG_DIR/.sub-base.json" ] && [ -f "$JSON" ] \
+       && [ ! -s "$CUSTOM_FILE" ]; then
+        cp "$JSON" "$CONFIG_DIR/.sub-base.json" && chmod 600 "$CONFIG_DIR/.sub-base.json"
+    fi
+    save_custom_rules || return 1
     save_config
-    if [ "$SOURCE" = manual ]; then gen_manual || return 1; fi
+    if [ "$SOURCE" = manual ]; then gen_manual || return 1;
+    elif [ -f "$CONFIG_DIR/.sub-base.json" ]; then apply_custom_subscription || return 1; fi
     return 0
 }
 
@@ -189,6 +279,7 @@ gen_manual() {
     fi
     # 规则预设（手动节点模式）：meta=MetaCubeX sing 分支 srs（与 ShellCrash 同分类），
     # sagernet=sing-box 官方 srs；订阅模式用 Sub-Store 自带规则，不注入。
+    local custom_rules=$(custom_singbox_rules)
     local rule_set="" rs_rules=""
     if [ "$RULESET" != none ]; then
         local B ai_tag=rrall-ai
@@ -235,7 +326,7 @@ gen_manual() {
   ],
   "route": {
     "rules": [
-      {"action": "sniff"},
+      {"action": "sniff"}$custom_rules,
       {"ip_is_private": true, "outbound": "direct"}$china_rule$rs_rules
     ]$rule_set,
     "final": "proxy",
@@ -285,8 +376,42 @@ fetch_config() {
         "$PLUGIN_DIR/bin/sing-box" check -D "$CONFIG_DIR" -c "$tmp" >"$LOG_DIR/check.log" 2>&1 || \
             { rm -f "$tmp"; echo "sing-box 校验不通过，未落盘（见 check.log）"; return 1; }
     fi
-    mv "$tmp" "$JSON"
+    cp "$tmp" "$CONFIG_DIR/.sub-base.json" && chmod 600 "$CONFIG_DIR/.sub-base.json"
+    rm -f "$tmp"
+    apply_custom_subscription || return 1
     echo "$(date '+%F %T') 订阅配置已更新" >> "$LOG_FILE"
+    return 0
+}
+# 订阅模式自定义规则：从原始订阅副本重新生成 config.json，注入 route.rules 头部
+# （PROXY/DIRECT 对应出站 tag proxy/direct，订阅里须有同名出站，否则校验失败不落盘）。
+apply_custom_subscription() {
+    local base="$CONFIG_DIR/.sub-base.json" tmp="$CONFIG_DIR/.config.json.tmp" custom
+    [ -f "$base" ] || { echo "订阅原始配置不存在，请先点更新配置"; return 1; }
+    mkdir -p "$CONFIG_DIR" "$LOG_DIR"; umask 077
+    custom=$(custom_singbox_rules | sed 's/^,//')
+    if [ -z "$custom" ]; then
+        cp "$base" "$tmp"
+    else
+        awk -v custom="$custom" '
+            /"route"[[:space:]]*:/ {inroute=1}
+            inroute && !done && /"rules"[[:space:]]*:[[:space:]]*\[\]/ {
+                sub(/\[\]/,"["); print; n=split(custom,lines,"\n")
+                for(i=1;i<=n;i++) if(lines[i]!="") print "      " lines[i] (i<n?",":"")
+                print "      ]"; done=1; next }
+            inroute && !done && /"rules"[[:space:]]*:[[:space:]]*\[/ {
+                print; n=split(custom,lines,"\n")
+                for(i=1;i<=n;i++) if(lines[i]!="") print "      " lines[i] ","
+                done=1; next }
+            {print}
+            END {exit !done}' "$base" > "$tmp" \
+            || { rm -f "$tmp"; echo "订阅配置里没找到 route.rules，自定义规则注入失败（未落盘）"; return 1; }
+    fi
+    chmod 600 "$tmp"
+    if [ -x "$PLUGIN_DIR/bin/sing-box" ]; then
+        "$PLUGIN_DIR/bin/sing-box" check -D "$CONFIG_DIR" -c "$tmp" >"$LOG_DIR/check.log" 2>&1 || \
+            { rm -f "$tmp"; echo "sing-box 校验不通过，未落盘（自定义规则的 proxy/direct 出站须在订阅里存在，见 check.log）"; return 1; }
+    fi
+    mv "$tmp" "$JSON"
     return 0
 }
 update_config() {
@@ -369,6 +494,8 @@ start() {
     if [ "$SOURCE" = manual ]; then
         [ -n "$SERVER" ] || { echo "未填节点服务器，请先填节点/订阅并保存"; echo "$(date '+%F %T') 启动失败：未填节点服务器" >>"$LOG_FILE"; return 1; }
         gen_manual || return 1
+    elif [ -f "$CONFIG_DIR/.sub-base.json" ]; then
+        apply_custom_subscription || return 1
     elif [ ! -f "$JSON" ]; then
         fetch_config || return 1
     fi

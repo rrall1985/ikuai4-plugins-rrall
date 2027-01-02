@@ -187,6 +187,9 @@
       <span class="input_tit">去广告：</span>
       <el-switch v-model="ads" active-value="yes" inactive-value="no"></el-switch>
       <span style="color:#888">手动节点模式生效；订阅模式用 Sub-Store 自带规则。对比见 ACL4SSR 规则集插件</span></div>
+    <h4>自定义规则（在线编辑）</h4>
+    <p style="color:#888">一行一条，# 注释，优先于预设/订阅规则，手动/订阅模式都生效（订阅模式 PROXY/DIRECT 对应出站 tag proxy/direct，订阅里须有同名出站）；保存后重启生效。PROXY=代理，DIRECT=直连，REJECT=拦截。例：<code>DOMAIN-SUFFIX,example.com,PROXY</code> <code>DOMAIN,api.example.com,DIRECT</code> <code>DOMAIN-KEYWORD,ads,REJECT</code> <code>IP-CIDR,1.2.3.0/24,DIRECT,no-resolve</code></p>
+    <div class="line_edit"><textarea v-model="custom_rules" rows="8" spellcheck="false" style="width:96%;font-family:monospace" placeholder="# 自定义规则，一行一条&#10;DOMAIN-SUFFIX,example.com,PROXY&#10;DOMAIN,api.example.com,DIRECT&#10;DOMAIN-KEYWORD,ads,REJECT&#10;IP-CIDR,1.2.3.0/24,DIRECT,no-resolve"></textarea></div>
     <div class="line_edit"><span class="input_tit">透明代理：</span>
       <el-select v-model="trans" style="width:220px">
         <el-option label="关（默认）" value="off"></el-option>
@@ -222,7 +225,7 @@ new Vue({
   el:'#app',
   data:{loading:false,loaded:false,running:'no',ip:'',log_text:'',
     port:7894,panel_port:9094,trans_port:7895,autostart:'no',trans:'off',mode:'rule',
-    china_direct:'yes',source:'manual',ruleset:'meta',ads:'no',sub_url:'',secret:'',acl:'',
+    china_direct:'yes',source:'manual',ruleset:'meta',ads:'no',sub_url:'',secret:'',acl:'',custom_rules:'',
     node_type:'vless',server:'',node_port:443,uuid:'',password:'',method:'aes-128-gcm',
     sni:'',tls:'yes',transport:'tcp',ws_path:'/',ws_host:'',insecure:'no',congestion:'bbr',
     methods:['aes-128-gcm','aes-256-gcm','chacha20-ietf-poly1305','2022-blake3-aes-128-gcm','2022-blake3-aes-256-gcm']},
@@ -234,9 +237,11 @@ new Vue({
         r=>{this.loading=false; if(r.Result%10000==0){ok&&ok(r.Data||{});} else this.$message.error(r.ErrMsg||'操作失败');},
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
     b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
-    load(){this.call('show',{},d=>{Object.assign(this,d);this.log_text=this.b64d(d.log_b64);this.loaded=true;});},
+    load(){this.call('show',{},d=>{Object.assign(this,d);this.log_text=this.b64d(d.log_b64);
+      this.custom_rules=this.b64d(d.custom_rules_b64);this.loaded=true;});},
     save(){if(!this.loaded)return;
       const p={};['port','panel_port','trans_port','autostart','trans','mode','china_direct','source','ruleset','ads','sub_url','secret','acl','node_type','server','node_port','uuid','password','method','sni','tls','transport','ws_path','ws_host','insecure','congestion'].forEach(k=>p[k]=this[k]);
+      p.custom_rules_b64=btoa(unescape(encodeURIComponent(this.custom_rules)));
       this.call('set_config',p,()=>{this.$message({message:'已保存，重启后生效',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),800);});}
   }

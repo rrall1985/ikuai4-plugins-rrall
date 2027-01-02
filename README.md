@@ -57,9 +57,9 @@ https://rrall1985.github.io/ikuai4-plugins-rrall
 | speedtest | 定时测速记录（自实现） |
 | traffic | 流量统计（自实现，非按域名） |
 | substore | Sub-Store 订阅管理（后端 2.46.2+前端 2.35.1+Node musl），3001 只绑 LAN，后端路径令牌必填 |
-| passwall | PassWall 分流（自研表单版 sing-box，非 LuCI 原版），7894/9094，手动节点或 Sub-Store 订阅，透明代理/ACL 默认关 |
-| shellcrash | ShellCrash 中心部署（自研表单版 mihomo），17890/19999，TPROXY/Redir/TUN 默认关，订阅经本地 substore 转换，规则预设 MetaCubeX/DustinWin/ACL4SSR/Loyalsoldier |
-| acl4ssr | ACL4SSR 规则集：多家规则对比选型，生成 mihomo/sing-box 规则片段并校验直链 |
+| passwall | PassWall 分流（自研表单版 sing-box，非 LuCI 原版），7894/9094，手动节点或 Sub-Store 订阅，透明代理/ACL 默认关，在线自定义规则 |
+| shellcrash | ShellCrash 中心部署（自研表单版 mihomo），17890/19999，TPROXY/Redir/TUN 默认关，订阅经本地 substore 转换，规则预设 MetaCubeX/DustinWin/ACL4SSR/Loyalsoldier + 在线自定义规则 |
+| acl4ssr | ACL4SSR 规则集：多家规则对比选型，生成 mihomo/sing-box 规则片段并校验直链，支持在线自定义规则编辑 |
 | acme | 证书管理 lego 5.10.3，DNS-01/HTTP-01 |
 | alist | AList v3.70.0，5244 只绑 LAN |
 | dockerpanel | Docker 简易面板（自实现），18082 需 token |

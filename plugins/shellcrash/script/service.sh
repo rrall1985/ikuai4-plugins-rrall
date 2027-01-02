@@ -24,6 +24,87 @@ is_running() {
     local pid=$(cat "$PID_FILE" 2>/dev/null)
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && grep -qa "mihomo" "/proc/$pid/cmdline" 2>/dev/null
 }
+
+# 在线自定义规则：配置目录 custom-rules.txt，页面 textarea 编辑（base64 传输），
+# 一行一条，优先于预设/订阅规则。语法（PROXY=代理组/proxy 出站）：
+#   DOMAIN,example.com,DIRECT
+#   DOMAIN-SUFFIX,example.com,PROXY
+#   DOMAIN-KEYWORD,ads,REJECT
+#   IP-CIDR,1.2.3.0/24,DIRECT[,no-resolve]   IP-CIDR6,2001:db8::/32,PROXY
+# # 开头为注释，空行忽略，最多 500 条。
+CUSTOM_FILE="$CONFIG_DIR/custom-rules.txt"
+validate_custom_file() {
+    awk '
+    function trim(s){gsub(/^[ \t]+|[ \t]+$/,"",s); return s}
+    function bad(m){printf "自定义规则第 %d 行不合法：%s（%s）", NR, m, $0; exit 1}
+    {
+        sub(/\r$/,""); line=trim($0)
+        if(line=="" || line ~ /^#/) next
+        if(++n>500) bad("超过 500 条")
+        if(length(line)>253) bad("单行过长")
+        k=split(line,a,","); if(k<3||k>4) bad("须为 类型,值,目标[,no-resolve]")
+        for(i=1;i<=k;i++) a[i]=trim(a[i])
+        t=toupper(a[1]); v=a[2]; g=toupper(a[3])
+        if(g!="PROXY"&&g!="DIRECT"&&g!="REJECT") bad("目标须为 PROXY/DIRECT/REJECT")
+        if(k==4 && (tolower(a[4])!="no-resolve" || (t!="IP-CIDR"&&t!="IP-CIDR6"))) bad("第 4 段只允许 IP 规则的 no-resolve")
+        if(t=="DOMAIN"||t=="DOMAIN-SUFFIX"){
+            if(v !~ /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/) bad("域名不合法")
+        } else if(t=="DOMAIN-KEYWORD"){
+            if(v !~ /^[A-Za-z0-9._-]+$/) bad("关键词不合法")
+        } else if(t=="IP-CIDR"){
+            if(split(v,b,"/")!=2) bad("IP-CIDR 须带 /前缀")
+            if(b[2] !~ /^[0-9]+$/ || b[2]+0>32) bad("IPv4 前缀须 0-32")
+            if(split(b[1],o,".")!=4) bad("IPv4 地址不合法")
+            for(i=1;i<=4;i++) if(o[i] !~ /^[0-9]+$/ || o[i]+0>255) bad("IPv4 地址不合法")
+        } else if(t=="IP-CIDR6"){
+            if(split(v,b,"/")!=2 || index(b[1],":")==0) bad("IP-CIDR6 须带 /前缀")
+            if(b[2] !~ /^[0-9]+$/ || b[2]+0>128) bad("IPv6 前缀须 0-128")
+            if(b[1] !~ /^[0-9A-Fa-f:.]+$/) bad("IPv6 地址不合法")
+        } else bad("类型须为 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6")
+    }' "$1"
+}
+# set_config 里调用：页面带 custom_rules_b64 才更新（空串=清空）；校验不过不落盘。
+save_custom_rules() {
+    [ -n "${custom_rules_b64+x}" ] || return 0
+    case "$custom_rules_b64" in *[!A-Za-z0-9+/=]*) echo "自定义规则编码不合法"; return 1;; esac
+    [ "${#custom_rules_b64}" -le 90000 ] || { echo "自定义规则过大（上限约 64KB）"; return 1; }
+    mkdir -p "$CONFIG_DIR"; umask 077
+    printf %s "$custom_rules_b64" | base64 -d > "$CONFIG_DIR/.custom-rules.tmp" 2>/dev/null \
+        || { rm -f "$CONFIG_DIR/.custom-rules.tmp"; echo "自定义规则解码失败"; return 1; }
+    local msg
+    msg=$(validate_custom_file "$CONFIG_DIR/.custom-rules.tmp") \
+        || { rm -f "$CONFIG_DIR/.custom-rules.tmp"; echo "$msg"; return 1; }
+    chmod 600 "$CONFIG_DIR/.custom-rules.tmp" && mv "$CONFIG_DIR/.custom-rules.tmp" "$CUSTOM_FILE"
+}
+custom_rules_b64() { base64 2>/dev/null < "$CUSTOM_FILE" | tr -d "\n"; }
+# mihomo 规则行到 stdout：$1=PROXY 对应的代理组名；行尾标记便于幂等删除。
+custom_mihomo_rules() {
+    [ -f "$CUSTOM_FILE" ] || return 0
+    awk -v grp="$1" '
+    function trim(s){gsub(/^[ \t]+|[ \t]+$/,"",s); return s}
+    { sub(/\r$/,""); line=trim($0); if(line==""||line~/^#/) next
+      split(line,a,","); for(i=1;i<=4;i++) a[i]=trim(a[i])
+      g=toupper(a[3]); if(g=="PROXY") g=grp
+      printf "  - %s,%s,%s%s # rrall-custom\n", toupper(a[1]), a[2], g, (a[4]!=""?",no-resolve":"") }' "$CUSTOM_FILE"
+}
+# sing-box route 规则对象到 stdout，每行一个、行首带逗号（拼进 rules 数组用）。
+# DOMAIN-SUFFIX 拆 domain+domain_suffix 两条，语义与 Clash 一致（本体+子域）。
+custom_singbox_rules() {
+    [ -f "$CUSTOM_FILE" ] || return 0
+    awk '
+    function trim(s){gsub(/^[ \t]+|[ \t]+$/,"",s); return s}
+    function out(cond,g){
+        if(g=="REJECT") printf ",{%s,\"action\":\"reject\"}\n", cond
+        else printf ",{%s,\"outbound\":\"%s\"}\n", cond, (g=="PROXY"?"proxy":"direct") }
+    { sub(/\r$/,""); line=trim($0); if(line==""||line~/^#/) next
+      split(line,a,","); for(i=1;i<=3;i++) a[i]=trim(a[i])
+      t=toupper(a[1]); v=a[2]; g=toupper(a[3])
+      if(t=="DOMAIN") out("\"domain\":[\"" v "\"]",g)
+      else if(t=="DOMAIN-SUFFIX"){ out("\"domain\":[\"" v "\"]",g); out("\"domain_suffix\":[\"." v "\"]",g) }
+      else if(t=="DOMAIN-KEYWORD") out("\"domain_keyword\":[\"" v "\"]",g)
+      else if(t=="IP-CIDR"||t=="IP-CIDR6") out("\"ip_cidr\":[\"" v "\"]",g) }' "$CUSTOM_FILE"
+}
+
 show() { Show __json_result__; }
 valid_port() { case "$1" in ''|*[!0-9]*) return 1;; esac; [ "$1" -ge 1024 ] && [ "$1" -le 65535 ]; }
 
@@ -53,7 +134,7 @@ __show_data() {
     local port=$PORT panel_port=$PANEL_PORT trans_port=$TRANS_PORT autostart=$AUTOSTART
     local trans=$TRANS mode=$MODE ipv6=$IPV6 dns_mode=$DNS_MODE use_sub=$USE_SUB
     local sub_port=$SUB_PORT template=$TEMPLATE sub_url=$SUB_URL sub_token=$SUB_TOKEN secret=$SECRET
-    local ruleset=$RULESET ads=$ADS
+    local ruleset=$RULESET ads=$ADS custom_rules_b64=$(custom_rules_b64)
     local extra="混合 $port，面板 http://$ip:$panel_port/ui，透明代理 $trans"
     local log_b64=$(tail -n 30 "$LOG_FILE" 2>/dev/null | base64 | tr -d "\n")
     json_append __json_result__ running:str
@@ -73,6 +154,7 @@ __show_data() {
     json_append __json_result__ secret:str
     json_append __json_result__ ruleset:str
     json_append __json_result__ ads:str
+    json_append __json_result__ custom_rules_b64:str
     json_append __json_result__ ip:str
     json_append __json_result__ extra:str
     json_append __json_result__ log_b64:str
@@ -128,11 +210,18 @@ EOF
 # Apple/MS/国内直连），其余落回订阅自带规则；重复 apply 先删旧注入，幂等。
 apply_ruleset() {
     local f=$1 grp prov="$CONFIG_DIR/.rr-prov" rules="$CONFIG_DIR/.rr-rules"
-    sed -i '/RULE-SET,rrall-/d; /^  rrall-[a-z-]*: {type: http/d' "$f"
-    [ "$RULESET" = none ] && return 0
+    sed -i '/RULE-SET,rrall-/d; /^  rrall-[a-z-]*: {type: http/d; /# rrall-custom$/d' "$f"
+    sed -i 's/^rules:[[:space:]]*\[\]/rules:/; s/^rule-providers:[[:space:]]*{}/rule-providers:/' "$f"
     grp=$(awk '/^proxy-groups:/{g=1;next} g&&/name:/{sub(/.*name:[[:space:]]*/,""); gsub(/["'"'"',}]/,""); print $1; exit}' "$f")
     [ -n "$grp" ] || grp=PROXY
     mkdir -p "$CONFIG_DIR"; : > "$prov"; : > "$rules"
+    custom_mihomo_rules "$grp" >> "$rules"
+    if [ "$RULESET" = none ]; then
+        [ -s "$rules" ] || { rm -f "$prov" "$rules"; return 0; }
+        if grep -q '^rules:' "$f"; then sed -i "/^rules:/r $rules" "$f";
+        else printf 'rules:\n' >> "$f"; cat "$rules" >> "$f"; printf '  - MATCH,%s\n' "$grp" >> "$f"; fi
+        rm -f "$prov" "$rules"; return 0
+    fi
     rp() { # name behavior format url target [no-resolve]
         printf '  %s: {type: http, behavior: %s, format: %s, interval: 86400, path: ./ruleset/%s.%s, url: "%s"}\n' \
             "$1" "$2" "$3" "$1" "$3" "$4" >> "$prov"
@@ -251,6 +340,8 @@ update_config() { fetch_config; }
 
 set_config() {
     load_config
+    [ -n "${ruleset+x}" ] || ruleset=$RULESET
+    [ -n "${ads+x}" ] || ads=$ADS
     valid_port "$port" || { echo "混合端口不合法"; return 1; }
     valid_port "$panel_port" || { echo "面板端口不合法"; return 1; }
     valid_port "$trans_port" || { echo "透明代理端口不合法"; return 1; }
@@ -274,6 +365,7 @@ set_config() {
     PORT=$port; PANEL_PORT=$panel_port; TRANS_PORT=$trans_port; AUTOSTART=$autostart
     TRANS=$trans; MODE=$mode; IPV6=$ipv6; DNS_MODE=$dns_mode; USE_SUB=$use_sub
     SUB_PORT=$sub_port; TEMPLATE=$template; SUB_URL=$sub_url; SUB_TOKEN=$sub_token; SECRET=$secret
+    save_custom_rules || return 1
     RULESET=$ruleset; ADS=$ads
     save_config
     [ -f "$YAML" ] && apply_form "$YAML"

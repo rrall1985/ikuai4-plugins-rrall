@@ -136,6 +136,9 @@
       <span class="input_tit">去广告规则：</span>
       <el-switch v-model="ads" active-value="yes" inactive-value="no"></el-switch>
       <span style="color:#888">默认关，误伤时先关它</span></div>
+    <h4>自定义规则（在线编辑）</h4>
+    <p style="color:#888">一行一条，# 注释，优先于预设/订阅规则，保存后重启（ShellCrash 另需更新订阅或重启）生效。PROXY=代理，DIRECT=直连，REJECT=拦截。例：<code>DOMAIN-SUFFIX,example.com,PROXY</code> <code>DOMAIN,api.example.com,DIRECT</code> <code>DOMAIN-KEYWORD,ads,REJECT</code> <code>IP-CIDR,1.2.3.0/24,DIRECT,no-resolve</code></p>
+    <div class="line_edit"><textarea v-model="custom_rules" rows="8" spellcheck="false" style="width:96%;font-family:monospace" placeholder="# 自定义规则，一行一条&#10;DOMAIN-SUFFIX,example.com,PROXY&#10;DOMAIN,api.example.com,DIRECT&#10;DOMAIN-KEYWORD,ads,REJECT&#10;IP-CIDR,1.2.3.0/24,DIRECT,no-resolve"></textarea></div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" :disabled="!loaded" @click="save">保存并生成片段</button>
       <button class="btn btn_green margin-l-10" @click="act('update_config')">校验直链</button>
@@ -148,7 +151,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,loaded:false,preset:'meta',mirror:'jsdelivr',ads:'no',autostart:'no',log_text:'',snippet_text:''},
+  data:{loading:false,loaded:false,preset:'meta',mirror:'jsdelivr',ads:'no',autostart:'no',log_text:'',snippet_text:'',custom_rules:''},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){this.loading=true;
@@ -157,9 +160,11 @@ new Vue({
         e=>{this.loading=false;this.$message.error((e&&e.ErrMsg)||'网络错误');});},
     b64d(s){return s?decodeURIComponent(escape(atob(s))):'';},
     load(){this.call('show',{},d=>{['preset','mirror','ads','autostart'].forEach(k=>{if(d[k])this[k]=d[k];});
-      this.log_text=this.b64d(d.log_b64); this.snippet_text=this.b64d(d.snippet_b64); this.loaded=true;});},
+      this.log_text=this.b64d(d.log_b64); this.snippet_text=this.b64d(d.snippet_b64);
+      this.custom_rules=this.b64d(d.custom_rules_b64); this.loaded=true;});},
     save(){if(!this.loaded)return;
-      this.call('set_config',{preset:this.preset,mirror:this.mirror,ads:this.ads,autostart:this.autostart},
+      this.call('set_config',{preset:this.preset,mirror:this.mirror,ads:this.ads,autostart:this.autostart,
+        custom_rules_b64:btoa(unescape(encodeURIComponent(this.custom_rules)))},
         ()=>{this.$message({message:'已保存并生成片段',type:'success'});this.load();});},
     act(a){this.call(a,{},()=>{this.$message({message:'直链校验完成',type:'success'});setTimeout(()=>this.load(),800);});}
   }

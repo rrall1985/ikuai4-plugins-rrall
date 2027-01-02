@@ -105,6 +105,17 @@
 @media print{body{background:#fff}#app .box_block{box-shadow:none;border:none}}
 </style>
 <!-- rrall-ui-v1:end -->
+<!-- pw-eye:start -->
+<style>/* pw-eye: embedded eye toggle inside password/token inputs */
+#app .pw-wrap{position:relative;display:inline-block;max-width:100%;vertical-align:middle}
+#app .pw-wrap>.inptText{width:100%;padding-right:42px}
+#app .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:34px;padding:0;border:0;background:transparent;color:#8492a6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+#app .pw-eye:hover{color:#409eff}
+#app .pw-eye:focus-visible{outline:2px solid rgba(64,158,255,.6);outline-offset:1px}
+#app .pw-eye svg{width:20px;height:20px;pointer-events:none}
+@media (prefers-color-scheme:dark){#app .pw-eye{color:#9aa6b5}#app .pw-eye:hover{color:#6db3f2}}
+</style>
+<!-- pw-eye:end -->
 <title>ShellCrash 中心部署</title></head><body>
 <div id="app" class="wrapper row" v-loading="loading">
   <div class="box clearfix"><div class="box_block">
@@ -113,15 +124,13 @@
     <p style="color:#888">中心部署：本机 mihomo 做全屋透明代理网关（TPROXY/Redir/TUN 三选一，默认关）。订阅默认经本地 Sub-Store 插件（3001）下载链接，也可直拉 clash 订阅。默认不自启、透明代理默认关，保存后点「更新订阅」再启动。勿把面板转发公网。</p>
     <p style="color:#b26a00">【安装需联网】核心 mihomo 安装时下载约 25MB 并校验 sha256（镜像优先）。透明代理开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突；断网时停止本插件即恢复。</p>
     <div class="line_edit"><span class="input_tit">订阅链接：</span>
-      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="sub_url" style="width:420px" placeholder="https://…（密码框显示）">
-      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
+      <span class="pw-wrap" style="width:420px"><input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="sub_url" placeholder="https://…（密码框显示）"><button class="pw-eye" type="button" @click="showPw=!showPw" :title="showPw?'隐藏':'显示'" :aria-label="showPw?'隐藏':'显示'"><svg v-if="!showPw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.3 13.3 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg></button></span></div>
     <div class="line_edit"><span class="input_tit">订阅来自 Sub-Store：</span>
       <el-switch v-model="use_sub" active-value="yes" inactive-value="no"></el-switch>
       <span style="color:#888">开/关都直拉订阅链接；Sub-Store 里先建订阅/组合，复制下载链接填上方</span></div>
     <div class="line_edit" v-show="use_sub=='yes'"><span class="input_tit">Sub-Store 端口 / 令牌：</span>
       <input class="inptText textfield rounded" type="number" v-model.number="sub_port" style="width:100px">
-      <input class="inptText textfield rounded" :type="showPw2?'text':'password'" v-model="sub_token" style="width:220px" placeholder="令牌（未设留空）">
-      <button class="btn" type="button" @click="showPw2=!showPw2">{{ showPw2?'隐藏':'显示' }}</button></div>
+      <span class="pw-wrap" style="width:220px"><input class="inptText textfield rounded" :type="showPw2?'text':'password'" v-model="sub_token" placeholder="令牌（未设留空）"><button class="pw-eye" type="button" @click="showPw2=!showPw2" :title="showPw2?'隐藏':'显示'" :aria-label="showPw2?'隐藏':'显示'"><svg v-if="!showPw2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.3 13.3 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg></button></span></div>
     <div class="line_edit"><span class="input_tit">分流规则预设：</span>
       <select v-model="ruleset" class="inptText textfield rounded">
         <option value="meta">MetaCubeX 主源（推荐，mrs）</option>
@@ -160,8 +169,7 @@
       <span style="color:#888">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
     <div class="line_edit"><span class="input_tit">面板 secret：</span>
-      <input class="inptText textfield rounded" :type="showPw3?'text':'password'" v-model="secret" style="width:320px" placeholder="至少 8 位，留空不设（不建议）">
-      <button class="btn" type="button" @click="showPw3=!showPw3">{{ showPw3?'隐藏':'显示' }}</button></div>
+      <span class="pw-wrap" style="width:320px"><input class="inptText textfield rounded" :type="showPw3?'text':'password'" v-model="secret" placeholder="至少 8 位，留空不设（不建议）"><button class="pw-eye" type="button" @click="showPw3=!showPw3" :title="showPw3?'隐藏':'显示'" :aria-label="showPw3?'隐藏':'显示'"><svg v-if="!showPw3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.3 13.3 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg></button></span></div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn margin-l-10" @click="act('update_config')">更新订阅</button>

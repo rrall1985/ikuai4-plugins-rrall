@@ -1,17 +1,17 @@
 {
-    "name": "shellcrash",
-    "alias": "ShellCrash中心部署",
-    "manufacturer": "rrall",
-    "version": "1.2.1",
-    "type": "external",
-    "description": "ShellCrash 中心部署（rrall 自研表单版，mihomo 核心 1.19.36 + zashboard 面板）：本机做全屋透明代理网关，TPROXY/Redir/TUN 三选一默认关；订阅默认经本地 Sub-Store 插件下载链接（3001，支持新协议），也可直拉 clash 订阅。分流规则预设下拉（MetaCubeX 主源默认/DustinWin 国内优化/ACL4SSR/Loyalsoldier/不注入，去广告默认关，注入订阅规则头部）。混合 17890、面板 19999/ui、DNS 11053。默认关、默认不自启。【安装需联网】核心安装时下载约 25MB 并校验 sha256，镜像优先。勿把面板转发公网，建议设 secret。新增在线自定义规则编辑（rules 头部注入）。",
-    "releasenotes": "密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。自定义规则在线编辑：页面 textarea 一行一条（DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6 + PROXY/DIRECT/REJECT），后端校验后注入 rules 头部（PROXY 自动换首个代理组，预设选不注入时仍生效，幂等可清空）。 规则集成：多家规则对比后默认 MetaCubeX mrs 主源，预设下拉+去广告开关，apply 时幂等注入 rule-providers/规则（AI/Telegram/流媒体走首个代理组，国内/Apple/MS 直连）。首版：表单配置（订阅密码框、Sub-Store 转换开关/端口/令牌/模板、透明代理模式、端口、模式、DNS、IPv6、secret 星号、自启），默认关；更新订阅经本地 Sub-Store 生成配置并 mihomo 校验后落盘。",
-    "build": "202701021720",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "shellcrash",
+  "alias": "ShellCrash中心部署",
+  "manufacturer": "rrall",
+  "version": "1.2.2",
+  "type": "external",
+  "description": "ShellCrash 中心部署（rrall 自研表单版，mihomo 核心 1.19.36 + zashboard 面板）：本机做全屋透明代理网关，TPROXY/Redir/TUN 三选一默认关；订阅默认经本地 Sub-Store 插件下载链接（3001，支持新协议），也可直拉 clash 订阅。分流规则预设下拉（MetaCubeX 主源默认/DustinWin 国内优化/ACL4SSR/Loyalsoldier/不注入，去广告默认关，注入订阅规则头部）。混合 17890、面板 19999/ui、DNS 11053。默认关、默认不自启。【安装需联网】核心安装时下载约 25MB 并校验 sha256，镜像优先。勿把面板转发公网，建议设 secret。新增在线自定义规则编辑（rules 头部注入）。",
+  "releasenotes": "密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。自定义规则在线编辑：页面 textarea 一行一条（DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/IP-CIDR/IP-CIDR6 + PROXY/DIRECT/REJECT），后端校验后注入 rules 头部（PROXY 自动换首个代理组，预设选不注入时仍生效，幂等可清空）。 规则集成：多家规则对比后默认 MetaCubeX mrs 主源，预设下拉+去广告开关，apply 时幂等注入 rule-providers/规则（AI/Telegram/流媒体走首个代理组，国内/Apple/MS 直连）。首版：表单配置（订阅密码框、Sub-Store 转换开关/端口/令牌/模板、透明代理模式、端口、模式、DNS、IPv6、secret 星号、自启），默认关；更新订阅经本地 Sub-Store 生成配置并 mihomo 校验后落盘。",
+  "build": "202701021720",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

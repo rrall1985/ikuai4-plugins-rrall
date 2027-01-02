@@ -4,6 +4,10 @@
 
 ## 2027-01-02
 
+### 密码/令牌显示改眼睛图标内嵌：16 个插件
+
+- rrall 反馈整行「显示」按钮太大：原生密码框的显示/隐藏改为输入框内嵌眼睛图标（与 el-input 的 show-password 一致，点眼睛切换明文/星号），涉及 adguard_rules 1.0.5、backup 1.3.4、bypass_sync 1.0.2、clash 1.2.6、dockerpanel 1.0.5、extapi 1.0.6、fnoslink 1.0.6、guestqr 1.0.5（原勾选框一并改）、halink 1.0.2、ikuaimcp 1.4.7、openclash 1.2.6、shellcrash 1.2.2、singbox 1.1.7、socks5 1.0.6、tailscale 1.1.5、ttyd 1.0.6，共 19 个字段。未真机验证。
+
 ### 密码/令牌显示按钮：14 个插件
 
 - 原生密码框补「显示/隐藏」按钮（此前只有 el-input 字段有眼睛图标）：adguard_rules 1.0.4、backup 1.3.3、bypass_sync 1.0.1、clash 1.2.5、extapi 1.0.5、fnoslink 1.0.5、halink 1.0.1、ikuaimcp 1.4.6、openclash 1.2.5、shellcrash 1.2.1、singbox 1.1.6、socks5 1.0.5、tailscale 1.1.4、ttyd 1.0.5，共 17 个字段。忘记已保存的密码/令牌时点「显示」即可查看，不必重置（ttyd 密码不回填，显示的是新输入值）。

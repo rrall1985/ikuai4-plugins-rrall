@@ -1,17 +1,17 @@
 {
-    "name": "ttyd",
-    "alias": "Ttyd终端",
-    "manufacturer": "rrall",
-    "version": "1.0.5",
-    "type": "external",
-    "description": "Ttyd 网页终端（官方静态二进制 1.7.7）：浏览器里打开 root ash。只绑 LAN 地址、必须设访问密码，不监听 0.0.0.0。默认端口 7681。",
-    "releasenotes": "密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。工具栏可左右滑动（pan-x+滑动不误触），加⏎回车/重连按钮，断连点回车重连。",
-    "build": "202701021720",
-    "compatibility": [
-        "x86_64"
-    ],
-    "upgradetype": "upgrade",
-    "scripts": [
-        "service"
-    ]
+  "name": "ttyd",
+  "alias": "Ttyd终端",
+  "manufacturer": "rrall",
+  "version": "1.0.6",
+  "type": "external",
+  "description": "Ttyd 网页终端（官方静态二进制 1.7.7）：浏览器里打开 root ash。只绑 LAN 地址、必须设访问密码，不监听 0.0.0.0。默认端口 7681。",
+  "releasenotes": "密码/令牌字段新增「显示/隐藏」按钮，忘记时可查看已保存值。管理页手机适配：窄屏表单全宽堆叠、16px 输入防 iOS 缩放、表格横向滚动、按钮触控高度、日志区限高；深色模式跟随系统（无功能变更）。工具栏可左右滑动（pan-x+滑动不误触），加⏎回车/重连按钮，断连点回车重连。",
+  "build": "202701021720",
+  "compatibility": [
+    "x86_64"
+  ],
+  "upgradetype": "upgrade",
+  "scripts": [
+    "service"
+  ]
 }

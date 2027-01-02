@@ -119,7 +119,8 @@
     <div class="line_edit"><span class="input_tit">UDP 端口：</span>
       <input class="inptText textfield rounded" type="number" min="1024" max="65535" v-model.number="port" style="width:120px"></div>
     <div class="line_edit"><span class="input_tit">Auth Key：</span>
-      <input class="inptText textfield rounded" type="password" v-model="authkey" style="width:420px" placeholder="tskey-auth-...（留空用已登录状态，清空保存即删除）"></div>
+      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="authkey" style="width:420px" placeholder="tskey-auth-...（留空用已登录状态，清空保存即删除）">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">设备名（hostname）：</span>
       <input class="inptText textfield rounded" v-model="hostname" style="width:220px"></div>
     <div class="line_edit"><span class="input_tit">接受路由（accept-routes）：</span>
@@ -148,7 +149,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',autostart:'no',ip:'',extra:'',adv:'no',adv_text:'',log_text:'',port:41641,authkey:'',hostname:'ikuai',accept_routes:'no',accept_dns:'no'},
+  data:{showPw:false,loading:false,running:'no',autostart:'no',ip:'',extra:'',adv:'no',adv_text:'',log_text:'',port:41641,authkey:'',hostname:'ikuai',accept_routes:'no',accept_dns:'no'},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{

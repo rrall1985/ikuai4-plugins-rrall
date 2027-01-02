@@ -136,7 +136,8 @@
     <div class="line_edit"><span class="input_tit">AGH 用户名：</span>
       <input class="inptText textfield rounded" v-model="f.aghUser" @input="syncText" style="width:220px"></div>
     <div class="line_edit"><span class="input_tit">AGH 密码（无空格，明文存配置600）：</span>
-      <input class="inptText textfield rounded" type="password" v-model="f.aghPass" @input="syncText" style="width:220px"></div>
+      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="f.aghPass" @input="syncText" style="width:220px">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">AGH 过滤器名称：</span>
       <input class="inptText textfield rounded" v-model="f.aghName" @input="syncText" style="width:220px"></div>
     <div class="line_edit"><span class="input_tit">AGH 可访问的 hosts 地址（可选）：</span>
@@ -161,7 +162,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{adv:'no',presets:[{name:'EasyList',url:'https://easylist.to/easylist/easylist.txt'},{name:'anti-AD',url:'https://anti-ad.net/easylist.txt'},{name:'StevenBlack hosts',url:'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts'}],f:{presets:[],custom:[],newUrl:'',aghOn:'no',aghBase:'http://127.0.0.1:3000',aghUser:'',aghPass:'',aghName:'rrall-merged',aghUrl:''},loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:''},
+  data:{showPw:false,adv:'no',presets:[{name:'EasyList',url:'https://easylist.to/easylist/easylist.txt'},{name:'anti-AD',url:'https://anti-ad.net/easylist.txt'},{name:'StevenBlack hosts',url:'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts'}],f:{presets:[],custom:[],newUrl:'',aghOn:'no',aghBase:'http://127.0.0.1:3000',aghUser:'',aghPass:'',aghName:'rrall-merged',aghUrl:''},loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:''},
   mounted(){this.load();},
   methods:{
     call(action,param,ok){

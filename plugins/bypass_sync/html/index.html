@@ -134,7 +134,8 @@
     <div class="line_edit"><span class="input_tit">管理员用户名：</span>
       <input class="inptText textfield rounded" v-model="f.username" @input="syncText" style="width:220px"></div>
     <div class="line_edit"><span class="input_tit">管理员密码（无空格）：</span>
-      <input class="inptText textfield rounded" type="password" v-model="f.password" @input="syncText" style="width:220px"></div>
+      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="f.password" @input="syncText" style="width:220px">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">忽略自签证书（本机 https）：</span>
       <el-switch v-model="f.insecure" active-value="yes" inactive-value="no" @change="syncText"></el-switch></div>
     </div>
@@ -169,7 +170,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{adv:'no',f:{mode:'dryrun',baseUrl:'https://127.0.0.1',username:'admin',password:'',insecure:'yes',chunk:'500',srcAddr:'',sources:[]},
+  data:{showPw:false,adv:'no',f:{mode:'dryrun',baseUrl:'https://127.0.0.1',username:'admin',password:'',insecure:'yes',chunk:'500',srcAddr:'',sources:[]},
     loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:''},
   mounted(){this.load();},
   methods:{

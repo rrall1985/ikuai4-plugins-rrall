@@ -4,6 +4,11 @@
 
 ## 2027-01-02
 
+### 密码/令牌显示按钮：14 个插件
+
+- 原生密码框补「显示/隐藏」按钮（此前只有 el-input 字段有眼睛图标）：adguard_rules 1.0.4、backup 1.3.3、bypass_sync 1.0.1、clash 1.2.5、extapi 1.0.5、fnoslink 1.0.5、halink 1.0.1、ikuaimcp 1.4.6、openclash 1.2.5、shellcrash 1.2.1、singbox 1.1.6、socks5 1.0.5、tailscale 1.1.4、ttyd 1.0.5，共 17 个字段。忘记已保存的密码/令牌时点「显示」即可查看，不必重置（ttyd 密码不回填，显示的是新输入值）。
+- 本地验证：14 个 ipk 构建通过；无原生 type=password 残留。未真机验证。
+
 ### Lucky 1.1.7 切换万吉非 Docker 版
 
 - rrall 决定不要 Docker 管理模块：插件安装从 wanji_docker 改为 wanji（非 Docker 版），

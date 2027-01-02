@@ -121,7 +121,8 @@
     <div class="line_edit"><span class="input_tit">用户名：</span>
       <input class="inptText textfield rounded" v-model="f.user" @input="syncText" style="width:220px"></div>
     <div class="line_edit"><span class="input_tit">密码：</span>
-      <input class="inptText textfield rounded" type="password" v-model="f.pass" @input="syncText" style="width:220px"></div>
+      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="f.pass" @input="syncText" style="width:220px">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no" @change="syncText"></el-switch></div>
     
@@ -142,7 +143,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{adv:'no',f:{user:'',pass:''},loading:false,running:'no',port:1080,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
+  data:{showPw:false,adv:'no',f:{user:'',pass:''},loading:false,running:'no',port:1080,autostart:'no',ip:'',config_text:'',opt:'',log_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/';}},
   mounted(){this.load();},
   methods:{

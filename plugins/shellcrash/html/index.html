@@ -113,13 +113,15 @@
     <p style="color:#888">中心部署：本机 mihomo 做全屋透明代理网关（TPROXY/Redir/TUN 三选一，默认关）。订阅默认经本地 Sub-Store 插件（3001）下载链接，也可直拉 clash 订阅。默认不自启、透明代理默认关，保存后点「更新订阅」再启动。勿把面板转发公网。</p>
     <p style="color:#b26a00">【安装需联网】核心 mihomo 安装时下载约 25MB 并校验 sha256（镜像优先）。透明代理开启后 LAN 流量进 mihomo，可能与爱快流控/DNS 冲突；断网时停止本插件即恢复。</p>
     <div class="line_edit"><span class="input_tit">订阅链接：</span>
-      <input class="inptText textfield rounded" type="password" v-model="sub_url" style="width:420px" placeholder="https://…（密码框显示）"></div>
+      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="sub_url" style="width:420px" placeholder="https://…（密码框显示）">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">订阅来自 Sub-Store：</span>
       <el-switch v-model="use_sub" active-value="yes" inactive-value="no"></el-switch>
       <span style="color:#888">开/关都直拉订阅链接；Sub-Store 里先建订阅/组合，复制下载链接填上方</span></div>
     <div class="line_edit" v-show="use_sub=='yes'"><span class="input_tit">Sub-Store 端口 / 令牌：</span>
       <input class="inptText textfield rounded" type="number" v-model.number="sub_port" style="width:100px">
-      <input class="inptText textfield rounded" type="password" v-model="sub_token" style="width:220px" placeholder="令牌（未设留空）"></div>
+      <input class="inptText textfield rounded" :type="showPw2?'text':'password'" v-model="sub_token" style="width:220px" placeholder="令牌（未设留空）">
+      <button class="btn" type="button" @click="showPw2=!showPw2">{{ showPw2?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">分流规则预设：</span>
       <select v-model="ruleset" class="inptText textfield rounded">
         <option value="meta">MetaCubeX 主源（推荐，mrs）</option>
@@ -158,7 +160,8 @@
       <span style="color:#888">开机自启：</span>
       <el-switch v-model="autostart" active-value="yes" inactive-value="no"></el-switch></div>
     <div class="line_edit"><span class="input_tit">面板 secret：</span>
-      <input class="inptText textfield rounded" type="password" v-model="secret" style="width:320px" placeholder="至少 8 位，留空不设（不建议）"></div>
+      <input class="inptText textfield rounded" :type="showPw3?'text':'password'" v-model="secret" style="width:320px" placeholder="至少 8 位，留空不设（不建议）">
+      <button class="btn" type="button" @click="showPw3=!showPw3">{{ showPw3?'隐藏':'显示' }}</button></div>
     <div style="margin-top:16px">
       <button class="btn btn_blue" @click="save">保存设置</button>
       <button class="btn margin-l-10" @click="act('update_config')">更新订阅</button>
@@ -173,7 +176,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,loaded:false,running:'no',port:17890,panel_port:19999,trans_port:17893,
+  data:{showPw:false,showPw2:false,showPw3:false,loading:false,loaded:false,running:'no',port:17890,panel_port:19999,trans_port:17893,
     autostart:'no',trans:'off',mode:'rule',ipv6:'yes',dns_mode:'fake-ip',use_sub:'no',
     sub_port:3001,template:'ACL4SSR_Online_Full.ini',sub_url:'',sub_token:'',secret:'',ruleset:'meta',ads:'no',custom_rules:'',
     ip:'',extra:'',log_text:''},

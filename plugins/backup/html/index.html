@@ -54,9 +54,25 @@
 #app img,#app canvas{max-width:100%;height:auto}
 #qrcanvas{background:#fff}/* QR must stay on white to scan, also in dark mode */
 @media (max-width:640px){
-  #app .box_block{padding:16px 14px 18px}
+  #app .box_block{padding:16px 14px 18px;border-radius:8px}
+  #app h3{font-size:16px}
+  #app .line_edit{margin:10px 0}
   #app .input_tit{display:block;width:auto!important;text-align:left;margin-bottom:4px;padding-right:0}
-  #app .btn{padding:7px 12px}
+  /* 16px inputs stop iOS Safari focus auto-zoom; full-width fields stack */
+  #app input,#app select,#app textarea,#app .el-input__inner{font-size:16px}
+  #app textarea{width:100%!important}
+  #app .el-input,#app .el-select{display:block;width:100%!important;margin:4px 0}
+  #app .el-radio-group{display:flex;flex-wrap:wrap;gap:6px 14px}
+  #app .el-radio,#app .el-checkbox{margin-right:0;padding:4px 0}
+  /* wide data tables scroll sideways instead of crushing/overflowing */
+  #app table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #app th,#app td{white-space:nowrap}
+  /* touch targets */
+  #app .btn{min-height:40px;padding:9px 12px}
+  #app div[style="margin-top:16px"]:has(> .btn)>.btn{flex:1 1 40%}
+  #app summary{min-height:32px}
+  #app pre{font-size:12px;max-height:320px;padding:10px!important}
+  #app img{max-width:80vw}
 }
 @media (prefers-color-scheme:dark){
   :root{color-scheme:dark}
@@ -98,7 +114,8 @@
   <div class="box clearfix"><div class="box_block">
     <h3>定时备份</h3>
     <p>状态：<b>{{ running=='yes' ? '运行中' : '未运行' }}</b></p>
-    <p style="color:#888">定时备份（自实现）：按间隔把插件配置与爱快配置 tar 打包到目标目录，保留最近 N 份，启动立即备份一次。填 NFS 源（如飞牛 192.168.2.3:/fs/1000/nfs/data1/ikuai-backup）即异地备份：自动挂载、挂不上拒绝写本地、原子落盘、tar 校验+sha256 旁文件。恢复需手动解包。</p>
+    <p style="color:#888">定时备份（自实现）：按间隔把插件配置与爱快配置 tar 打包到目标目录，保留最近 N 份，启动立即备份一次。默认已预填飞牛异地备份（本地暂存 /tmp/ikuai-backup 打包后 HTTP 上传飞牛接收端 192.168.2.3:18081、保留 14 份、每天一次；爱快内核无 NFS 客户端实测挂不上 NFS，故默认走 HTTP 上传，NFS 字段留给支持的机器）：上传失败明确报错不冒充异地成功、原子落盘、tar 校验+sha256 旁文件、备份文件权限 600（含插件配置里的令牌，别把备份包发到公开渠道）。先点「测试目标」再「立即备份」，确认飞牛目录出现 ikuai-backup-*.tar.gz 后再开开机自启。恢复需手动解包，步骤见页面下方。</p>
+    <p v-if="!form.target" style="color:#c00"><b>待配置：目标目录为空。</b>在下方「常用位置」选飞牛 NFS 预设一键填好，或手动填绝对路径后保存。</p>
 
     <div class="line_edit"><span class="input_tit">备份间隔：</span>
       <el-select v-model="opt" style="width:220px">
@@ -116,12 +133,18 @@
       <div class="line_edit"><span class="input_tit">目标目录（绝对路径）：</span>
         <input class="inptText textfield rounded" v-model="form.target" placeholder="/mnt/nfs/ikuai-backup" style="width:420px"></div>
       <div class="line_edit"><span class="input_tit">常用位置：</span>
-        <el-select v-model="form.preset" style="width:320px" @change="onPreset">
+        <el-select v-model="form.preset" style="width:360px" @change="onPreset">
           <el-option label="自定义（在上方填写）" value=""></el-option>
-          <el-option label="飞牛 NFS /mnt/ikuai-backup" value="/mnt/ikuai-backup"></el-option>
-          <el-option label="临时目录 /tmp/ikuai-backup（重启丢失）" value="/tmp/ikuai-backup"></el-option>
+          <el-option label="飞牛 HTTP 上传异地（推荐，一键填暂存+上传地址+保留14份）" value="fnos"></el-option>
+          <el-option label="飞牛 NFS 异地（爱快内核不支持，仅其它机器）" value="fnos-nfs"></el-option>
+          <el-option label="临时目录 /tmp/ikuai-backup（重启丢失，只做测试）" value="/tmp/ikuai-backup"></el-option>
         </el-select>
         <span style="color:#888">建议填 NFS/SMB 挂载路径；不要填到被备份的配置目录里面</span></div>
+      <div class="line_edit"><span class="input_tit">上传地址（异地，推荐）：</span>
+        <input class="inptText textfield rounded" v-model="form.uploadUrl" placeholder="http://192.168.2.3:18081/ikuai-backup/（HTTP PUT，留空不用）" style="width:460px"></div>
+      <div class="line_edit"><span class="input_tit">上传令牌（可选）：</span>
+        <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="form.uploadToken" placeholder="接收端校验 Bearer 时填，飞牛接收端按路由器 IP 放行可留空" style="width:460px">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
       <div class="line_edit"><span class="input_tit">NFS 源（异地，可选）：</span>
         <input class="inptText textfield rounded" v-model="form.nfsSrc" placeholder="192.168.2.3:/fs/1000/nfs/data1/ikuai-backup（留空=本地目录）" style="width:460px"></div>
       <div class="line_edit"><span class="input_tit">NFS 挂载点：</span>
@@ -133,7 +156,8 @@
       <div class="line_edit"><span class="input_tit">保留份数：</span>
         <el-select v-model="form.keep" style="width:220px">
           <el-option v-for="o in keep_options" :key="o.v" :label="o.l" :value="o.v"></el-option>
-        </el-select></div>
+        </el-select>
+        <span style="color:#888">每天备份保留 14 份≈最近两周；超出的旧 tar+sha256 自动删，目录里其它文件不动</span></div>
     </div>
 
     <div v-if="edit_mode=='text'">
@@ -146,8 +170,15 @@
       <button class="btn btn_green margin-l-10" @click="act('start')">启动</button>
       <button class="btn btn_red margin-l-10" @click="act('stop')">停止</button>
       <button class="btn margin-l-10" @click="act('restart')">重启</button>
+      <button class="btn margin-l-10" @click="act('test_target')">测试目标</button>
       <button class="btn margin-l-10" @click="act('backup_now')">立即备份</button>
     </div>
+    <details style="margin-top:16px"><summary>恢复说明（手动解包，先在测试机/低峰演练）</summary>
+      <p>1. 校验：到飞牛备份目录对目标包跑 <code>sha256sum -c ikuai-backup-*.tar.gz.sha256</code>，显示 OK 再用；先 <code>tar -tzf 包</code> 看文件清单确认是想要的那份。</p>
+      <p>2. 恢复前先把当前配置另备份一份（点一次立即备份或拷走现有配置目录），避免覆盖后回不去。</p>
+      <p>3. 把 tar.gz 拷回路由器，停相关插件后解包到根目录：<code>tar -xzf ikuai-backup-*.tar.gz -C /</code>（包内是 etc/mnt/... 相对路径，会覆盖插件配置与爱快配置目录）。</p>
+      <p>4. 重启/重装相关插件，逐个打开管理页确认配置回来、服务能启动；爱快整机配置另在后台「系统设置→备份恢复」导出一份放飞牛，双保险（本插件不含整机导出包）。</p>
+    </details>
     <div v-if="status_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">上次备份：</span></div>
     <pre style="white-space:pre-wrap;font-size:12px;color:#333;background:#f5f5f5;padding:8px">{{ status_text }}</pre></div>
     <div v-if="log_text" style="margin-top:16px"><div class="line_edit"><span class="input_tit">最近日志：</span></div>
@@ -157,8 +188,8 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:'',
-        edit_mode:'form',status_text:'',form:{target:'',keep:'7',preset:'',nfsSrc:'',mountPoint:'/mnt/ikuai-backup',verify:true}},
+  data:{showPw:false,loading:false,running:'no',port:0,autostart:'no',ip:'',config_text:'',opt:'24',log_text:'',
+        edit_mode:'form',status_text:'',dirty:false,form:{target:'',keep:'14',preset:'',nfsSrc:'',mountPoint:'/mnt/ikuai-backup',verify:true,uploadUrl:'',uploadToken:''}},
   computed:{
     interval_options(){
       var base=[['1','每 1 小时'],['3','每 3 小时'],['6','每 6 小时'],['12','每 12 小时'],
@@ -193,15 +224,36 @@ new Vue({
       this.opt=String(d.opt||'24'); this.log_text=this.b64d(d.log_b64); this.status_text=this.b64d(d.status_b64);
       if(d.config_b64!==undefined) this.config_text=this.b64d(d.config_b64);
       this.parseText();
+      // 还没配过目标时预填飞牛 NFS 默认(只填表单, 点保存才落盘)
+      if(!this.form.target) this.applyFnosPreset();
+      this.dirty=false;
     });},
-    onPreset(v){ if(v) this.form.target=v; },
+    applyFnosPreset(){
+      this.form.target='/tmp/ikuai-backup';
+      this.form.uploadUrl='http://192.168.2.3:18081/ikuai-backup/';
+      this.form.uploadToken='';
+      this.form.nfsSrc=''; this.form.mountPoint='/mnt/ikuai-backup';
+      this.form.keep='14'; this.form.verify=true; this.form.preset='fnos';
+    },
+    onPreset(v){
+      this.dirty=true;
+      if(v==='fnos') this.applyFnosPreset();
+      else if(v==='fnos-nfs'){
+        this.form.target='/mnt/ikuai-backup';
+        this.form.nfsSrc='192.168.2.3:/fs/1000/nfs/data1/ikuai-backup';
+        this.form.mountPoint='/mnt/ikuai-backup'; this.form.uploadUrl='';
+        this.form.keep='14'; this.form.verify=true;
+      }
+      else if(v){ this.form.target=v; this.form.nfsSrc=''; this.form.uploadUrl=''; }
+    },
     // text -> form; false = unparseable, stay in text mode
     parseText(){
       var all=this.config_text.split('\n').map(s=>s.trim()).filter(s=>s&&s[0]!='#');
       var kv={}; var lines=[];
-      for(var i=0;i<all.length;i++){ var m=all[i].match(/^(NFS_SRC|MOUNT_POINT|VERIFY)=(.*)$/);
+      for(var i=0;i<all.length;i++){ var m=all[i].match(/^(NFS_SRC|MOUNT_POINT|VERIFY|UPLOAD_URL|UPLOAD_TOKEN)=(.*)$/);
         if(m) kv[m[1]]=m[2]; else if(/^[A-Z_]+=/.test(all[i])) return false; else lines.push(all[i]); }
       this.form.nfsSrc=kv.NFS_SRC||''; this.form.mountPoint=kv.MOUNT_POINT||'/mnt/ikuai-backup';
+      this.form.uploadUrl=kv.UPLOAD_URL||''; this.form.uploadToken=kv.UPLOAD_TOKEN||'';
       this.form.verify=(kv.VERIFY!=='no');
       if(lines.length>2) return false;
       // 默认种子只有保留份数一行（目标目录被注释掉），别把数字认成目录
@@ -230,13 +282,21 @@ new Vue({
       var keep=String(this.form.keep||'').trim();
       if(!/^\d+$/.test(keep)||+keep<1||+keep>365) return '保留份数须为 1-365 的整数';
       var nfs=(this.form.nfsSrc||'').trim(), mp=(this.form.mountPoint||'').trim()||'/mnt/ikuai-backup';
-      if(nfs){
+      var upload=(this.form.uploadUrl||'').trim(), uptoken=(this.form.uploadToken||'').trim();
+      if(upload&&!/^https?:\/\/[A-Za-z0-9._-]+(:\d+)?\/[^\s'"\\;`$]*$/.test(upload))
+        return '上传地址须为 http(s)://主机[:端口]/路径/（如 http://192.168.2.3:18081/ikuai-backup/）';
+      if(uptoken&&!/^[A-Za-z0-9._-]+$/.test(uptoken)) return '上传令牌只允许字母数字 . _ -';
+      t=t.replace(/\/+$/,'')||'/'; mp=mp.replace(/\/+$/,'')||'/';
+      this.form.target=t; this.form.mountPoint=mp;
+      if(nfs&&!upload){
         if(!/^[A-Za-z0-9._-]+:\/\S+$/.test(nfs)) return 'NFS 源格式须为 主机:/导出路径';
         if(mp[0]!='/') return '挂载点须为绝对路径';
+        if(mp==='/'||/^\/(etc|usr|proc|sys|dev|bin|sbin)(\/|$)/.test(mp)) return '挂载点不能是系统目录（建议 /mnt/ikuai-backup）';
         if(t!==mp&&t.indexOf(mp+'/')!==0) return '配 NFS 时目标目录须在挂载点 '+mp+' 之下';
       }
       this.config_text='# 第一行：目标目录绝对路径\n# 第二行：保留最近几份\n'+t+'\n'+keep+'\n'+
-        (nfs?'NFS_SRC='+nfs+'\nMOUNT_POINT='+mp+'\n':'')+
+        (upload?'UPLOAD_URL='+upload+'\nUPLOAD_TOKEN='+uptoken+'\n':'')+
+        (nfs&&!upload?'NFS_SRC='+nfs+'\nMOUNT_POINT='+mp+'\n':'')+
         'VERIFY='+(this.form.verify?'yes':'no')+'\n';
       return '';
     },
@@ -257,7 +317,24 @@ new Vue({
       this.call('set_config',p,
         ()=>{this.$message({message:'已保存，重启插件后生效',type:'success'});this.load();});
     },
-    act(a){this.call(a,{},()=>{this.$message({message:'完成',type:'success'});setTimeout(()=>this.load(),600);});}
+    act(a){
+      if(a==='backup_now'||a==='test_target'||a==='start'||a==='restart'){
+        // 表单与已保存文本不一致 = 有未保存修改, 这些动作读的是已保存配置
+        if(this.edit_mode=='form'){
+          var before=this.config_text, e=this.genText();
+          if(e){ this.$message.error(e); return; }
+          var changed=(this.config_text!==before);
+          this.config_text=before;
+          if(changed){ this.$message.error('有未保存的修改：先点保存设置，再测试/备份/启动'); return; }
+        }
+      }
+      var msg={backup_now:'备份已开始，稍等刷新看上次备份结果（飞牛目录出现 tar.gz+sha256 才算异地成功）',
+        test_target:'目标可用（挂载+写探针通过），详情见下方日志',
+        start:'已启动（立即备份一次）',stop:'已停止',restart:'已重启（立即备份一次）'}[a]||'完成';
+      var self=this;
+      this.call(a,{},()=>{self.$message({message:msg,type:'success'});
+        setTimeout(()=>self.load(),a==='backup_now'?4000:800);});
+    }
   }
 });
 </script>

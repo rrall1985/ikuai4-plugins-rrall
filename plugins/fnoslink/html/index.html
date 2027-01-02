@@ -131,7 +131,8 @@
     <div class="line_edit"><span class="input_tit">探测端口列表（逗号分隔）：</span>
       <input class="inptText textfield rounded" v-model="f.PORTS" @input="syncText" style="width:260px"></div>
     <div class="line_edit"><span class="input_tit">预留 Token（仅占位，不发送）：</span>
-      <input class="inptText textfield rounded" type="password" v-model="f.TOKEN_PLACEHOLDER" @input="syncText" style="width:300px"></div>
+      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="f.TOKEN_PLACEHOLDER" @input="syncText" style="width:300px">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">高级模式（文本，与表单同步）：</span>
       <el-switch v-model="adv" active-value="yes" inactive-value="no"></el-switch></div>
     <div v-if="adv==='yes'"><div class="line_edit"><span class="input_tit">飞牛配置（KEY=VALUE，持久保存权限600；TOKEN 仅占位不发送）：</span></div>
@@ -155,7 +156,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{adv:'no',f:{HOST:'',SCHEME:'http',WEB_PORT:'5666',PORTS:'5666,80,443',TOKEN_PLACEHOLDER:''},loading:false,running:'no',port:18084,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
+  data:{showPw:false,adv:'no',f:{HOST:'',SCHEME:'http',WEB_PORT:'5666',PORTS:'5666,80,443',TOKEN_PLACEHOLDER:''},loading:false,running:'no',port:18084,autostart:'no',ip:'',config_text:'',opt:'',log_text:'',status_text:''},
   computed:{svcUrl(){return 'http://'+(this.ip||location.hostname)+':'+this.port+'/?token='+encodeURIComponent(this.opt);}},
   mounted(){this.load();},
   methods:{

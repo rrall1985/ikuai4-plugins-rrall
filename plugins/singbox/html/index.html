@@ -131,7 +131,8 @@
         <option value="panic">panic</option>
       </select></div>
     <div class="line_edit"><span class="input_tit">Clash API secret（至少 8 位，留空则用 config.json 里的 secret）：</span>
-      <input class="inptText textfield rounded" type="password" v-model="opt" style="width:320px"></div>
+      <input class="inptText textfield rounded" :type="showPw?'text':'password'" v-model="opt" style="width:320px">
+      <button class="btn" type="button" @click="showPw=!showPw">{{ showPw?'隐藏':'显示' }}</button></div>
     <div class="line_edit"><span class="input_tit">面板 UI：</span>
       <select v-model="ui" class="inptText textfield rounded">
         <option value="zashboard">zashboard（默认）</option>
@@ -159,7 +160,7 @@
 <script>
 new Vue({
   el:'#app',
-  data:{loading:false,running:'no',port:7891,panel_port:9091,mode:'rule',log_level:'info',
+  data:{showPw:false,loading:false,running:'no',port:7891,panel_port:9091,mode:'rule',log_level:'info',
     autostart:'no',ip:'',extra:'',config_text:'',opt:'',log_text:'',ui:'zashboard',adv:'no'},
   mounted(){this.load();},
   methods:{

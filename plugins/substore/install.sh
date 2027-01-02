@@ -7,7 +7,7 @@ LOG_DIR="$EXT_PLUGIN_LOG_DIR/$PLUGIN_NAME"
 register() {
     mkdir -p "$CONFIG_DIR/data" "$LOG_DIR" /usr/ikuai/www/plugins /usr/ikuai/script /usr/ikuai/function
     chmod +x "$PLUGIN_DIR/install.sh" "$PLUGIN_DIR/uninstall.sh" "$PLUGIN_DIR/script/service.sh" 2>/dev/null
-    chmod +x "$PLUGIN_DIR"/bin/* 2>/dev/null
+    chmod +x "$PLUGIN_DIR"/bin/* "$PLUGIN_DIR"/bin/lib/* 2>/dev/null
     rm -rf "/usr/ikuai/www/plugins/$PLUGIN_NAME"
     ln -s "$PLUGIN_DIR/html" "/usr/ikuai/www/plugins/$PLUGIN_NAME"
     cp -f "$PLUGIN_DIR/script/service.sh" "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh"
@@ -28,7 +28,7 @@ case "$1" in
     boot)
         register
         . "$CONFIG_DIR/config.sh" 2>/dev/null
-        if [ ! -x "$PLUGIN_DIR/bin/node" ]; then
+        if [ ! -x "$PLUGIN_DIR/bin/node" ] || [ ! -x "$PLUGIN_DIR/bin/ld-musl-x86_64.so.1" ]; then
             echo "$(date '+%F %T') Node 缺失，开机不下载、不自启" >>"$LOG_DIR/boot.log"
         elif [ "$AUTOSTART" = "yes" ]; then
             "/usr/ikuai/script/plugin_$PLUGIN_NAME.sh" start </dev/null >>"$LOG_DIR/boot.log" 2>&1 &

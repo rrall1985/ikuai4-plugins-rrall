@@ -4,6 +4,13 @@
 
 ## 2027-01-02
 
+### substore 1.0.2 真修复 Node 启动 + passwall 1.0.1 启动修复
+
+- substore 根因更正：bin/node 文件其实存在（fetch 显示 already present、-x 通过），真因是爱快 uClibc 无 musl 解释器 `/lib/ld-musl-x86_64.so.1`，musl 版 Node（动态链接，DT_NEEDED libstdc++/libgcc/libc.musl）执行报 No such file or directory。ipk 内置 Alpine musl loader+libstdc++/libgcc（构建时下载 sha256 校验），改用 loader --library-path 启动 Node；飞牛实测 loader 跑 node v22.14.0、本地模拟路由器布局 Sub-Store 后端启动成功。另修合并模式端口误监听 3000，改为表单端口 3001。
+- passwall 1.0.1：sing-box 为静态链接、配置真机同款二进制校验通过；启动加核心缺失自动下载/修复、失败原因写日志（含校验输出）、启动轮询判定。未填节点时日志明确提示先填节点/订阅保存。
+- 本地验证：build --only substore,passwall 两 ipk 正常（substore 3.9MB 含 musl 库）；tests/passwall-test.sh ALL-OK。未真机验证，待 rrall 更新后点启动确认。
+
+
 ### substore 1.0.1 修复 Node 缺失 + 新增 passwall（58 个插件）
 
 - substore 升 1.0.1：根因是飞牛镜像缓存未预热 Node/后端包，安装时直连上游失败导致 bin/node 缺失。管理页显示组件状态并新增「一键下载/修复组件」，启动时缺组件自动下载（镜像优先、sha256 校验）；镜像缓存预热 Node+后端包。

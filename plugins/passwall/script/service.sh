@@ -223,7 +223,7 @@ EOF
     chmod 600 "$JSON.tmp"
     if [ -x "$PLUGIN_DIR/bin/sing-box" ]; then
         "$PLUGIN_DIR/bin/sing-box" check -D "$CONFIG_DIR" -c "$JSON.tmp" >"$LOG_DIR/check.log" 2>&1 || \
-            { echo "sing-box 校验不通过，未落盘（见 check.log）"; rm -f "$JSON.tmp"; return 1; }
+            { echo "sing-box 校验不通过，未落盘（见 check.log）"; mkdir -p "$LOG_DIR"; { echo "$(date '+%F %T') 配置校验不通过:"; tail -n 5 "$LOG_DIR/check.log" 2>/dev/null; } >>"$LOG_FILE"; rm -f "$JSON.tmp"; return 1; }
     fi
     mv "$JSON.tmp" "$JSON"
     return 0
@@ -322,26 +322,34 @@ make_runtime() {
         "$JSON" > "$CONFIG_DIR/.runtime.json" || return 1
     chmod 600 "$CONFIG_DIR/.runtime.json"
     "$PLUGIN_DIR/bin/sing-box" check -D "$CONFIG_DIR" -c "$CONFIG_DIR/.runtime.json" >"$LOG_DIR/check.log" 2>&1 || \
-        { echo "sing-box 校验不通过，见日志目录 check.log"; return 1; }
+        { echo "sing-box 校验不通过，见日志目录 check.log"; { echo "$(date '+%F %T') 运行配置校验不通过:"; tail -n 5 "$LOG_DIR/check.log" 2>/dev/null; } >>"$LOG_FILE"; return 1; }
     return 0
 }
 
+fetch_core() {
+    mkdir -p "$LOG_DIR"
+    echo "$(date '+%F %T') 核心缺失，开始下载/修复组件（镜像优先）" >>"$LOG_FILE"
+    LOG_DIR="$LOG_DIR" bash "$PLUGIN_DIR/script/fetch-binary.sh" "$PLUGIN_DIR" "$PLUGIN_DIR/script/download-manifest.sh" >>"$LOG_FILE" 2>&1 || { echo "核心下载失败，见日志（检查网络/飞牛镜像后重试）"; return 1; }
+    [ -x "$PLUGIN_DIR/bin/sing-box" ] || { echo "核心仍缺失，见日志"; return 1; }
+    echo "$(date '+%F %T') 核心就绪" >>"$LOG_FILE"
+}
 start() {
     load_config
     is_running && return 0
-    [ -x "$PLUGIN_DIR/bin/sing-box" ] || { echo "核心二进制不存在（安装时下载未完成，请重新安装/升级）"; return 1; }
     mkdir -p "$LOG_DIR" "$CONFIG_DIR"
+    [ -x "$PLUGIN_DIR/bin/sing-box" ] || fetch_core || return 1
     if [ "$SOURCE" = manual ]; then
-        [ -n "$SERVER" ] || { echo "未填节点服务器，请先保存节点表单"; return 1; }
+        [ -n "$SERVER" ] || { echo "未填节点服务器，请先填节点/订阅并保存"; echo "$(date '+%F %T') 启动失败：未填节点服务器" >>"$LOG_FILE"; return 1; }
         gen_manual || return 1
     elif [ ! -f "$JSON" ]; then
         fetch_config || return 1
     fi
     make_runtime || return 1
+    echo "$(date '+%F %T') 启动 sing-box（混合 $PORT 面板 $PANEL_PORT 透明 $TRANS）" >>"$LOG_FILE"
     "$PLUGIN_DIR/bin/sing-box" run -D "$CONFIG_DIR" -c "$CONFIG_DIR/.runtime.json" </dev/null >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
-    sleep 2
-    is_running || { echo "启动失败，见日志 $LOG_FILE"; return 1; }
+    n=0; while [ $n -lt 4 ]; do sleep 1; is_running || break; n=$((n+1)); done
+    is_running || { echo "启动失败，见日志 $LOG_FILE"; tail -n 5 "$LOG_FILE" 2>/dev/null; return 1; }
     trans_on
     return 0
 }

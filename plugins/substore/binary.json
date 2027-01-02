@@ -30,6 +30,42 @@
             "dest": "frontend",
             "version": "2.35.1",
             "note": "Official Sub-Store frontend dist."
+        },
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.21/main/x86_64/musl-1.2.5-r12.apk",
+            "sha256": "abfcfe822d37bb6fa621d7d682e26eba95152c642dc5619b768b4e4a9789133e",
+            "members": [
+                {
+                    "member": "lib/ld-musl-x86_64.so.1",
+                    "dest": "bin/ld-musl-x86_64.so.1"
+                }
+            ],
+            "version": "musl 1.2.5-r12",
+            "note": "Alpine musl loader packed into ipk: iKuai is uClibc and has no /lib/ld-musl-x86_64.so.1, so the musl Node binary execs with ENOENT unless started via this loader."
+        },
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.21/main/x86_64/libstdc++-14.2.0-r4.apk",
+            "sha256": "5899f66390aba2ac908f0912fc62a49775830f523fa38fab406c1761821dfb07",
+            "members": [
+                {
+                    "member": "usr/lib/libstdc++.so.6.0.33",
+                    "dest": "bin/lib/libstdc++.so.6"
+                }
+            ],
+            "version": "libstdc++ 14.2.0-r4",
+            "note": "Alpine musl libstdc++ for Node (DT_NEEDED libstdc++.so.6), packed into ipk."
+        },
+        {
+            "url": "https://dl-cdn.alpinelinux.org/alpine/v3.21/main/x86_64/libgcc-14.2.0-r4.apk",
+            "sha256": "8675867db77b5af11b88fd19186450333202d94cccd84a76a066dccd5b6e8cf1",
+            "members": [
+                {
+                    "member": "usr/lib/libgcc_s.so.1",
+                    "dest": "bin/lib/libgcc_s.so.1"
+                }
+            ],
+            "version": "libgcc 14.2.0-r4",
+            "note": "Alpine musl libgcc for Node (DT_NEEDED libgcc_s.so.1), packed into ipk."
         }
     ]
 }

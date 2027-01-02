@@ -2,11 +2,11 @@
     "name": "substore",
     "alias": "Sub-Store订阅管理",
     "manufacturer": "rrall",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "external",
     "description": "Sub-Store 订阅管理（官方后端 2.46.2 + 前端 2.35.1 + Node 22 musl）：替代久未更新的 SubConverter，支持 VLESS/Hysteria2/TUIC/AnyTLS 等新协议，多订阅合并/过滤/转换。默认 3001 合并端口，只绑 LAN，后端路径令牌必填（星号显示）。默认关、默认不自启。【安装需联网】Node+后端+前端安装时下载约 60MB 并校验 sha256，镜像优先。勿转发公网。",
-    "releasenotes": "修复 Node 缺失：管理页显示组件状态并新增一键下载/修复组件，启动时缺组件自动下载（飞牛镜像缓存优先、sha256 校验）；镜像缓存已预热 Node+后端包。",
-    "build": "202701020930",
+    "releasenotes": "真修复 Node 启动：根因不是文件缺失，而是爱快 uClibc 无 musl 解释器 /lib/ld-musl-x86_64.so.1，musl 版 Node 执行报 No such file。ipk 内置 Alpine musl loader+libstdc++/libgcc，改用 loader 启动 Node。另修合并模式端口：实际监听改为表单端口（原误监听 3000）。",
+    "build": "202701020955",
     "compatibility": [
         "x86_64"
     ],
